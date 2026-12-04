@@ -496,7 +496,7 @@ In line with Aethermind rule 7.2, we list all AI tools and outside services used
 | Name | University | Program | Role | GitHub |
 | :--- | :--- | :--- | :--- | :--- |
 | `<Name>` | `<University>` | `<Program>` | `<e.g. Frontend>` | [@username](https://github.com/username) |
-| `Rafiul Hasan` | `Bracu` | `CSE` | `Frontend and Design` | [@username](https://github.com/rafi-Codes) |
+| `Rafiul Hasan` | `BRACU` | `CSE` | `Frontend and Design` | [@rafi-Codes](https://github.com/rafi-Codes) |
 | `<Name>` | `<University>` | `<Program>` | `<e.g. Data & AI>` | [@username](https://github.com/username) |
 
 
