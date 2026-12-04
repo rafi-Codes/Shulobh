@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/logo.jpg" alt="Shulobh logo" width="180" />
+<img src="assets/Shulobh_Logo.jpg" alt="Shulobh logo" width="180" />
 
 # Shulobh (সুলভ)
 
