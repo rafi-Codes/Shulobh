@@ -497,7 +497,7 @@ In line with Aethermind rule 7.2, we list all AI tools and outside services used
 | :--- | :--- | :--- | :--- | :--- |
 | `Kazi Shuwrid Raiyan` | `BRAC University` | `CS` | `<e.g. Frontend>` | [@silverdust137](https://github.com/silverdust137) |
 | `Mohammad Rafiul Hasan` | `BRAC University` | `CSE` | `Frontend and Design` | [@rafi-Codes](https://github.com/rafi-Codes) |
-| `Shajed Mohiuddin` | `BRAC University` | `CSE` | `<e.g. Data & AI>` | [@username](https://github.com/username) |
+| `Shajed Mohiuddin` | `BRAC University` | `CSE` | `<e.g. Data & AI>` | [@shajedMohiuddin375](https://github.com/shajedMohiuddin375) |
 
 
 ---
