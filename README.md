@@ -490,14 +490,14 @@ In line with Aethermind rule 7.2, we list all AI tools and outside services used
  
 ## 👨‍👩‍👧‍👦 Team
  
-**Team name:** `<TEAM NAME>`  
+**Team name:** `Anchor Beings`  
 **Team leader:** Kazi Shuwrid Raiyan
  
 | Name | University | Program | Role | GitHub |
 | :--- | :--- | :--- | :--- | :--- |
-| `Kazi Shuwrid Raiyan` | `BRAC University` | `CS` | `Team Leader, Presenter, Pitch, Management and Backend (pledges, fees, orders)` | [@silverdust137](https://github.com/silverdust137) |
+| `Kazi Shuwrid Raiyan` | `BRAC University` | `CS` | `Research and Execution` | [@silverdust137](https://github.com/silverdust137) |
 | `Mohammad Rafiul Hasan` | `BRAC University` | `CSE` | `Frontend and Design` | [@rafi-Codes](https://github.com/rafi-Codes) |
-| `Shajed Mohiuddin` | `BRAC University` | `CSE` | `Data, AI and Backend (core, quotations, impact)` | [@username](https://github.com/username) |
+| `Shajed Mohiuddin` | `BRAC University` | `CSE` | `Data and AI` | [@shajedMohiuddin375](https://github.com/shajedMohiuddin375) |
  
  
 ---
