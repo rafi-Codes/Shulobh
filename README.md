@@ -490,8 +490,8 @@ In line with Aethermind rule 7.2, we list all AI tools and outside services used
 
 ## 👨‍👩‍👧‍👦 Team
 
-**Team name:** `<TEAM NAME>`  
-**Team leader:** `<NAME>`
+**Team name:** `Anchor Beings`  
+**Team leader:** `Kazi Shuwrid Raiyan`
 
 | Name | University | Program | Role | GitHub |
 | :--- | :--- | :--- | :--- | :--- |
