@@ -521,7 +521,7 @@ Released under the [MIT License](LICENSE). The team retains 100% ownership of th
 
 <div align="center">
 
-**Shulobh (সুলভ)**: `<TagLine>`
+**Shulobh (সুলভ)**: `সম্মিলিত ক্রয়, সবার সাশ্রয়`
 
 *All households, wholesalers, addresses, and prices shown in this project are invented for demonstration purposes.*
 
