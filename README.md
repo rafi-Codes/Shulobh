@@ -514,7 +514,7 @@ Released under the [MIT License](LICENSE). The team retains 100% ownership of th
 | :--- | :--- |
 | 🌐 Live frontend mockup | [shulobh.vercel.app](https://shulobh.vercel.app) |
 | 📊 Pitch deck (PDF) | [Drive](https://drive.google.com/file/d/1MIJrU6HW2UJjQHIsynNeOoRfSNJ4VNBT/view?usp=sharing) |
-| 🎬 Video pitch | `<YOUTUBE LINK>` |
+| 🎬 Video pitch | `https://youtu.be/nMnjroRUN5U` |
 | 🏆 Competition | [aethermind.bracucc.org](https://aethermind.bracucc.org) |
  
 ---
