@@ -465,8 +465,8 @@ In line with Aethermind rule 7.2, we list all AI tools and outside services used
 | Tool / Service | Used for |
 | :--- | :--- |
 | Claude (Anthropic) | Drafting project documentation and specifications, README, and assisting with code *(update with exact usage)* |
-| *(Add any other AI coding assistant)* | *(e.g. code completion)* |
-| *(Add any AI image/video tool)* | *(Any fully AI-made image or video must carry a clear label or watermark)* |
+| Gamma | Slides |
+| Github Copilot | Code Completion |
  
 **Open-source libraries and outside tools:** Next.js, React, Tailwind CSS, shadcn/ui, Radix UI, Recharts, Leaflet, OpenStreetMap tiles, next-intl, and the Kalpurush font. Backend and ML libraries (FastAPI, SQLAlchemy, PostgreSQL/PostGIS, Redis, Celery, scikit-learn, statsmodels/Prophet) will be added to this list as they are introduced.
  
@@ -513,7 +513,7 @@ Released under the [MIT License](LICENSE). The team retains 100% ownership of th
 | | |
 | :--- | :--- |
 | 🌐 Live frontend mockup | [shulobh.vercel.app](https://shulobh.vercel.app) |
-| 📊 Pitch deck (PDF) | https://drive.google.com/file/d/1MIJrU6HW2UJjQHIsynNeOoRfSNJ4VNBT/view?usp=sharing |
+| 📊 Pitch deck (PDF) | [Drive](https://drive.google.com/file/d/1MIJrU6HW2UJjQHIsynNeOoRfSNJ4VNBT/view?usp=sharing) |
 | 🎬 Video pitch | `<YOUTUBE LINK>` |
 | 🏆 Competition | [aethermind.bracucc.org](https://aethermind.bracucc.org) |
  
