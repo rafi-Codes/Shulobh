@@ -49,6 +49,25 @@ test("household pledge can be delivered with the demo code", async ({ page }) =>
   await expect(page.getByRole("link", { name: "Nilufar profile" })).toHaveCount(0);
 });
 
+test("order detail separates the delivery code, courier card, and report action", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/orders/SH-1042/");
+
+  const detail = page.locator(".order-detail-card");
+  const parts = await Promise.all([
+    detail.locator(".card-title").boundingBox(),
+    detail.locator(".order-detail-meta").boundingBox(),
+    detail.locator(".order-code-instructions").boundingBox(),
+    detail.locator(".order-code-boxes").boundingBox(),
+    detail.locator(".order-rider-card").boundingBox(),
+    detail.locator(".order-report-button").boundingBox(),
+  ]);
+  expect(parts.every(Boolean)).toBeTruthy();
+  for (let index = 1; index < parts.length; index += 1) {
+    expect(parts[index]!.y - parts[index - 1]!.y - parts[index - 1]!.height).toBeGreaterThanOrEqual(12);
+  }
+});
+
 test("household dock highlights the current section and navigates between tabs", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/home/");

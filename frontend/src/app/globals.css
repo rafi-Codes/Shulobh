@@ -318,6 +318,17 @@ img { display: block; max-width: 100%; }
 .stepper button { width: 48px; height: 48px; border: 2px solid var(--brand); border-radius: 50%; background: var(--surface); color: var(--text-primary); font-size: 24px; }
 .code-boxes { display: flex; justify-content: center; gap: 10px; margin: 16px 0; }
 .code-box { display: grid; width: 48px; height: 58px; place-items: center; border: 1px solid var(--surface-border); border-radius: 12px; background: var(--brand-subtle); font-size: 26px; font-weight: 900; }
+.order-detail-card { display: grid; gap: 16px; }
+.order-detail-card > .card-title, .order-detail-meta, .order-code-instructions { margin: 0; }
+.order-code-instructions { line-height: 1.5; }
+.order-code-boxes { margin: 0; }
+.order-rider-card { display: grid; gap: 12px; padding: 16px; }
+.order-rider-info { gap: 10px; }
+.order-rider-info > svg { flex: 0 0 auto; }
+.order-rider-info > div { min-width: 0; }
+.order-rider-info p { margin: 4px 0 0; }
+.order-rider-call { justify-self: start; white-space: nowrap; }
+.order-report-button { margin-top: 0; }
 .timeline { display: grid; gap: 12px; padding-left: 12px; border-left: 2px solid var(--divider); }
 .timeline-item { position: relative; padding-left: 10px; }
 .timeline-item:before { position: absolute; top: 8px; left: -19px; width: 12px; height: 12px; border-radius: 50%; background: var(--success); content: ""; }

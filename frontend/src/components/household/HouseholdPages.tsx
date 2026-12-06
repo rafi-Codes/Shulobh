@@ -314,15 +314,18 @@ export function OrderDetailPage() {
   return <AppShell mobile activeTab="orders">
     <Link className="text-link" href="/orders/">← Back to orders</Link>
     <PageHeading title={delivered ? "Delivered" : "Out for delivery"} subtitle={`${demoOrder.arrival} · demo`} />
-    <section className="card">
+    <section className="card order-detail-card">
       <h2 className="card-title">{product.name} × {demoOrder.quantity}</h2>
-      <p className="muted">Order {demoOrder.id} (demo) · Total {taka(1660, locale)}</p>
+      <p className="muted order-detail-meta">Order {demoOrder.id} (demo) · Total {taka(1660, locale)}</p>
       {!delivered ? <>
-        <p className="eyebrow">Tell this code to the delivery person only when you have checked your items at the door.</p>
-        <div className="code-boxes" aria-label="Delivery code 4729">{demoOrder.deliveryCode.split("").map((digit, index) => <span className="code-box" key={index}>{digit}</span>)}</div>
-        <div className="card advisory"><div className="row"><Truck /><div><strong>{demoOrder.rider}</strong><p style={{ margin: 0 }}>Verified rider · 4.8 (demo)</p></div></div><a className="button small secondary" href="tel:01XXX-XXXXXX">Call (demo)</a></div>
+        <p className="eyebrow order-code-instructions">Tell this code to the delivery person only when you have checked your items at the door.</p>
+        <div className="code-boxes order-code-boxes" aria-label="Delivery code 4729">{demoOrder.deliveryCode.split("").map((digit, index) => <span className="code-box" key={index}>{digit}</span>)}</div>
+        <div className="card advisory order-rider-card">
+          <div className="row order-rider-info"><Truck aria-hidden="true" /><div><strong>{demoOrder.rider}</strong><p>Verified rider · 4.8 (demo)</p></div></div>
+          <a className="button small secondary order-rider-call" href="tel:01XXX-XXXXXX">Call (demo)</a>
+        </div>
       </> : <p className="pill">Handover confirmed at your door</p>}
-      <button className="button secondary full" style={{ marginTop: 12 }} onClick={() => setShowReport(true)}>Report a problem (add photo)</button>
+      <button className="button secondary full order-report-button" onClick={() => setShowReport(true)}>Report a problem (add photo)</button>
     </section>
     <section className="card" style={{ marginTop: 16 }}>
       <h2 className="card-title">Order timeline</h2>
