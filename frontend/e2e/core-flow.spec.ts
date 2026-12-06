@@ -64,6 +64,43 @@ test("household dock highlights the current section and navigates between tabs",
   await expect(homeTab).not.toHaveAttribute("aria-current", "page");
 });
 
+test("pledge details align in desktop columns and stack cleanly on mobile", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/campaigns/mirpur-oil/join/");
+
+  const layout = page.locator(".pledge-content-grid");
+  const quantity = await layout.locator(".pledge-quantity-card").boundingBox();
+  const cost = await layout.locator(".pledge-cost-card").boundingBox();
+  const delivery = await layout.locator(".pledge-delivery-card").boundingBox();
+  const cancelNote = await layout.locator(".pledge-cancel-note").boundingBox();
+  const confirm = await layout.locator(".pledge-confirm-button").boundingBox();
+  const layoutBounds = await layout.boundingBox();
+  expect(quantity).not.toBeNull();
+  expect(cost).not.toBeNull();
+  expect(delivery).not.toBeNull();
+  expect(cancelNote).not.toBeNull();
+  expect(confirm).not.toBeNull();
+  expect(layoutBounds).not.toBeNull();
+  expect(Math.abs(quantity!.y - cost!.y)).toBeLessThanOrEqual(1);
+  expect(delivery!.y - quantity!.y - quantity!.height).toBeGreaterThanOrEqual(16);
+  expect(cancelNote!.y).toBeGreaterThanOrEqual(cost!.y + cost!.height);
+  expect(confirm!.width).toBeCloseTo(layoutBounds!.width, 0);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  const mobileCards = await Promise.all([
+    layout.locator(".pledge-quantity-card").boundingBox(),
+    layout.locator(".pledge-delivery-card").boundingBox(),
+    layout.locator(".pledge-cost-card").boundingBox(),
+    layout.locator(".pledge-cancel-note").boundingBox(),
+    layout.locator(".pledge-confirm-button").boundingBox(),
+  ]);
+  expect(mobileCards.every(Boolean)).toBeTruthy();
+  expect(mobileCards[0]!.y).toBeLessThan(mobileCards[1]!.y);
+  expect(mobileCards[1]!.y).toBeLessThan(mobileCards[2]!.y);
+  expect(mobileCards[2]!.y).toBeLessThan(mobileCards[3]!.y);
+  expect(mobileCards[3]!.y).toBeLessThan(mobileCards[4]!.y);
+});
+
 test("demo actions expand from a bottom-right floating action button", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const ariaWarnings: string[] = [];

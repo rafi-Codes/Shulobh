@@ -248,17 +248,25 @@ export function JoinPage({ id }: { id: string }) {
   return <AppShell mobile activeTab="home">
     <Link className="text-link" href={`/campaigns/${campaign.id}/`}>← Back to campaign</Link>
     <PageHeading title="Confirm your pledge" subtitle={`${campaignProduct(campaign.productId).name} · ${campaign.area}`} />
-    <section className="card">
-      <h2 className="card-title">How many would you like?</h2>
-      <div className="stepper"><button onClick={() => setQuantity(quantity - 1)} aria-label="Decrease quantity">−</button><strong style={{ fontSize: 32 }}>{formatNumber(quantity, locale)}</strong><button onClick={() => setQuantity(quantity + 1)} aria-label="Increase quantity">+</button></div>
-    </section>
-    <div style={{ marginTop: 16 }}><CostBreakdown quantity={quantity} unitPrice={campaign.price} /></div>
-    <section className="card" style={{ marginTop: 16 }}>
-      <h2 className="card-title">Delivered to your door</h2><p><MapPin size={17} /> {demoHousehold.address}</p><p>Expected after award · {campaign.closeDate}</p>
-      <p className="muted">{householdPrivacyNote}</p>
-    </section>
-    <p className="muted">You can change or cancel until the deadline. Payment is requested after a supplier is chosen (mock in demo).</p>
-    <button className="button full" onClick={() => { setPledged(true); router.push("/pledge-confirmed/"); }}>Confirm pledge</button>
+    <div className="pledge-content-grid">
+      <div className="pledge-content-column">
+        <section className="card pledge-quantity-card">
+          <h2 className="card-title">How many would you like?</h2>
+          <div className="stepper"><button onClick={() => setQuantity(quantity - 1)} aria-label="Decrease quantity">−</button><strong style={{ fontSize: 32 }}>{formatNumber(quantity, locale)}</strong><button onClick={() => setQuantity(quantity + 1)} aria-label="Increase quantity">+</button></div>
+        </section>
+        <section className="card pledge-delivery-card">
+          <h2 className="card-title">Delivered to your door</h2>
+          <p className="pledge-address"><MapPin size={17} aria-hidden="true" /><span>{demoHousehold.address}</span></p>
+          <p>Expected after award · {campaign.closeDate}</p>
+          <p className="muted">{householdPrivacyNote}</p>
+        </section>
+      </div>
+      <div className="pledge-content-column">
+        <CostBreakdown className="pledge-cost-card" quantity={quantity} unitPrice={campaign.price} />
+        <p className="muted pledge-cancel-note">You can change or cancel until the deadline. Payment is requested after a supplier is chosen (mock in demo).</p>
+      </div>
+      <button className="button full pledge-confirm-button" onClick={() => { setPledged(true); router.push("/pledge-confirmed/"); }}>Confirm pledge</button>
+    </div>
   </AppShell>;
 }
 

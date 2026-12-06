@@ -139,6 +139,13 @@ img { display: block; max-width: 100%; }
 .campaign-detail-step { display: flex; min-height: 48px; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; background: var(--bg); font-size: 14px; }
 .campaign-detail-step-number { display: grid; width: 26px; height: 26px; flex: 0 0 26px; place-items: center; border-radius: 50%; background: var(--brand); color: var(--surface); font-size: 13px; font-weight: 800; }
 .campaign-detail-actions { width: 100%; }
+.pledge-content-grid { display: grid; min-width: 0; grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 20px; }
+.pledge-content-column { display: grid; min-width: 0; align-content: start; gap: 20px; }
+.pledge-address { display: flex; align-items: flex-start; gap: 8px; margin: 0; }
+.pledge-address svg { flex: 0 0 auto; margin-top: 4px; }
+.pledge-delivery-card > p:not(.pledge-address) { margin: 8px 0 0; }
+.pledge-cancel-note { margin: 0; }
+.pledge-confirm-button { grid-column: 1 / -1; }
 .savings-order-card { display: flex; flex-direction: column; }
 .terms-privacy-content { grid-column: 1 / -1; }
 .savings-demo-note { grid-column: 1 / -1; margin: 0; padding: 10px 4px 0; border-top: 1px solid var(--surface-border); }
@@ -413,6 +420,11 @@ th { color: var(--text-muted); font-size: 13px; }
 }
 @media (max-width: 560px) {
   .campaign-detail-steps { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 800px) {
+  .pledge-content-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .pledge-content-column { display: contents; }
+  .pledge-confirm-button { grid-column: 1; }
 }
 @media (min-width: 801px) {
   .mobile-wrap.adaptive-layout {
