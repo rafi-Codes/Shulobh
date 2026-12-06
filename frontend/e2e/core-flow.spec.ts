@@ -66,6 +66,12 @@ test("household dock highlights the current section and navigates between tabs",
 
 test("demo actions expand from a bottom-right floating action button", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
+  const ariaWarnings: string[] = [];
+  page.on("console", (message) => {
+    if (message.type() === "warning" && message.text().includes("Blocked aria-hidden")) {
+      ariaWarnings.push(message.text());
+    }
+  });
   await page.goto("/home/");
 
   const fab = page.locator(".demo-fab-toggle");
@@ -87,6 +93,11 @@ test("demo actions expand from a bottom-right floating action button", async ({ 
   await page.keyboard.press("Escape");
   await expect(fab).toHaveAttribute("aria-expanded", "false");
   await expect(fab).toBeFocused();
+
+  await fab.click();
+  await page.getByRole("link", { name: "Admin", exact: true }).click();
+  await expect(page).toHaveURL(/\/admin\/$/);
+  expect(ariaWarnings).toEqual([]);
 });
 
 test("header theme toggle animates between moon and sun icons", async ({ page }) => {

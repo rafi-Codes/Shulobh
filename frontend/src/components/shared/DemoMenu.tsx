@@ -85,7 +85,6 @@ export function DemoMenu({ hasBottomNav = false }: { hasBottomNav?: boolean }) {
           id="demo-fab-menu"
           role="group"
           aria-label="Demo actions"
-          aria-hidden={!open}
           inert={!open}
         >
           {destinations.map(({ href, label, Icon, color }) => (
