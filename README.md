@@ -422,7 +422,7 @@ The UI is Bangla-first, readable at a glance, and designed for low-end Android p
 - Show every cost before commitment, including delivery share and platform fee.
 - No countdown pressure tricks, no pre-ticked boxes, no confusing upsells. The audience is financially vulnerable, so honesty is the brand.
  
-Full token reference: [`docs/design-system-tokens.md`](docs/design-system-tokens.md).
+Full token reference: [`Shulobh_Design_System_Tokens.md`](https://github.com/rafi-Codes/Shulobh-Essentials/blob/main/Shulobh%20Essentials/Shulobh%20Docs/Shulobh_Design_System_Tokens.md).
  
 ---
  
