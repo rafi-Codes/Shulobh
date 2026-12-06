@@ -20,7 +20,6 @@ function CostBreakdown({ quantity, unitPrice = 805, className }: { quantity: num
   const locale = useDemoStore((state) => state.locale);
   const { product, delivery, fee, total, saved } = getPledgeCost(quantity, unitPrice);
   return <div className={`card${className ? ` ${className}` : ""}`}>
-    <h2 className="card-title">Full cost, no surprises</h2>
     <div className="cost-list">
       <div className="cost-line"><span>{formatNumber(quantity, locale)} × {taka(unitPrice, locale)} product cost</span><strong>{taka(product, locale)}</strong></div>
       <div className="cost-line"><span>Delivery share · {taka(20, locale)} per bottle</span><strong>{taka(delivery, locale)}</strong></div>

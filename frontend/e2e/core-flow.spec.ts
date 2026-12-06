@@ -69,6 +69,7 @@ test("pledge details align in desktop columns and stack cleanly on mobile", asyn
   await page.goto("/campaigns/mirpur-oil/join/");
 
   const layout = page.locator(".pledge-content-grid");
+  await expect(layout.getByRole("heading", { name: "Full cost, no surprises" })).toHaveCount(0);
   const quantity = await layout.locator(".pledge-quantity-card").boundingBox();
   const cost = await layout.locator(".pledge-cost-card").boundingBox();
   const delivery = await layout.locator(".pledge-delivery-card").boundingBox();
