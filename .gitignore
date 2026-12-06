@@ -1,0 +1,15 @@
+# Local AI-agent prompts and context
+Prompt.txt
+Agent_Context.md
+AGENTS.md
+CLAUDE.md
+GEMINI.md
+copilot-instructions.md
+.cursorrules
+.cursor/
+.claude/
+.github/prompts/
+.github/instructions/
+
+# Vercel local project settings
+.vercel/
