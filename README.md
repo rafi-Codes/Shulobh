@@ -467,12 +467,12 @@ Non-perishable branded goods are paid **cash on delivery** (or by digital wallet
  
 | Document | Description |
 | :--- | :--- |
-| [Project Details](docs/project-details.md) | Overview, problem, business model, revenue, SDG alignment |
-| [Delivery Model](docs/delivery-model.md) | Wholesaler-to-door flow, delivery staff, fees, payment timing, failed deliveries, below-target rules, address privacy |
-| [Frontend Specification](docs/frontend-specification.md) | Portals, screens, components, finalized operational rules, accessibility, PWA |
-| [Backend Specification](docs/backend-specification.md) | Modules, lifecycle, pricing, sealed bidding, payments, API design (specification only) |
+| [Project Details](https://github.com/rafi-Codes/Shulobh-Essentials/blob/main/Shulobh%20Essentials/Shulobh%20Docs/Shulobh%20Project%20%20Details.md) | Overview, problem, business model, revenue, SDG alignment |
+| [Delivery Model](https://github.com/rafi-Codes/Shulobh-Essentials/blob/main/Shulobh%20Essentials/Shulobh%20Docs/Shulobh%20Delivery%20Model%20Wholesaler%20to%20Door.md) | Wholesaler-to-door flow, delivery staff, fees, payment timing, failed deliveries, below-target rules, address privacy |
+| [Frontend Specification](https://github.com/rafi-Codes/Shulobh-Essentials/blob/main/Shulobh%20Essentials/Shulobh%20Docs/Frontend%20Specification%20Shulobh.md) | Portals, screens, components, finalized operational rules, accessibility, PWA |
+| [Backend Specification](https://github.com/rafi-Codes/Shulobh-Essentials/blob/main/Shulobh%20Essentials/Shulobh%20Docs/Backend%20Specification%20Shulobh.md) | Modules, lifecycle, pricing, sealed bidding, payments, API design (specification only) |
 | [Design System Tokens](https://github.com/rafi-Codes/Shulobh-Essentials/blob/main/Shulobh%20Essentials/Shulobh%20Docs/Shulobh_Design_System_Tokens.md) | Typography, color, spacing, radius, and elevation tokens |
-| [Hackathon Plan](docs/hackathon-plan.md) | Scope (build / mock / skip), timeline, demo script, risks |
+| [Hackathon Plan](https://github.com/rafi-Codes/Shulobh-Essentials/blob/main/Shulobh%20Essentials/Shulobh%20Docs/Shulobh%20Hackathon%20Plan.md) | Scope (build / mock / skip), timeline, demo script, risks |
  
 > Where documents differ, the **Delivery Model** document is the source of truth for how goods move: direct wholesaler-to-door delivery, with no community collection points.
  
@@ -484,7 +484,7 @@ In line with Aethermind rule 7.2, we list all AI tools and outside services used
  
 | Tool / Service | Used for |
 | :--- | :--- |
-| Claude (Anthropic) | Drafting project documentation and specifications, README, and assisting with code *(update with exact usage)* |
+| Claude (Anthropic) | Documentation |
 | Gamma | Slides |
 | Github Copilot | Code Completion |
  
