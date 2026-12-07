@@ -427,7 +427,9 @@ test("see all navigation opens a page with every campaign card", async ({ page }
   await expect(page.getByRole("heading", { name: /All group purchases|সব দলীয় কেনাকাটা/ })).toBeVisible();
   await expect(page.locator(".group-purchase-card")).toHaveCount(10);
   await expect(page.locator('.group-purchase-card[data-campaign-id="mohammadpur-oil"]')).toBeVisible();
-  await page.getByRole("link", { name: /Back to group purchases|দলীয় কেনাকাটায় ফিরুন/ }).click();
+  await page.getByRole("navigation", { name: /Breadcrumb|পাতার অবস্থান/ })
+    .getByRole("link", { name: /Home|হোম/ })
+    .click();
   await expect(page).toHaveURL(/\/home\/$/);
 });
 
@@ -467,6 +469,34 @@ test("campaign detail keeps the product, cost and timeline in a balanced layout"
   const mobileColumns = await detail.evaluate((element) => getComputedStyle(element).gridTemplateColumns.split(" ").length);
   expect(mobileColumns).toBe(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)).toBe(false);
+});
+
+test("buyer breadcrumbs show and navigate the campaign and order hierarchy", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/campaigns/mirpur-milk/");
+
+  let breadcrumb = page.getByRole("navigation", { name: /Breadcrumb|পাতার অবস্থান/ });
+  await expect(breadcrumb.getByRole("link", { name: "হোম" })).toHaveAttribute("href", "/home/");
+  await expect(breadcrumb.getByRole("link", { name: "ক্যাম্পেইন" })).toHaveAttribute("href", "/campaigns/");
+  await expect(breadcrumb.locator('[aria-current="page"]')).toHaveText("দুধ");
+  await breadcrumb.getByRole("link", { name: "ক্যাম্পেইন" }).click();
+  await expect(page).toHaveURL(/\/campaigns\/$/);
+  breadcrumb = page.getByRole("navigation", { name: /Breadcrumb|পাতার অবস্থান/ });
+  await expect(breadcrumb.locator('[aria-current="page"]')).toHaveText("ক্যাম্পেইন");
+
+  await page.goto("/campaigns/mirpur-milk/join/");
+  breadcrumb = page.getByRole("navigation", { name: /Breadcrumb|পাতার অবস্থান/ });
+  await expect(breadcrumb.getByRole("link", { name: "দুধ" })).toHaveAttribute("href", "/campaigns/mirpur-milk/");
+  await expect(breadcrumb.locator('[aria-current="page"]')).toHaveText("আপনার অঙ্গীকার নিশ্চিত করুন");
+  await page.getByRole("button", { name: "ভাষা বদলান" }).click();
+  await expect(breadcrumb.getByRole("link", { name: "Home" })).toBeVisible();
+  await expect(breadcrumb.locator('[aria-current="page"]')).toHaveText("Confirm your pledge");
+
+  await page.goto("/orders/SH-1042/");
+  breadcrumb = page.getByRole("navigation", { name: /Breadcrumb|পাতার অবস্থান/ });
+  await expect(breadcrumb.getByRole("link", { name: /Orders|অর্ডার/ })).toHaveAttribute("href", "/orders/");
+  await expect(breadcrumb.locator('[aria-current="page"]')).toHaveText(/Order|অর্ডার/);
+  await expect(breadcrumb.locator('[aria-current="page"]')).toContainText("SH-1042");
 });
 
 test("auth branding stacks the wordmark below the logo in both themes", async ({ page }) => {

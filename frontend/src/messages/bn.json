@@ -1,7 +1,10 @@
 {
   "brand": "সুলভ · Shulobh",
   "home": "হোম",
+  "campaigns": "ক্যাম্পেইন",
   "orders": "অর্ডার",
+  "orderNumber": "অর্ডার {id}",
+  "breadcrumbNavigation": "পাতার অবস্থান",
   "savings": "সাশ্রয়",
   "profile": "প্রোফাইল",
   "browse": "কেনাকাটা",

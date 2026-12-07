@@ -207,7 +207,15 @@ img { display: block; max-width: 100%; }
 .savings-summary-meta { justify-content: space-between; gap: 8px; }
 .savings-context { margin: 0; color: var(--text-muted); font-size: 13px; font-weight: 500; }
 .demo-badge { padding: 3px 9px; border-radius: 9999px; background: var(--brand-subtle); color: var(--text-muted); font-size: 11px; font-weight: 600; }
-.campaign-detail-back, .campaign-detail-layout, .campaign-detail-actions { grid-column: 1 / -1; }
+.app-breadcrumb, .campaign-detail-layout, .campaign-detail-actions { grid-column: 1 / -1; }
+.app-breadcrumb { width: 100%; min-width: 0; }
+.breadcrumb-list { display: flex; width: 100%; max-width: 100%; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px; margin: 0; padding: 6px 8px; border: 1px solid var(--surface-border); border-radius: 16px; background: var(--surface); box-shadow: var(--shadow-card); list-style: none; }
+.breadcrumb-item { display: inline-flex; min-width: 0; align-items: center; gap: 4px; }
+.breadcrumb-link, .breadcrumb-page { display: inline-flex; min-height: 44px; min-width: 0; align-items: center; padding: 0 6px; border-radius: 8px; }
+.breadcrumb-link { color: var(--text-muted); font-weight: 600; }
+.breadcrumb-link:hover { background: var(--brand-subtle); color: var(--brand); text-decoration: underline; }
+.breadcrumb-page { color: var(--text-primary); font-weight: 800; }
+.breadcrumb-separator { display: inline-flex; flex: 0 0 auto; align-items: center; color: var(--text-muted); }
 .revised-price-prompt { grid-column: 1 / -1; }
 .revised-price-prompt > p { margin: 0; }
 .revised-price-actions { flex-wrap: wrap; }
@@ -609,6 +617,9 @@ th { color: var(--text-muted); font-size: 13px; }
 }
 @media (max-width: 560px) {
   .campaign-detail-steps { grid-template-columns: minmax(0, 1fr); }
+}
+@media (min-width: 640px) {
+  .breadcrumb-list { width: fit-content; justify-content: flex-start; padding-right: 12px; padding-left: 12px; border-radius: 9999px; }
 }
 @media (max-width: 800px) {
   .pledge-content-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }

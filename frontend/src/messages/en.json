@@ -1,7 +1,10 @@
 {
   "brand": "সুলভ · Shulobh",
   "home": "Home",
+  "campaigns": "Campaigns",
   "orders": "Orders",
+  "orderNumber": "Order {id}",
+  "breadcrumbNavigation": "Breadcrumb",
   "savings": "Savings",
   "profile": "Profile",
   "browse": "Browse",

@@ -9,6 +9,7 @@ import { ArrowLeft, ArrowRight, Bell, Check, MapPin, Truck } from "lucide-react"
 import { AppShell } from "@/components/shared/AppShell";
 import { PageHeading } from "@/components/shared/PageHeading";
 import { ProductIllustration } from "@/components/shared/ProductIllustration";
+import Breadcrumb1 from "@/components/ui/breadcrumb-01";
 import { CostBreakdown, GroupPurchaseCard, PaymentTypeBadge, PoolProgress, PriceCompare } from "@/components/shared/CommerceComponents";
 import { QuantityStepper } from "@/components/shared/InputComponents";
 import { EmptyState, SavingsBadge, StatusTimeline } from "@/components/shared/FeedbackComponents";
@@ -448,6 +449,7 @@ export function HomePage() {
 
 export function CampaignsPage() {
   const t = useTranslations("buyer");
+  const appT = useTranslations();
   const locale = useDemoStore((state) => state.locale);
   const role = useDemoStore((state) => state.role === "entrepreneur" ? "entrepreneur" : "household");
   const setRole = useDemoStore((state) => state.setRole);
@@ -465,7 +467,13 @@ export function CampaignsPage() {
   });
 
   return <AppShell mobile activeTab="home">
-    <Link className="text-link campaign-detail-back" href="/home/">{t("detailsBack")}</Link>
+    <Breadcrumb1
+      ariaLabel={appT("breadcrumbNavigation")}
+      segments={[
+        { label: appT("home"), href: "/home/" },
+        { label: appT("campaigns"), current: true },
+      ]}
+    />
     <PageHeading title={t("campaignsTitle")} subtitle={t("campaignsSubtitle")} />
     <PoolSwitcher role={role} onChange={(nextRole) => setRole(nextRole)} />
     <div className="row campaign-section-heading">
@@ -495,6 +503,7 @@ export function CampaignsPage() {
 
 export function CampaignDetailPage({ id }: { id: string }) {
   const t = useTranslations("buyer");
+  const appT = useTranslations();
   const locale = useDemoStore((state) => state.locale);
   const campaign = campaigns.find((item) => item.id === id);
   const demoFlow = useDemoStore((state) => state.demoFlow);
@@ -554,7 +563,14 @@ export function CampaignDetailPage({ id }: { id: string }) {
     }
   }
   return <AppShell mobile activeTab="home">
-    <Link className="text-link campaign-detail-back" href="/home/">{t("detailsBack")}</Link>
+    <Breadcrumb1
+      ariaLabel={appT("breadcrumbNavigation")}
+      segments={[
+        { label: appT("home"), href: "/home/" },
+        { label: appT("campaigns"), href: "/campaigns/" },
+        { label: productName, current: true },
+      ]}
+    />
     <div className="campaign-detail-layout">
       <section className="card campaign-detail-product">
         <ProductIllustration product={product} />
@@ -623,6 +639,7 @@ export function CampaignDetailPage({ id }: { id: string }) {
 
 export function JoinPage({ id }: { id: string }) {
   const t = useTranslations("buyer");
+  const appT = useTranslations();
   const router = useRouter();
   const locale = useDemoStore((state) => state.locale);
   const quantity = useDemoStore((state) => state.quantity);
@@ -677,7 +694,15 @@ export function JoinPage({ id }: { id: string }) {
           minutes: remaining.minutes,
         });
   return <AppShell mobile activeTab="home">
-    <Link className="text-link" href={`/campaigns/${campaign.id}/`}>{t("detailsBack")}</Link>
+    <Breadcrumb1
+      ariaLabel={appT("breadcrumbNavigation")}
+      segments={[
+        { label: appT("home"), href: "/home/" },
+        { label: appT("campaigns"), href: "/campaigns/" },
+        { label: localizedName, href: `/campaigns/${campaign.id}/` },
+        { label: t("joinTitle"), current: true },
+      ]}
+    />
     <PageHeading title={t("joinTitle")} subtitle={t("joinSubtitle", { product: localizedName, area: localizedArea })} />
     {locked && <section className="card advisory"><h2 className="card-title">{t("poolLocked")}</h2><p>{t("lockedExplanation")}</p><p>{t("lockInRemaining", { timeLeft: lockInText })}</p></section>}
     {duplicatePledge && <p className="pill" role="status">{t("duplicatePledge")}</p>}
@@ -832,6 +857,7 @@ export function OrdersPage() {
 }
 
 export function OrderDetailPage() {
+  const appT = useTranslations();
   const delivered = useDemoStore((state) => state.delivered);
   const setDelivered = useDemoStore((state) => state.setDelivered);
   const [showReport, setShowReport] = useState(false);
@@ -839,7 +865,13 @@ export function OrderDetailPage() {
   const locale = useDemoStore((state) => state.locale);
   const product = campaignProduct("oil");
   return <AppShell mobile activeTab="orders">
-    <Link className="text-link" href="/orders/">← Back to orders</Link>
+    <Breadcrumb1
+      ariaLabel={appT("breadcrumbNavigation")}
+      segments={[
+        { label: appT("orders"), href: "/orders/" },
+        { label: appT("orderNumber", { id: demoOrder.id }), current: true },
+      ]}
+    />
     <PageHeading title={delivered ? "Delivered" : "Out for delivery"} subtitle={`${demoOrder.arrival} · demo`} />
     <section className="card order-detail-card">
       <h2 className="card-title">{product.name} × {demoOrder.quantity}</h2>
