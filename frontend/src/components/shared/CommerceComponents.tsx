@@ -189,10 +189,10 @@ export function GroupPurchaseCard(props: GroupPurchaseCardProps) {
               )}
             </p>
           </div>
-          <div className="group-purchase-badges">
-            <PaymentTypeBadge type={props.paymentType} />
-            <span className="demo-note">{t("illustrative")}</span>
-          </div>
+        </div>
+        <div className="group-purchase-badges">
+          <PaymentTypeBadge type={props.paymentType} />
+          <span className="demo-note">{t("illustrative")}</span>
         </div>
         <PriceCompare
           retailPricePaisa={props.retailPricePaisa}

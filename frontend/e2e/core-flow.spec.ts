@@ -353,6 +353,21 @@ test("campaign cards show per-unit savings and current unit quantity", async ({ 
   await expect(cards.first().getByRole("group", { name: /Price comparison|দামের তুলনা/ })).toBeVisible();
   await expect(cards.first().locator(".group-purchase-artwork")).toBeVisible();
   await expect(cards.first().getByRole("progressbar", { name: /Group purchase progress|সম্মিলিত ক্রয়ের অগ্রগতি/ })).toBeVisible();
+  const firstCardHeader = await cards.first().evaluate((card) => {
+    const heading = card.querySelector(".group-purchase-heading")!.getBoundingClientRect();
+    const badges = card.querySelector(".group-purchase-badges")!;
+    const badgeBounds = badges.getBoundingClientRect();
+    const price = card.querySelector(".price-compare")!.getBoundingClientRect();
+    return {
+      badgesDisplay: getComputedStyle(badges).display,
+      badgeY: badgeBounds.y,
+      headingBottom: heading.bottom,
+      priceY: price.y,
+    };
+  });
+  expect(firstCardHeader.badgesDisplay).toBe("flex");
+  expect(firstCardHeader.badgeY).toBeGreaterThanOrEqual(firstCardHeader.headingBottom);
+  expect(firstCardHeader.badgeY).toBeLessThan(firstCardHeader.priceY);
   await search.fill("no matching campaign");
   await expect(page.getByRole("heading", { name: /No matching purchases found|মিলযুক্ত কোনো কেনাকাটা পাওয়া যায়নি/ })).toBeVisible();
   await search.fill("");
