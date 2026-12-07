@@ -355,19 +355,20 @@ test("campaign cards show per-unit savings and current unit quantity", async ({ 
   await expect(cards.first().getByRole("progressbar", { name: /Group purchase progress|সম্মিলিত ক্রয়ের অগ্রগতি/ })).toBeVisible();
   const firstCardHeader = await cards.first().evaluate((card) => {
     const heading = card.querySelector(".group-purchase-heading")!.getBoundingClientRect();
+    const text = card.querySelector(".group-purchase-heading > div:first-child")!.getBoundingClientRect();
     const badges = card.querySelector(".group-purchase-badges")!;
     const badgeBounds = badges.getBoundingClientRect();
-    const price = card.querySelector(".price-compare")!.getBoundingClientRect();
     return {
       badgesDisplay: getComputedStyle(badges).display,
-      badgeY: badgeBounds.y,
-      headingBottom: heading.bottom,
-      priceY: price.y,
+      badgeLeft: badgeBounds.left,
+      badgeRight: badgeBounds.right,
+      textRight: text.right,
+      headingRight: heading.right,
     };
   });
-  expect(firstCardHeader.badgesDisplay).toBe("flex");
-  expect(firstCardHeader.badgeY).toBeGreaterThanOrEqual(firstCardHeader.headingBottom);
-  expect(firstCardHeader.badgeY).toBeLessThan(firstCardHeader.priceY);
+  expect(firstCardHeader.badgesDisplay).toBe("grid");
+  expect(firstCardHeader.badgeLeft).toBeGreaterThanOrEqual(firstCardHeader.textRight);
+  expect(firstCardHeader.badgeRight).toBeLessThanOrEqual(firstCardHeader.headingRight);
   await search.fill("no matching campaign");
   await expect(page.getByRole("heading", { name: /No matching purchases found|মিলযুক্ত কোনো কেনাকাটা পাওয়া যায়নি/ })).toBeVisible();
   await search.fill("");
@@ -382,15 +383,19 @@ test("campaign cards show per-unit savings and current unit quantity", async ({ 
   const narrowHeading = page.locator(".group-purchase-card").first().locator(".group-purchase-heading");
   const headingLayout = await narrowHeading.evaluate((element) => {
     const text = element.querySelector(":scope > div:first-child")!.getBoundingClientRect();
+    const badge = element.querySelector(".group-purchase-badges")!.getBoundingClientRect();
     const heading = element.getBoundingClientRect();
     return {
-      direction: getComputedStyle(element).flexDirection,
+      display: getComputedStyle(element).display,
       textWidthRatio: text.width / heading.width,
+      badgeLeft: badge.left,
+      textRight: text.right,
       overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth,
     };
   });
-  expect(headingLayout.direction).toBe("column");
-  expect(headingLayout.textWidthRatio).toBeGreaterThanOrEqual(0.9);
+  expect(headingLayout.display).toBe("grid");
+  expect(headingLayout.badgeLeft).toBeGreaterThanOrEqual(headingLayout.textRight);
+  expect(headingLayout.textWidthRatio).toBeGreaterThan(0.45);
   expect(headingLayout.overflow).toBe(false);
 });
 
@@ -443,7 +448,7 @@ test("long pack and area details wrap onto separate lines in narrow campaign car
     const pack = element.querySelector(".group-purchase-pack")!.getBoundingClientRect();
     const area = element.querySelector(".group-purchase-area-location")!.getBoundingClientRect();
     return {
-      direction: getComputedStyle(heading).flexDirection,
+      display: getComputedStyle(heading).display,
       areaDisplay: getComputedStyle(element.querySelector(".group-purchase-area-location")!).display,
       areaY: area.y,
       packY: pack.y,
@@ -451,7 +456,7 @@ test("long pack and area details wrap onto separate lines in narrow campaign car
       textWidth: element.scrollWidth,
     };
   });
-  expect(layout.direction).toBe("column");
+  expect(layout.display).toBe("grid");
   expect(layout.areaDisplay).toBe("block");
   expect(layout.areaY).toBeGreaterThan(layout.packY);
   expect(layout.textWidth).toBeLessThanOrEqual(layout.contentWidth);
