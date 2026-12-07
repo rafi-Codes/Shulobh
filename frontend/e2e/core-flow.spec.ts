@@ -299,14 +299,15 @@ test("campaign cards show per-unit savings and current unit quantity", async ({ 
   await search.press("Enter");
   await expect(page).toHaveURL(/\/home\/$/);
   const cards = page.locator(".group-purchase-card");
-  await expect(cards).toHaveCount(1);
+  await expect(cards).toHaveCount(2);
   await expect(cards.first().getByRole("heading", { name: /Chili powder|মরিচ গুঁড়া/ })).toBeVisible();
   await expect(cards.first().getByRole("group", { name: /Price comparison|দামের তুলনা/ })).toBeVisible();
+  await expect(cards.first().locator(".group-purchase-artwork")).toBeVisible();
   await expect(cards.first().getByRole("progressbar", { name: /Group purchase progress|সম্মিলিত ক্রয়ের অগ্রগতি/ })).toBeVisible();
   await search.fill("no matching campaign");
   await expect(page.getByRole("heading", { name: /No matching purchases found|মিলযুক্ত কোনো কেনাকাটা পাওয়া যায়নি/ })).toBeVisible();
   await search.fill("");
-  await expect(cards).toHaveCount(6);
+  await expect(cards).toHaveCount(10);
 
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(search).toBeVisible();
@@ -321,17 +322,37 @@ test("household and entrepreneur purchase pools switch cleanly", async ({ page }
   const cards = page.locator(".group-purchase-card");
   const householdPool = page.locator(".pool-switcher-option").filter({ has: page.getByText(/Household Essentials|পরিবারের নিত্যপণ্য/) });
   const entrepreneurPool = page.locator(".pool-switcher-option").filter({ has: page.getByText(/Entrepreneur Bulk Pools|উদ্যোক্তাদের বাল্ক পুল/) });
-  await expect(cards).toHaveCount(6);
+  await expect(cards).toHaveCount(10);
   await entrepreneurPool.click();
   await expect(cards).toHaveCount(1);
   await expect(cards.first()).toHaveClass(/group-purchase-card-b2b/);
   await expect(cards.first().getByRole("heading", { name: /Rice carton|চালের কার্টন/ })).toBeVisible();
   await householdPool.click();
-  await expect(cards).toHaveCount(6);
+  await expect(cards).toHaveCount(10);
 
   await page.setViewportSize({ width: 390, height: 844 });
   const mobileOverflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
   expect(mobileOverflow).toBe(false);
+});
+
+test("home carousel browses the first ten campaign cards before see-all", async ({ page }) => {
+  await page.goto("/home/");
+  const carousel = page.getByRole("region", { name: /Featured group purchases|নির্বাচিত দলীয় কেনাকাটা/ });
+  const indicators = carousel.locator(".campaign-slide-indicator");
+  await expect(indicators).toHaveCount(10);
+  await expect(carousel).toHaveAttribute("data-active-campaign", "mirpur-oil");
+  await expect(carousel.locator(".group-purchase-card").first().locator(".group-purchase-artwork")).toBeVisible();
+
+  await carousel.getByRole("button", { name: /Next campaign|পরের কেনাকাটা/ }).click();
+  await expect(carousel).toHaveAttribute("data-active-campaign", "mirpur-chili");
+  await indicators.nth(9).click();
+  await expect(carousel).toHaveAttribute("data-active-campaign", "mohammadpur-rice");
+  await carousel.getByRole("button", { name: /Next campaign|পরের কেনাকাটা/ }).click();
+  await expect(carousel).toHaveAttribute("data-active-campaign", "mirpur-oil");
+
+  await page.getByRole("link", { name: /See all|সব দেখুন/ }).click();
+  await expect(page).toHaveURL(/\/campaigns\/$/);
+  await expect(page.locator(".group-purchase-card")).toHaveCount(10);
 });
 
 test("see all navigation opens a page with every campaign card", async ({ page }) => {
@@ -341,7 +362,7 @@ test("see all navigation opens a page with every campaign card", async ({ page }
   await seeAll.click();
   await expect(page).toHaveURL(/\/campaigns\/$/);
   await expect(page.getByRole("heading", { name: /All group purchases|সব দলীয় কেনাকাটা/ })).toBeVisible();
-  await expect(page.locator(".group-purchase-card")).toHaveCount(6);
+  await expect(page.locator(".group-purchase-card")).toHaveCount(10);
   await expect(page.locator('.group-purchase-card[data-campaign-id="mohammadpur-oil"]')).toBeVisible();
   await page.getByRole("link", { name: /Back to group purchases|দলীয় কেনাকাটায় ফিরুন/ }).click();
   await expect(page).toHaveURL(/\/home\/$/);

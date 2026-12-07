@@ -46,6 +46,7 @@ describe("shared commerce components", () => {
   it("shows a bilingual-ready campaign card with accessible buffer progress", () => {
     renderEnglish(
       <GroupPurchaseCard
+        artwork={<div role="img" aria-label="Soybean oil product illustration" />}
         href="/campaigns/demo"
         productName="Soybean oil"
         brand="Demo Sun"
@@ -58,12 +59,16 @@ describe("shared commerce components", () => {
         waitlistedUnits={5}
         moq={50}
         waitlistBufferPct={110}
+        closeDate="6 Dec"
         timeLeft="2 hours"
         paymentType="cod"
       />,
     );
     expect(screen.getByText("Illustrative demo data")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Soybean oil product illustration" })).toBeInTheDocument();
+    expect(screen.getByText("Save ৳ 100 per unit")).toBeInTheDocument();
     expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuemax", "55");
+    expect(screen.getByText("80% of MOQ · Closes 6 Dec")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Join" })).toHaveAttribute("href", "/campaigns/demo");
     expect(screen.getByText("Pay on Delivery")).toBeInTheDocument();
   });

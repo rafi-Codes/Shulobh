@@ -288,11 +288,28 @@ img { display: block; max-width: 100%; }
 .progress { height: 10px; overflow: hidden; border-radius: 99px; background: var(--track); }
 .progress > span { display: block; height: 100%; border-radius: inherit; background: var(--color-brand); }
 .dark .progress > span { background: var(--color-success); }
-.group-purchase-card { display: grid; align-content: start; gap: 14px; }
+.group-purchase-card { display: grid; align-content: start; gap: 16px; padding: clamp(18px, 3vw, 28px); border-radius: 24px; }
+.group-purchase-artwork { min-height: 144px; overflow: hidden; border-radius: 16px; background: var(--brand-subtle); }
+.group-purchase-artwork .product-art { min-height: 144px; border-radius: inherit; }
+.group-purchase-artwork .product-art svg { width: 112px; height: 112px; }
+.group-purchase-saving { width: fit-content; margin: 0; padding: 6px 12px; border-radius: 9999px; background: var(--brand-subtle); color: var(--success); font-size: 14px; line-height: 1.4; }
 .group-purchase-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
-.group-purchase-heading .card-title { margin: 4px 0 0; }
+.group-purchase-heading .card-title { margin: 4px 0 0; line-height: 1.35; }
+.group-purchase-heading .eyebrow { margin: 0; }
+.group-purchase-heading .group-purchase-area { margin: 5px 0 0; line-height: 1.45; }
+.group-purchase-badges { display: grid; flex: 0 0 auto; justify-items: end; gap: 8px; }
+.group-purchase-badges .demo-note { margin: 0; font-size: 11px; text-align: right; }
+.group-purchase-card .price-compare { grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 6px 16px; }
+.group-purchase-card .price-compare-reference, .group-purchase-card .price-compare-shulobh { display: grid; gap: 4px; }
+.group-purchase-card .price-compare-shulobh { justify-items: end; text-align: right; }
+.group-purchase-card .price-compare-shulobh strong { font-size: clamp(22px, 3vw, 28px); }
+.group-purchase-card .price-compare .demo-note { grid-column: 1 / -1; }
 .group-purchase-progress { display: grid; gap: 8px; }
 .group-purchase-progress-label { justify-content: space-between; gap: 8px; margin: 0; font-size: 13px; }
+.group-purchase-statline { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
+.group-purchase-statline strong { color: var(--text-primary); }
+.group-purchase-statline span { color: var(--text-muted); font-size: 13px; }
+.group-purchase-time, .group-purchase-sealed { margin: 0; }
 .price-compare { display: grid; gap: 8px; }
 .price-compare-reference, .price-compare-shulobh { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0; }
 .price-compare-reference { color: var(--text-muted); }
@@ -407,11 +424,11 @@ img { display: block; max-width: 100%; }
 .campaign-section-heading { align-items: center; flex-wrap: wrap; gap: 10px 16px; margin: 4px 0 8px; }
 .campaign-section-actions { align-items: center; gap: 10px; }
 .campaign-see-all { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
-.campaign-carousel { width: 100%; min-width: 0; margin-bottom: 14px; }
-.campaign-carousel-window { overflow: hidden; border-radius: 20px; }
+.campaign-carousel { width: min(100%, 940px); min-width: 0; margin: 0 auto 14px; }
+.campaign-carousel-window { overflow: hidden; border-radius: 24px; }
 .campaign-carousel-track { display: flex; width: 100%; align-items: stretch; transition: transform .45s cubic-bezier(.22, .61, .36, 1); will-change: transform; }
 .campaign-slide { flex: 0 0 100%; min-width: 0; padding: 3px 1px 14px; }
-.campaign-slide > .campaign-card { width: min(100%, 720px); height: 100%; margin: 0 auto; }
+.campaign-slide > .group-purchase-card { width: 100%; height: 100%; margin: 0 auto; }
 .campaign-carousel-navigator { display: flex; width: fit-content; align-items: center; justify-content: center; gap: 12px; margin: 4px auto 22px; padding: 8px 12px; border: 1px solid var(--surface-border); border-radius: 9999px; background: var(--surface); box-shadow: var(--shadow); }
 .campaign-carousel-arrow { display: grid; width: 42px; height: 42px; flex: 0 0 42px; place-items: center; border: 0; border-radius: 50%; background: var(--brand); color: var(--bg); transition: filter .16s ease, transform .16s ease; }
 .campaign-carousel-arrow:hover { filter: brightness(1.12); }
@@ -420,6 +437,8 @@ img { display: block; max-width: 100%; }
 .campaign-slide-indicator { position: relative; width: 12px; height: 12px; flex: 0 0 12px; overflow: hidden; padding: 0; border: 0; border-radius: 9999px; background: var(--divider); transition: width .2s ease, background .2s ease; }
 .campaign-slide-indicator.active { width: 46px; flex-basis: 46px; background: var(--track); }
 .campaign-slide-progress { position: absolute; inset: 0; transform: scaleX(0); transform-origin: left center; border-radius: inherit; background: var(--brand); animation: campaign-progress-fill 4s linear forwards; }
+.campaign-carousel-paused .campaign-slide-progress { animation-play-state: paused; }
+.campaign-carousel-arrow:focus-visible, .campaign-slide-indicator:focus-visible { outline: 3px solid var(--brand); outline-offset: 3px; }
 @keyframes campaign-progress-fill { to { transform: scaleX(1); } }
 .campaign-empty { margin: 0 0 16px; padding: 18px; border: 1px dashed var(--surface-border); border-radius: 16px; text-align: center; }
 .campaign-card { display: flex; flex-direction: column; scroll-snap-align: start; }
@@ -610,6 +629,14 @@ th { color: var(--text-muted); font-size: 13px; }
   .pending-action-row > .button { width: 100%; }
   .buyer-savings-badges { display: grid; }
   .pool-switcher-option { min-height: 72px; }
+  .group-purchase-heading { gap: 8px; }
+  .group-purchase-badges { max-width: 44%; }
+  .group-purchase-badges .payment-type-badge { white-space: normal; text-align: center; }
+  .campaign-carousel-navigator { gap: 8px; padding: 7px 9px; }
+  .campaign-carousel-arrow { width: 38px; height: 38px; flex-basis: 38px; }
+  .campaign-slide-indicators { gap: 6px; }
+  .campaign-slide-indicator { width: 9px; height: 9px; flex-basis: 9px; }
+  .campaign-slide-indicator.active { width: 30px; flex-basis: 30px; }
   .chart-row { grid-template-columns: 76px 1fr 54px; font-size: 14px; }
   .footer { padding-bottom: 100px; }
 }

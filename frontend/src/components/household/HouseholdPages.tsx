@@ -5,7 +5,7 @@ import Image from "next/image";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { ArrowRight, Bell, Check, MapPin, Truck } from "lucide-react";
+import { ArrowLeft, ArrowRight, Bell, Check, MapPin, Truck } from "lucide-react";
 import { AppShell } from "@/components/shared/AppShell";
 import { PageHeading } from "@/components/shared/PageHeading";
 import { ProductIllustration } from "@/components/shared/ProductIllustration";
@@ -54,6 +54,16 @@ function formatDate(date: string, locale: "bn" | "en"): string {
     year: "numeric",
     timeZone: "UTC",
   }).format(parsedDate);
+}
+
+function formatCloseDate(deadline: string, locale: "bn" | "en"): string {
+  const timestamp = Date.parse(deadline);
+  if (Number.isNaN(timestamp)) throw new RangeError(`Invalid campaign deadline: ${deadline}`);
+  return new Intl.DateTimeFormat(locale === "bn" ? "bn-BD" : "en-GB", {
+    day: "numeric",
+    month: "short",
+    timeZone: "Asia/Dhaka",
+  }).format(timestamp);
 }
 
 function currentDhakaMonth(): string {
@@ -177,6 +187,7 @@ function CampaignCard({
         });
   return <GroupPurchaseCard
     campaignId={campaign.id}
+    artwork={<ProductIllustration product={product} />}
     href={`/campaigns/${campaign.id}/join/`}
     detailsHref={`/campaigns/${campaign.id}/`}
     pool={campaign.pool}
@@ -194,6 +205,7 @@ function CampaignCard({
     waitlistedUnits={waitlistedUnits}
     moq={campaign.targetUnits}
     waitlistBufferPct={WAITLIST_BUFFER_PCT}
+    closeDate={formatCloseDate(campaign.deadline, locale)}
     timeLeft={timeLeft}
     paymentType={product.perishable ? "perishable" : "cod"}
   />;
@@ -232,6 +244,10 @@ export function HomePage() {
   const demoFlow = useDemoStore((state) => state.demoFlow);
   const expirePerishablePayment = useDemoStore((state) => state.expirePerishablePayment);
   const now = useCurrentTime();
+  const [carouselPosition, setCarouselPosition] = useState({ filterKey: "", index: 0 });
+  const [carouselHovered, setCarouselHovered] = useState(false);
+  const [carouselFocused, setCarouselFocused] = useState(false);
+  const [autoAdvanceAllowed, setAutoAdvanceAllowed] = useState(false);
   const search = campaignQuery.trim().toLocaleLowerCase();
   const poolCampaigns = campaigns.filter((campaign) => campaign.pool === roleToPool(role));
   const visibleCampaigns = poolCampaigns.filter((campaign) => {
@@ -240,6 +256,12 @@ export function HomePage() {
     return [product.name, product.nameBn, product.pack, product.packBn, product.brand, campaign.area, t(`areas.${areaKey(campaign.area)}`)]
       .some((value) => value.toLocaleLowerCase().includes(search));
   });
+  const featuredCampaigns = visibleCampaigns.slice(0, 10);
+  const carouselFilterKey = `${role}:${campaignQuery}`;
+  const activeIndex = carouselPosition.filterKey === carouselFilterKey
+    ? Math.min(carouselPosition.index, Math.max(0, featuredCampaigns.length - 1))
+    : 0;
+  const carouselPaused = carouselHovered || carouselFocused;
   const totalSavingsPaisa = role === "household"
     ? impact.householdSavings.value?.totalPaisa ?? null
     : null;
@@ -256,7 +278,27 @@ export function HomePage() {
     const timer = window.setInterval(() => expirePerishablePayment(Date.now()), 30_000);
     return () => window.clearInterval(timer);
   }, [expirePerishablePayment, hasPendingPerishablePayment]);
-  const campaignCards = visibleCampaigns.map((campaign) => {
+  useEffect(() => {
+    const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const updatePreference = () => setAutoAdvanceAllowed(!preference.matches);
+    updatePreference();
+    preference.addEventListener("change", updatePreference);
+    return () => preference.removeEventListener("change", updatePreference);
+  }, []);
+  useEffect(() => {
+    if (!autoAdvanceAllowed || carouselPaused || featuredCampaigns.length < 2) return;
+    const timer = window.setInterval(() => {
+      setCarouselPosition((position) => {
+        const index = position.filterKey === carouselFilterKey ? position.index : 0;
+        return {
+          filterKey: carouselFilterKey,
+          index: (index + 1) % featuredCampaigns.length,
+        };
+      });
+    }, 4_000);
+    return () => window.clearInterval(timer);
+  }, [autoAdvanceAllowed, carouselFilterKey, carouselPaused, featuredCampaigns.length]);
+  const campaignCards = featuredCampaigns.map((campaign) => {
     const counts = campaignPoolCounts(campaign, demoFlow, lastPledge);
     return <CampaignCard
       campaign={campaign}
@@ -323,7 +365,80 @@ export function HomePage() {
       </Link>
     </div>
     {campaignCards.length > 0
-      ? <div className="campaign-grid campaign-grid-filtered">{campaignCards}</div>
+      ? <section
+          className={`campaign-carousel${carouselPaused ? " campaign-carousel-paused" : ""}`}
+          role="region"
+          aria-label={t("carouselLabel")}
+          data-active-campaign={featuredCampaigns[activeIndex]?.id}
+          onMouseEnter={() => setCarouselHovered(true)}
+          onMouseLeave={() => setCarouselHovered(false)}
+          onFocusCapture={() => setCarouselFocused(true)}
+          onBlurCapture={(event) => {
+            const nextTarget = event.relatedTarget;
+            if (!(nextTarget instanceof Node) || !event.currentTarget.contains(nextTarget)) {
+              setCarouselFocused(false);
+            }
+          }}
+        >
+        <div className="campaign-carousel-window">
+          <div className="campaign-carousel-track" style={{ transform: `translateX(-${activeIndex * 100}%)` }}>
+            {campaignCards.map((card, index) => (
+              <div
+                className="campaign-slide"
+                key={featuredCampaigns[index].id}
+                aria-hidden={index !== activeIndex}
+                inert={index !== activeIndex}
+              >
+                {card}
+              </div>
+            ))}
+          </div>
+        </div>
+        <nav className="campaign-carousel-navigator" aria-label={t("carouselNavigation")}>
+          <button
+            className="campaign-carousel-arrow"
+            type="button"
+            aria-label={t("previousCampaign")}
+            onClick={() => setCarouselPosition({
+              filterKey: carouselFilterKey,
+              index: (activeIndex - 1 + campaignCards.length) % campaignCards.length,
+            })}
+          >
+            <ArrowLeft size={22} aria-hidden="true" />
+          </button>
+          <div className="campaign-slide-indicators">
+            {featuredCampaigns.map((campaign, index) => (
+              <button
+                className={`campaign-slide-indicator${index === activeIndex ? " active" : ""}`}
+                type="button"
+                key={campaign.id}
+                aria-label={t("selectCampaignSlide", { index: formatNumber(index + 1, locale) })}
+                aria-pressed={index === activeIndex}
+                onClick={() => setCarouselPosition({ filterKey: carouselFilterKey, index })}
+              >
+                {index === activeIndex && <span className="campaign-slide-progress" />}
+              </button>
+            ))}
+          </div>
+          <button
+            className="campaign-carousel-arrow"
+            type="button"
+            aria-label={t("nextCampaign")}
+            onClick={() => setCarouselPosition({
+              filterKey: carouselFilterKey,
+              index: (activeIndex + 1) % campaignCards.length,
+            })}
+          >
+            <ArrowRight size={22} aria-hidden="true" />
+          </button>
+        </nav>
+        <span className="sr-only" aria-live={carouselPaused ? "polite" : "off"}>
+          {t("campaignSlidePosition", {
+            index: formatNumber(activeIndex + 1, locale),
+            total: formatNumber(campaignCards.length, locale),
+          })}
+        </span>
+      </section>
       : <EmptyState title={t("noCampaigns")} description={t("noCampaigns")} />}
     <Link className="card row suggest-product-link" href="/suggest/">
       <span>{t("suggestProduct")}</span><ArrowRight aria-hidden="true" />

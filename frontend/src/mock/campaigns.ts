@@ -25,6 +25,10 @@ export const campaigns: Campaign[] = [
   { id: "mirpur-rice", productId: "rice", area: "Mirpur 10", price: 610, pool: "household", households: 27, pledgedUnits: 54, waitlistedUnits: 0, targetUnits: 100, closeDate: "8 Dec", deadline: "2026-12-08T18:00:00+06:00", expectedDeliveryDate: "2026-12-10" },
   { id: "mirpur-milk", productId: "milk", area: "Mirpur 10", price: 85, pool: "household", households: 16, pledgedUnits: 25, waitlistedUnits: 0, targetUnits: 60, closeDate: "9 Dec", deadline: "2026-12-09T18:00:00+06:00", expectedDeliveryDate: "2026-12-11" },
   { id: "mohammadpur-rice-carton", productId: "rice-carton", area: "Mohammadpur", price: 2400, pool: "b2b", households: 5, pledgedUnits: 5, waitlistedUnits: 0, targetUnits: 10, closeDate: "9 Dec", deadline: "2026-12-09T12:00:00+06:00", expectedDeliveryDate: "2026-12-11" },
+  { id: "mohammadpur-chili", productId: "chili", area: "Mohammadpur", price: 176, pool: "household", households: 14, pledgedUnits: 29, waitlistedUnits: 0, targetUnits: 90, closeDate: "10 Dec", deadline: "2026-12-10T12:00:00+06:00", expectedDeliveryDate: "2026-12-12" },
+  { id: "mohammadpur-turmeric", productId: "turmeric", area: "Mohammadpur", price: 98, pool: "household", households: 19, pledgedUnits: 37, waitlistedUnits: 0, targetUnits: 90, closeDate: "10 Dec", deadline: "2026-12-10T18:00:00+06:00", expectedDeliveryDate: "2026-12-12" },
+  { id: "mohammadpur-milk", productId: "milk", area: "Mohammadpur", price: 85, pool: "household", households: 12, pledgedUnits: 22, waitlistedUnits: 0, targetUnits: 60, closeDate: "11 Dec", deadline: "2026-12-11T12:00:00+06:00", expectedDeliveryDate: "2026-12-13" },
+  { id: "mohammadpur-rice", productId: "rice", area: "Mohammadpur", price: 610, pool: "household", households: 21, pledgedUnits: 44, waitlistedUnits: 0, targetUnits: 100, closeDate: "11 Dec", deadline: "2026-12-11T18:00:00+06:00", expectedDeliveryDate: "2026-12-13" },
 ];
 
 export const campaignProduct = (id: Campaign["productId"]) => products.find((product) => product.id === id)!;

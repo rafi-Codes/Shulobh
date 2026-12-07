@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import type { ReactNode } from "react";
 import { formatTaka } from "@/lib/money";
 import { formatNumber } from "@/lib/formatters";
 import { calculateOrderTotal, householdSavings } from "@/lib/domain/campaign";
@@ -15,6 +16,7 @@ type PriceCompareProps = {
   source: "DAM" | "TCB";
   asOf: string;
   winningPrice?: boolean;
+  showSavings?: boolean;
 };
 
 export function PriceCompare({
@@ -23,6 +25,7 @@ export function PriceCompare({
   source,
   asOf,
   winningPrice = false,
+  showSavings = true,
 }: PriceCompareProps) {
   const t = useTranslations("shared");
   const locale = useDemoStore((state) => state.locale);
@@ -46,10 +49,10 @@ export function PriceCompare({
         <strong>{formatTaka(shulobhPricePaisa, locale)}</strong>
       </p>
       <p className="demo-note">{t("referenceSourceDate", { source, date: asOf })}</p>
-      {differencePaisa > 0 && (
+      {showSavings && differencePaisa > 0 && (
         <p className="saving">{t("savingPerUnit", { amount: formatTaka(differencePaisa, locale) })}</p>
       )}
-      {differencePaisa < 0 && (
+      {showSavings && differencePaisa < 0 && (
         <p className="price-increase">
           {t("priceIncreasePerUnit", { amount: formatTaka(Math.abs(differencePaisa), locale) })}
         </p>
@@ -69,6 +72,7 @@ export function PaymentTypeBadge({ type }: { type: PaymentType }) {
 
 export type GroupPurchaseCardProps = {
   campaignId?: string;
+  artwork?: ReactNode;
   href: string;
   detailsHref?: string;
   pool?: "household" | "b2b";
@@ -86,6 +90,7 @@ export type GroupPurchaseCardProps = {
   waitlistedUnits: number;
   moq: number;
   waitlistBufferPct: number;
+  closeDate?: string;
   timeLeft: string;
   paymentType: PaymentType;
 };
@@ -138,31 +143,55 @@ export function PoolProgress({
 
 export function GroupPurchaseCard(props: GroupPurchaseCardProps) {
   const t = useTranslations("shared");
+  const locale = useDemoStore((state) => state.locale);
+  const unitPricePaisa = props.winningPricePaisa ?? props.ceilingPricePaisa;
+  const unitSavingsPaisa = householdSavings(
+    props.pool ?? "household",
+    props.retailPricePaisa,
+    unitPricePaisa,
+    1,
+    0,
+    0,
+  );
+  const confirmedPercent = props.moq > 0
+    ? Math.min(100, Math.floor((props.confirmedUnits / props.moq) * 100))
+    : 0;
 
   return (
     <article
       className={`card group-purchase-card${props.pool === "b2b" ? " group-purchase-card-b2b" : ""}`}
       data-campaign-id={props.campaignId}
     >
+      {props.artwork && <div className="group-purchase-artwork">{props.artwork}</div>}
+      {unitSavingsPaisa !== null && unitSavingsPaisa > 0 && (
+        <p className="saving group-purchase-saving">
+          {t("savingPerUnit", { amount: formatTaka(unitSavingsPaisa, locale) })}
+        </p>
+      )}
       <div className="group-purchase-heading">
         <div>
-          <p className="eyebrow">{props.brand} · {props.packSize}</p>
+          <p className="eyebrow">{props.brand}</p>
           <h2 className="card-title">
             <Link href={props.detailsHref ?? props.href} aria-label={`${props.productName} · ${t("details")}`}>
               {props.productName}
             </Link>
           </h2>
-          {props.area && <p className="muted group-purchase-area">{props.area}</p>}
+          <p className="muted group-purchase-area">
+            {props.packSize}{props.area ? ` · ${props.area}` : ""}
+          </p>
         </div>
-        <PaymentTypeBadge type={props.paymentType} />
+        <div className="group-purchase-badges">
+          <PaymentTypeBadge type={props.paymentType} />
+          <span className="demo-note">{t("illustrative")}</span>
+        </div>
       </div>
-      <p className="demo-note">{t("illustrative")}</p>
       <PriceCompare
         retailPricePaisa={props.retailPricePaisa}
-        shulobhPricePaisa={props.winningPricePaisa ?? props.ceilingPricePaisa}
+        shulobhPricePaisa={unitPricePaisa}
         source={props.referenceSource}
         asOf={props.referenceAsOf}
         winningPrice={props.winningPricePaisa !== undefined}
+        showSavings={false}
       />
       <PoolProgress
         confirmedUnits={props.confirmedUnits}
@@ -170,8 +199,15 @@ export function GroupPurchaseCard(props: GroupPurchaseCardProps) {
         moq={props.moq}
         waitlistBufferPct={props.waitlistBufferPct}
       />
+      <div className="group-purchase-statline">
+        <strong>{t("campaignUnitsPledged", { count: formatNumber(props.confirmedUnits, locale) })}</strong>
+        {props.closeDate && <span>{t("campaignCloseMeta", {
+          percent: formatNumber(confirmedPercent, locale),
+          date: props.closeDate,
+        })}</span>}
+      </div>
+      <p className="muted group-purchase-time">{t("timeLeft", { timeLeft: props.timeLeft })}</p>
       {props.sealedGuarantee && <p className="demo-note group-purchase-sealed">{t("sealedGuarantee")}</p>}
-      <p className="muted">{t("timeLeft", { timeLeft: props.timeLeft })}</p>
       <Link className="button full" href={props.href}>{t("join")}</Link>
     </article>
   );
