@@ -414,24 +414,31 @@ test("campaign join buttons align at the bottom of cards with different content"
   expect(Math.max(...secondRowTextGaps.flat())).toBeGreaterThan(16);
 });
 
-test("pack and area details stay on one line in narrow campaign cards", async ({ page }) => {
+test("long pack and area details wrap onto separate lines in narrow campaign cards", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 1000 });
   await page.goto("/campaigns/");
   const card = page.locator('.group-purchase-card[data-campaign-id="mohammadpur-milk"]');
   const details = card.locator(".group-purchase-area");
   await expect(details).toHaveText("১ লিটারের বোতল · মোহাম্মদপুর");
+  await expect(details.locator(".group-purchase-pack")).toHaveText("১ লিটারের বোতল ·");
+  await expect(details.locator(".group-purchase-area-location")).toHaveText("মোহাম্মদপুর");
 
   const layout = await details.evaluate((element) => {
     const heading = element.closest(".group-purchase-heading")!;
+    const pack = element.querySelector(".group-purchase-pack")!.getBoundingClientRect();
+    const area = element.querySelector(".group-purchase-area-location")!.getBoundingClientRect();
     return {
       direction: getComputedStyle(heading).flexDirection,
-      whiteSpace: getComputedStyle(element).whiteSpace,
+      areaDisplay: getComputedStyle(element.querySelector(".group-purchase-area-location")!).display,
+      areaY: area.y,
+      packY: pack.y,
       contentWidth: element.clientWidth,
       textWidth: element.scrollWidth,
     };
   });
   expect(layout.direction).toBe("column");
-  expect(layout.whiteSpace).toBe("nowrap");
+  expect(layout.areaDisplay).toBe("block");
+  expect(layout.areaY).toBeGreaterThan(layout.packY);
   expect(layout.textWidth).toBeLessThanOrEqual(layout.contentWidth);
 });
 

@@ -331,7 +331,8 @@ img { display: block; max-width: 100%; }
 .group-purchase-heading > div:first-child { min-width: 0; }
 .group-purchase-heading .card-title { margin: 4px 0 0; line-height: 1.35; }
 .group-purchase-heading .eyebrow { margin: 0; }
-.group-purchase-heading .group-purchase-area { margin: 5px 0 0; line-height: 1.45; white-space: nowrap; }
+.group-purchase-heading .group-purchase-area { margin: 5px 0 0; line-height: 1.45; }
+.group-purchase-pack { white-space: nowrap; }
 .group-purchase-badges { display: grid; flex: 0 0 auto; justify-items: end; gap: 8px; }
 .group-purchase-badges .demo-note { margin: 0; font-size: 11px; text-align: right; }
 .group-purchase-card .price-compare { grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 6px 16px; }
@@ -620,12 +621,13 @@ th { color: var(--text-muted); font-size: 13px; }
 @media (max-width: 560px) {
   .campaign-detail-steps { grid-template-columns: minmax(0, 1fr); }
 }
-@container group-purchase (max-width: 360px) {
+@container group-purchase (max-width: 420px) {
   .group-purchase-heading { flex-direction: column; gap: 8px; }
   .group-purchase-heading > div:first-child { width: 100%; }
   .group-purchase-badges { display: flex; max-width: 100%; align-items: flex-start; }
   .group-purchase-badges .payment-type-badge { white-space: normal; text-align: left; }
   .group-purchase-badges .demo-note { text-align: left; }
+  .group-purchase-area-location { display: block; }
 }
 @media (min-width: 640px) {
   .breadcrumb-list { width: fit-content; justify-content: flex-start; padding-right: 12px; padding-left: 12px; border-radius: 9999px; }

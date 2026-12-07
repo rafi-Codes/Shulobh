@@ -178,7 +178,15 @@ export function GroupPurchaseCard(props: GroupPurchaseCardProps) {
               </Link>
             </h2>
             <p className="muted group-purchase-area">
-              {props.packSize}{props.area ? ` · ${props.area}` : ""}
+              <span className="group-purchase-pack">
+                {props.packSize}{props.area ? " ·" : ""}
+              </span>
+              {props.area && (
+                <>
+                  {" "}
+                  <span className="group-purchase-area-location">{props.area}</span>
+                </>
+              )}
             </p>
           </div>
           <div className="group-purchase-badges">
