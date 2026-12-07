@@ -2,6 +2,7 @@
 
 import { useRef, type ClipboardEvent, type KeyboardEvent } from "react";
 import { useTranslations } from "next-intl";
+import { Minus, Plus } from "lucide-react";
 import { formatNumber } from "@/lib/formatters";
 import { useDemoStore } from "@/store/demo-store";
 
@@ -25,10 +26,12 @@ export function QuantityStepper({ value, min = 1, max, showLimit = true, onChang
           disabled={value <= min}
           onClick={() => onChange(Math.max(min, value - 1))}
         >
-          −
+          <Minus size={20} aria-hidden="true" />
         </button>
         <output aria-live="polite" aria-label={t("selectedQuantity")}>
-          {formatNumber(value, locale)}
+          <span key={value} className="quantity-value-change">
+            {formatNumber(value, locale)}
+          </span>
         </output>
         <button
           type="button"
@@ -36,7 +39,7 @@ export function QuantityStepper({ value, min = 1, max, showLimit = true, onChang
           disabled={max !== undefined && value >= max}
           onClick={() => onChange(max === undefined ? value + 1 : Math.min(max, value + 1))}
         >
-          +
+          <Plus size={20} aria-hidden="true" />
         </button>
       </div>
       <p className="demo-note">

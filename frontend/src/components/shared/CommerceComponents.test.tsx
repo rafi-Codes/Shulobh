@@ -110,6 +110,26 @@ describe("shared commerce components", () => {
     expect(onChange).toHaveBeenCalledWith(1);
   });
 
+  it("animates quantity changes while keeping the selected amount announced", () => {
+    const onChange = vi.fn();
+    const view = renderEnglish(
+      <QuantityStepper value={1} max={2} onChange={onChange} />,
+    );
+    const increaseButton = view.container.querySelector(".quantity-stepper button:last-of-type");
+    if (!increaseButton) throw new Error("Quantity increase button was not rendered.");
+    fireEvent.click(increaseButton);
+    expect(onChange).toHaveBeenCalledWith(2);
+    view.rerender(
+      <NextIntlClientProvider locale="en" messages={en}>
+        <QuantityStepper value={2} max={2} onChange={onChange} />
+      </NextIntlClientProvider>,
+    );
+    const output = view.container.querySelector("output[aria-label='Selected quantity']");
+    if (!output) throw new Error("Selected quantity output was not rendered.");
+    expect(output).toHaveTextContent("2");
+    expect(output.querySelector(".quantity-value-change")).toHaveTextContent("2");
+  });
+
   it("keeps the delivery code hidden until out for delivery and shows its meaning then", () => {
     const { rerender } = renderEnglish(
       <DeliveryCodeDisplay code="4729" status="delivered" />,

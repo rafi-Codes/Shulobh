@@ -163,13 +163,45 @@ test("header theme toggle animates between moon and sun icons", async ({ page })
   const currentTheme = await themeToggle.getAttribute("data-theme");
   expect(currentTheme).toMatch(/^(light|dark)$/);
   const nextTheme = currentTheme === "light" ? "dark" : "light";
-  const currentIcon = currentTheme === "light" ? ".theme-toggle-moon" : ".theme-toggle-sun";
-  const nextIcon = nextTheme === "light" ? ".theme-toggle-moon" : ".theme-toggle-sun";
+  const currentIcon = currentTheme === "light" ? ".theme-toggle-sun" : ".theme-toggle-moon";
+  const nextIcon = nextTheme === "light" ? ".theme-toggle-sun" : ".theme-toggle-moon";
 
+  await expect(themeToggle).toHaveAttribute("role", "switch");
+  await expect(themeToggle).toHaveAttribute("aria-checked", String(currentTheme === "dark"));
   await expect(themeToggle.locator(currentIcon)).toHaveCSS("opacity", "1");
   await themeToggle.click();
   await expect(themeToggle).toHaveAttribute("data-theme", nextTheme);
+  await expect(themeToggle).toHaveAttribute("aria-checked", String(nextTheme === "dark"));
   await expect(themeToggle.locator(nextIcon)).toHaveCSS("opacity", "1");
+});
+
+test("campaign search offers filtered trending and recent suggestions", async ({ page }) => {
+  await page.goto("/home/");
+  await page.locator(".locale-button").click();
+  const search = page.getByRole("combobox", { name: "Search campaigns" });
+  const suggestions = page.getByRole("dialog", { name: "Search suggestions" });
+  await search.focus();
+  await expect(suggestions.getByRole("heading", { name: "Trending suggestions" })).toBeVisible();
+  await search.fill("rice");
+  await expect(suggestions.getByRole("button", { name: "Rice", exact: true })).toBeVisible();
+  await suggestions.getByRole("button", { name: "Rice", exact: true }).click();
+  await expect(search).toHaveValue("Rice");
+
+  await search.fill("");
+  const recentSection = suggestions.locator(".search-suggestion-section").first();
+  await expect(recentSection.getByRole("heading", { name: "Recent searches" })).toBeVisible();
+  await expect(recentSection.getByRole("button", { name: "Rice", exact: true })).toBeVisible();
+  await suggestions.getByRole("button", { name: "Remove Rice from recent searches" }).click();
+  await expect(suggestions.getByRole("heading", { name: "Recent searches" })).toHaveCount(0);
+
+  await search.fill("milk");
+  await expect(page.getByRole("button", { name: "Clear search" })).toBeVisible();
+  await page.getByRole("button", { name: "Clear search" }).click();
+  await expect(search).toHaveValue("");
+  await expect(suggestions).toBeVisible();
+  await page.getByRole("link", { name: /Shulobh/ }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(suggestions).toHaveCount(0);
 });
 
 test("admin automation controls have spacing and wrap on narrow screens", async ({ page }) => {
@@ -287,7 +319,7 @@ test("household layout switches from portrait to landscape responsively", async 
 
 test("campaign cards show per-unit savings and current unit quantity", async ({ page }) => {
   await page.goto("/");
-  const search = page.getByRole("searchbox", { name: /Search campaigns|ক্যাম্পেইন খুঁজুন/ });
+  const search = page.getByRole("combobox", { name: /Search campaigns|ক্যাম্পেইন খুঁজুন/ });
   await expect(search).toHaveAttribute("placeholder", /Search products or areas|পণ্য বা এলাকা খুঁজুন/);
   await expect(page.getByRole("link", { name: /Nilufar.*(profile|প্রোফাইল)/ })).toHaveCount(0);
   const desktopSearchOffset = await search.evaluate((element) => {

@@ -10,6 +10,9 @@ export function ThemeControls() {
   const setLocale = useDemoStore((state) => state.setLocale);
   const switchTheme = locale === "bn" ? "থিম বদলান" : "Switch theme";
   const switchLanguage = locale === "bn" ? "ভাষা বদলান" : "Switch language";
+  const nextTheme = theme === "light"
+    ? locale === "bn" ? "গাঢ়" : "dark"
+    : locale === "bn" ? "হালকা" : "light";
 
   return (
     <>
@@ -17,13 +20,16 @@ export function ThemeControls() {
         className="icon-button theme-toggle"
         type="button"
         data-theme={theme}
-        aria-label={`${switchTheme}: ${theme === "light" ? "dark" : "light"}`}
+        role="switch"
+        aria-checked={theme === "dark"}
+        aria-label={`${switchTheme}: ${nextTheme}`}
         title={switchTheme}
         onClick={() => setTheme(theme === "light" ? "dark" : "light")}
       >
         <span className="theme-toggle-icons" aria-hidden="true">
-          <Moon className="theme-toggle-icon theme-toggle-moon" size={18} />
           <Sun className="theme-toggle-icon theme-toggle-sun" size={18} />
+          <Moon className="theme-toggle-icon theme-toggle-moon" size={18} />
+          <span className="theme-toggle-knob" />
         </span>
       </button>
       <button
