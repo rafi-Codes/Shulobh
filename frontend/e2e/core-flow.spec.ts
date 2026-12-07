@@ -118,6 +118,23 @@ test("pledge details align in desktop columns and stack cleanly on mobile", asyn
   expect(mobileCards[1]!.y).toBeLessThan(mobileCards[2]!.y);
   expect(mobileCards[2]!.y).toBeLessThan(mobileCards[3]!.y);
   expect(mobileCards[3]!.y).toBeLessThan(mobileCards[4]!.y);
+
+  const quantityStepper = layout.locator(".quantity-stepper");
+  const iconCenters = await quantityStepper.locator("button").evaluateAll((buttons) =>
+    buttons.map((button) => {
+      const buttonBounds = button.getBoundingClientRect();
+      const iconBounds = button.querySelector("svg")!.getBoundingClientRect();
+      return {
+        x: Math.abs(buttonBounds.left + buttonBounds.width / 2 - iconBounds.left - iconBounds.width / 2),
+        y: Math.abs(buttonBounds.top + buttonBounds.height / 2 - iconBounds.top - iconBounds.height / 2),
+      };
+    }),
+  );
+  expect(iconCenters).toHaveLength(2);
+  for (const center of iconCenters) {
+    expect(center.x).toBeLessThanOrEqual(1);
+    expect(center.y).toBeLessThanOrEqual(1);
+  }
 });
 
 test("demo actions expand from a bottom-right floating action button", async ({ page }) => {
@@ -346,6 +363,20 @@ test("campaign cards show per-unit savings and current unit quantity", async ({ 
   const mobileOverflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
   expect(mobileOverflow).toBe(false);
 
+  await page.setViewportSize({ width: 320, height: 740 });
+  const narrowHeading = page.locator(".group-purchase-card").first().locator(".group-purchase-heading");
+  const headingLayout = await narrowHeading.evaluate((element) => {
+    const text = element.querySelector(":scope > div:first-child")!.getBoundingClientRect();
+    const heading = element.getBoundingClientRect();
+    return {
+      direction: getComputedStyle(element).flexDirection,
+      textWidthRatio: text.width / heading.width,
+      overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    };
+  });
+  expect(headingLayout.direction).toBe("column");
+  expect(headingLayout.textWidthRatio).toBeGreaterThanOrEqual(0.9);
+  expect(headingLayout.overflow).toBe(false);
 });
 
 test("household and entrepreneur purchase pools switch cleanly", async ({ page }) => {

@@ -318,6 +318,7 @@ img { display: block; max-width: 100%; }
 .group-purchase-artwork .product-art svg { width: 112px; height: 112px; }
 .group-purchase-saving { width: fit-content; margin: 0; padding: 6px 12px; border-radius: 9999px; background: var(--brand-subtle); color: var(--success); font-size: 14px; line-height: 1.4; }
 .group-purchase-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.group-purchase-heading > div:first-child { min-width: 0; }
 .group-purchase-heading .card-title { margin: 4px 0 0; line-height: 1.35; }
 .group-purchase-heading .eyebrow { margin: 0; }
 .group-purchase-heading .group-purchase-area { margin: 5px 0 0; line-height: 1.45; }
@@ -492,7 +493,7 @@ img { display: block; max-width: 100%; }
 .cost-line { display: flex; justify-content: space-between; gap: 12px; }
 .cost-total { padding-top: 10px; border-top: 1px solid var(--divider); font-size: 18px; font-weight: 900; }
 .stepper { display: flex; align-items: center; justify-content: center; gap: 18px; }
-.stepper button { width: 48px; height: 48px; border: 2px solid var(--brand); border-radius: 50%; background: var(--surface); color: var(--text-primary); font-size: 24px; }
+.stepper button { display: grid; width: 48px; height: 48px; padding: 0; place-items: center; border: 2px solid var(--brand); border-radius: 50%; background: var(--surface); color: var(--text-primary); font-size: 24px; line-height: 1; }
 .code-boxes { display: flex; justify-content: center; gap: 10px; margin: 16px 0; }
 .code-box { display: grid; width: 48px; height: 58px; place-items: center; border: 1px solid var(--surface-border); border-radius: 12px; background: var(--brand-subtle); font-size: 26px; font-weight: 900; }
 .order-detail-card { display: grid; gap: 16px; }
@@ -655,9 +656,11 @@ th { color: var(--text-muted); font-size: 13px; }
   .pending-action-row > .button { width: 100%; }
   .buyer-savings-badges { display: grid; }
   .pool-switcher-option { min-height: 72px; }
-  .group-purchase-heading { gap: 8px; }
-  .group-purchase-badges { max-width: 44%; }
-  .group-purchase-badges .payment-type-badge { white-space: normal; text-align: center; }
+  .group-purchase-heading { flex-direction: column; gap: 8px; }
+  .group-purchase-heading > div:first-child { width: 100%; }
+  .group-purchase-badges { display: flex; max-width: 100%; align-items: flex-start; }
+  .group-purchase-badges .payment-type-badge { white-space: normal; text-align: left; }
+  .group-purchase-badges .demo-note { text-align: left; }
   .campaign-carousel-navigator { gap: 8px; padding: 7px 9px; }
   .campaign-carousel-arrow { width: 38px; height: 38px; flex-basis: 38px; }
   .campaign-slide-indicators { gap: 6px; }
