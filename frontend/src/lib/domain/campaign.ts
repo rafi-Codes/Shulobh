@@ -18,6 +18,31 @@ export type FinalPrice = {
   price: number;
 };
 
+export type OrderCost = {
+  productPaisa: number;
+  deliverySharePaisa: number;
+  platformFeePaisa: number;
+  totalPaisa: number;
+};
+
+export function calculateOrderTotal(
+  unitPricePaisa: number,
+  quantity: number,
+  deliverySharePaisa: number,
+  platformFeePaisa: number,
+): OrderCost {
+  assertPositiveSafeInteger(unitPricePaisa, "Unit price");
+  assertPositiveSafeInteger(quantity, "Quantity");
+  assertNonNegativeSafeInteger(deliverySharePaisa, "Delivery share");
+  assertNonNegativeSafeInteger(platformFeePaisa, "Platform fee");
+  const productPaisa = unitPricePaisa * quantity;
+  const totalPaisa = productPaisa + deliverySharePaisa + platformFeePaisa;
+  if (!Number.isSafeInteger(productPaisa) || !Number.isSafeInteger(totalPaisa)) {
+    throw new RangeError("Order total exceeds the safe integer range.");
+  }
+  return { productPaisa, deliverySharePaisa, platformFeePaisa, totalPaisa };
+}
+
 export function resolveFinalPrice(ceiling: number, bids: readonly number[]): FinalPrice {
   assertPositiveSafeInteger(ceiling, "Price ceiling");
   if (bids.length === 0) {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  calculateOrderTotal,
   enforceCap,
   householdSavings,
   isLockedIn,
@@ -29,6 +30,21 @@ describe("resolveFinalPrice", () => {
   it("requires at least one valid bid", () => {
     expect(() => resolveFinalPrice(10000, [])).toThrow(RangeError);
     expect(() => resolveFinalPrice(10000, [0])).toThrow(RangeError);
+  });
+});
+
+describe("calculateOrderTotal", () => {
+  it("calculates every pre-commitment charge in integer paisa", () => {
+    expect(calculateOrderTotal(80500, 2, 4000, 1000)).toEqual({
+      productPaisa: 161000,
+      deliverySharePaisa: 4000,
+      platformFeePaisa: 1000,
+      totalPaisa: 166000,
+    });
+  });
+
+  it("rejects amounts whose product or total cannot be represented safely", () => {
+    expect(() => calculateOrderTotal(Number.MAX_SAFE_INTEGER, 2, 0, 0)).toThrow(RangeError);
   });
 });
 
