@@ -379,6 +379,29 @@ test("campaign cards show per-unit savings and current unit quantity", async ({ 
   expect(headingLayout.overflow).toBe(false);
 });
 
+test("campaign join buttons align at the bottom of cards with different content", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 1000 });
+  await page.goto("/campaigns/");
+  const cards = page.locator(".group-purchase-card");
+  await expect(cards).toHaveCount(10);
+
+  const firstRowButtons = await Promise.all(
+    [0, 1].map(async (index) => {
+      const card = cards.nth(index);
+      const cardBounds = await card.boundingBox();
+      const buttonBounds = await card.locator(":scope > .button.full:last-child").boundingBox();
+      expect(cardBounds).not.toBeNull();
+      expect(buttonBounds).not.toBeNull();
+      return {
+        top: buttonBounds!.y,
+        bottomGap: cardBounds!.y + cardBounds!.height - buttonBounds!.y - buttonBounds!.height,
+      };
+    }),
+  );
+  expect(Math.abs(firstRowButtons[0].top - firstRowButtons[1].top)).toBeLessThanOrEqual(1);
+  expect(Math.abs(firstRowButtons[0].bottomGap - firstRowButtons[1].bottomGap)).toBeLessThanOrEqual(1);
+});
+
 test("household and entrepreneur purchase pools switch cleanly", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/home/");

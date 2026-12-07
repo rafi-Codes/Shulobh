@@ -320,7 +320,8 @@ img { display: block; max-width: 100%; }
 .progress { height: 10px; overflow: hidden; border-radius: 99px; background: var(--track); }
 .progress > span { display: block; height: 100%; border-radius: inherit; background: var(--color-brand); }
 .dark .progress > span { background: var(--color-success); }
-.group-purchase-card { display: grid; align-content: start; gap: 16px; padding: clamp(18px, 3vw, 28px); border-radius: 24px; }
+.group-purchase-card { display: flex; min-width: 0; flex-direction: column; gap: 16px; padding: clamp(18px, 3vw, 28px); border-radius: 24px; }
+.group-purchase-card > .button.full:last-child { margin-top: auto; }
 .group-purchase-artwork { min-height: 144px; overflow: hidden; border-radius: 16px; background: var(--brand-subtle); }
 .group-purchase-artwork .product-art { min-height: 144px; border-radius: inherit; }
 .group-purchase-artwork .product-art svg { width: 112px; height: 112px; }
