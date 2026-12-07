@@ -6,8 +6,28 @@ const banglaDigits: Record<string, string> = {
 };
 
 export function formatNumber(value: number, locale: Locale = "bn"): string {
-  const formatted = new Intl.NumberFormat("en-US").format(value);
-  return locale === "bn" ? formatted.replace(/\d/g, (digit) => banglaDigits[digit]) : formatted;
+  return formatLocaleNumber(value, locale);
+}
+
+export type NumberFormatOptions = {
+  banglaNumerals?: boolean;
+  minimumFractionDigits?: number;
+  maximumFractionDigits?: number;
+};
+
+export function formatLocaleNumber(
+  value: number,
+  locale: Locale = "bn",
+  options: NumberFormatOptions = {},
+): string {
+  const formatted = new Intl.NumberFormat("en-US", {
+    minimumFractionDigits: options.minimumFractionDigits,
+    maximumFractionDigits: options.maximumFractionDigits,
+  }).format(value);
+  const useBanglaNumerals = options.banglaNumerals ?? locale === "bn";
+  return useBanglaNumerals
+    ? formatted.replace(/\d/g, (digit) => banglaDigits[digit])
+    : formatted;
 }
 
 export function taka(value: number, locale: Locale = "bn"): string {

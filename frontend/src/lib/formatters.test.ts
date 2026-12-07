@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatNumber, getAvatarInitial, taka } from "@/lib/formatters";
+import { formatLocaleNumber, formatNumber, getAvatarInitial, taka } from "@/lib/formatters";
 import { getPledgeCost } from "@/lib/household-cost";
 
 describe("demo formatters", () => {
@@ -16,6 +16,7 @@ describe("demo formatters", () => {
   it("supports quantities beyond the default and returns savings after fees", () => {
     expect(getPledgeCost(3).total).toBe(2485);
     expect(formatNumber(312, "bn")).toBe("৩১২");
+    expect(formatLocaleNumber(12.5, "en", { banglaNumerals: true })).toBe("১২.৫");
   });
 
   it("derives avatar letters from English and Bengali names", () => {
