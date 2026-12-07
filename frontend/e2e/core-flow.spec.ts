@@ -400,6 +400,18 @@ test("campaign join buttons align at the bottom of cards with different content"
   );
   expect(Math.abs(firstRowButtons[0].top - firstRowButtons[1].top)).toBeLessThanOrEqual(1);
   expect(Math.abs(firstRowButtons[0].bottomGap - firstRowButtons[1].bottomGap)).toBeLessThanOrEqual(1);
+
+  const secondRowTextGaps = await Promise.all(
+    [3, 4, 5].map((index) =>
+      cards.nth(index).locator(".group-purchase-card-content").evaluate((content) => {
+        const children = Array.from(content.children);
+        return children.slice(1).map((child, childIndex) =>
+          child.getBoundingClientRect().top - children[childIndex].getBoundingClientRect().bottom,
+        );
+      }),
+    ),
+  );
+  expect(Math.max(...secondRowTextGaps.flat())).toBeGreaterThan(16);
 });
 
 test("household and entrepreneur purchase pools switch cleanly", async ({ page }) => {

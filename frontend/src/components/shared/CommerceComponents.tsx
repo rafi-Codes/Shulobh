@@ -163,51 +163,53 @@ export function GroupPurchaseCard(props: GroupPurchaseCardProps) {
       data-campaign-id={props.campaignId}
     >
       {props.artwork && <div className="group-purchase-artwork">{props.artwork}</div>}
-      {unitSavingsPaisa !== null && unitSavingsPaisa > 0 && (
-        <p className="saving group-purchase-saving">
-          {t("savingPerUnit", { amount: formatTaka(unitSavingsPaisa, locale) })}
-        </p>
-      )}
-      <div className="group-purchase-heading">
-        <div>
-          <p className="eyebrow">{props.brand}</p>
-          <h2 className="card-title">
-            <Link href={props.detailsHref ?? props.href} aria-label={`${props.productName} · ${t("details")}`}>
-              {props.productName}
-            </Link>
-          </h2>
-          <p className="muted group-purchase-area">
-            {props.packSize}{props.area ? ` · ${props.area}` : ""}
+      <div className="group-purchase-card-content">
+        {unitSavingsPaisa !== null && unitSavingsPaisa > 0 && (
+          <p className="saving group-purchase-saving">
+            {t("savingPerUnit", { amount: formatTaka(unitSavingsPaisa, locale) })}
           </p>
+        )}
+        <div className="group-purchase-heading">
+          <div>
+            <p className="eyebrow">{props.brand}</p>
+            <h2 className="card-title">
+              <Link href={props.detailsHref ?? props.href} aria-label={`${props.productName} · ${t("details")}`}>
+                {props.productName}
+              </Link>
+            </h2>
+            <p className="muted group-purchase-area">
+              {props.packSize}{props.area ? ` · ${props.area}` : ""}
+            </p>
+          </div>
+          <div className="group-purchase-badges">
+            <PaymentTypeBadge type={props.paymentType} />
+            <span className="demo-note">{t("illustrative")}</span>
+          </div>
         </div>
-        <div className="group-purchase-badges">
-          <PaymentTypeBadge type={props.paymentType} />
-          <span className="demo-note">{t("illustrative")}</span>
+        <PriceCompare
+          retailPricePaisa={props.retailPricePaisa}
+          shulobhPricePaisa={unitPricePaisa}
+          source={props.referenceSource}
+          asOf={props.referenceAsOf}
+          winningPrice={props.winningPricePaisa !== undefined}
+          showSavings={false}
+        />
+        <PoolProgress
+          confirmedUnits={props.confirmedUnits}
+          waitlistedUnits={props.waitlistedUnits}
+          moq={props.moq}
+          waitlistBufferPct={props.waitlistBufferPct}
+        />
+        <div className="group-purchase-statline">
+          <strong>{t("campaignUnitsPledged", { count: formatNumber(props.confirmedUnits, locale) })}</strong>
+          {props.closeDate && <span>{t("campaignCloseMeta", {
+            percent: formatNumber(confirmedPercent, locale),
+            date: props.closeDate,
+          })}</span>}
         </div>
+        <p className="muted group-purchase-time">{t("timeLeft", { timeLeft: props.timeLeft })}</p>
+        {props.sealedGuarantee && <p className="demo-note group-purchase-sealed">{t("sealedGuarantee")}</p>}
       </div>
-      <PriceCompare
-        retailPricePaisa={props.retailPricePaisa}
-        shulobhPricePaisa={unitPricePaisa}
-        source={props.referenceSource}
-        asOf={props.referenceAsOf}
-        winningPrice={props.winningPricePaisa !== undefined}
-        showSavings={false}
-      />
-      <PoolProgress
-        confirmedUnits={props.confirmedUnits}
-        waitlistedUnits={props.waitlistedUnits}
-        moq={props.moq}
-        waitlistBufferPct={props.waitlistBufferPct}
-      />
-      <div className="group-purchase-statline">
-        <strong>{t("campaignUnitsPledged", { count: formatNumber(props.confirmedUnits, locale) })}</strong>
-        {props.closeDate && <span>{t("campaignCloseMeta", {
-          percent: formatNumber(confirmedPercent, locale),
-          date: props.closeDate,
-        })}</span>}
-      </div>
-      <p className="muted group-purchase-time">{t("timeLeft", { timeLeft: props.timeLeft })}</p>
-      {props.sealedGuarantee && <p className="demo-note group-purchase-sealed">{t("sealedGuarantee")}</p>}
       <Link className="button full" href={props.href}>{t("join")}</Link>
     </article>
   );
