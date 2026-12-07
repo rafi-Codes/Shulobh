@@ -17,6 +17,7 @@ type PriceCompareProps = {
   asOf: string;
   winningPrice?: boolean;
   showSavings?: boolean;
+  savingsAccessory?: ReactNode;
 };
 
 export function PriceCompare({
@@ -26,6 +27,7 @@ export function PriceCompare({
   asOf,
   winningPrice = false,
   showSavings = true,
+  savingsAccessory,
 }: PriceCompareProps) {
   const t = useTranslations("shared");
   const locale = useDemoStore((state) => state.locale);
@@ -49,13 +51,29 @@ export function PriceCompare({
         <strong>{formatTaka(shulobhPricePaisa, locale)}</strong>
       </p>
       <p className="demo-note">{t("referenceSourceDate", { source, date: asOf })}</p>
-      {showSavings && differencePaisa > 0 && (
-        <p className="saving">{t("savingPerUnit", { amount: formatTaka(differencePaisa, locale) })}</p>
-      )}
-      {showSavings && differencePaisa < 0 && (
-        <p className="price-increase">
-          {t("priceIncreasePerUnit", { amount: formatTaka(Math.abs(differencePaisa), locale) })}
-        </p>
+      {savingsAccessory ? (
+        <div className="price-compare-savings-row">
+          {showSavings && differencePaisa > 0 && (
+            <p className="saving">{t("savingPerUnit", { amount: formatTaka(differencePaisa, locale) })}</p>
+          )}
+          {showSavings && differencePaisa < 0 && (
+            <p className="price-increase">
+              {t("priceIncreasePerUnit", { amount: formatTaka(Math.abs(differencePaisa), locale) })}
+            </p>
+          )}
+          {savingsAccessory}
+        </div>
+      ) : (
+        <>
+          {showSavings && differencePaisa > 0 && (
+            <p className="saving">{t("savingPerUnit", { amount: formatTaka(differencePaisa, locale) })}</p>
+          )}
+          {showSavings && differencePaisa < 0 && (
+            <p className="price-increase">
+              {t("priceIncreasePerUnit", { amount: formatTaka(Math.abs(differencePaisa), locale) })}
+            </p>
+          )}
+        </>
       )}
     </div>
   );
@@ -66,6 +84,15 @@ export function PaymentTypeBadge({ type }: { type: PaymentType }) {
   return (
     <span className={`pill payment-type-badge payment-type-${type}`}>
       {type === "cod" ? t("payOnDelivery") : t("prePayPerishable")}
+    </span>
+  );
+}
+
+export function ProductConditionBadge({ perishable }: { perishable: boolean }) {
+  const t = useTranslations("shared");
+  return (
+    <span className={`pill product-condition-badge${perishable ? " perishable" : " non-perishable"}`}>
+      {perishable ? t("perishableType") : t("nonPerishableType")}
     </span>
   );
 }
@@ -92,7 +119,7 @@ export type GroupPurchaseCardProps = {
   waitlistBufferPct: number;
   closeDate?: string;
   timeLeft: string;
-  paymentType: PaymentType;
+  perishable: boolean;
 };
 
 export function PoolProgress({
@@ -190,7 +217,7 @@ export function GroupPurchaseCard(props: GroupPurchaseCardProps) {
             </p>
           </div>
           <div className="group-purchase-badges">
-            <PaymentTypeBadge type={props.paymentType} />
+            <ProductConditionBadge perishable={props.perishable} />
             <span className="demo-note">{t("illustrative")}</span>
           </div>
         </div>

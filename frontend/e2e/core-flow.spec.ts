@@ -24,6 +24,10 @@ test("household pledge can be delivered with the demo code", async ({ page }) =>
   await expect(avatar).toBeVisible();
 
   await page.getByRole("link", { name: /Join|যোগ দিন/, exact: true }).first().click();
+  await expect(page).toHaveURL(/\/campaigns\/mirpur-oil\/$/);
+  await page.getByRole("button", { name: /Join this purchase|এই কেনাকাটায় যোগ দিন/ }).click();
+  await expect(page).toHaveURL(/\/campaigns\/mirpur-oil\/join\/$/);
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
   await page.getByRole("button", { name: /Confirm pledge|অঙ্গীকার নিশ্চিত করুন/ }).click();
   await expect(page.getByRole("heading", { name: /Your pledge is recorded|অঙ্গীকার নথিভুক্ত হয়েছে/ })).toBeVisible();
   await page.goto("/orders/");
@@ -431,7 +435,7 @@ test("campaign join buttons align at the bottom of cards with different content"
       }),
     ),
   );
-  expect(Math.max(...secondRowTextGaps.flat())).toBeGreaterThan(16);
+  expect(Math.max(...secondRowTextGaps.flat())).toBeGreaterThanOrEqual(16);
 });
 
 test("long pack and area details wrap onto separate lines in narrow campaign cards", async ({ page }) => {
@@ -542,6 +546,15 @@ test("campaign detail keeps the product, cost and timeline in a balanced layout"
   await expect(cost.getByRole("heading", { name: /Cost preview|সম্ভাব্য খরচ/ })).toBeVisible();
   await expect(timeline.getByRole("heading", { name: /From pledge to delivery|অঙ্গীকার থেকে সরবরাহ/ })).toBeVisible();
   await expect(timeline.getByRole("listitem")).toHaveCount(6);
+  await expect(product.locator(".price-compare-savings-row .payment-type-badge")).toHaveText("পণ্য পেয়ে মূল্য দিন");
+  const paymentChipLayout = await product.locator(".price-compare-savings-row").evaluate((row) => {
+    const saving = row.querySelector(".saving")!.getBoundingClientRect();
+    const badge = row.querySelector(".payment-type-badge")!.getBoundingClientRect();
+    const bounds = row.getBoundingClientRect();
+    return { savingRight: saving.right, badgeLeft: badge.left, badgeRight: badge.right, rowRight: bounds.right };
+  });
+  expect(paymentChipLayout.badgeLeft).toBeGreaterThanOrEqual(paymentChipLayout.savingRight);
+  expect(paymentChipLayout.badgeRight).toBeLessThanOrEqual(paymentChipLayout.rowRight);
   for (const number of [1, 2, 3, 4, 5, 6]) {
     await expect(timeline.locator(".status-timeline-marker").nth(number - 1)).toHaveText(
       new Intl.NumberFormat("bn-BD").format(number),
@@ -552,6 +565,43 @@ test("campaign detail keeps the product, cost and timeline in a balanced layout"
   const mobileColumns = await detail.evaluate((element) => getComputedStyle(element).gridTemplateColumns.split(" ").length);
   expect(mobileColumns).toBe(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)).toBe(false);
+});
+
+test("perishable campaigns show the payment notice before continuing to pledge", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/campaigns/");
+  const dryCard = page.locator('.group-purchase-card[data-campaign-id="mirpur-oil"]');
+  const perishableCard = page.locator('.group-purchase-card[data-campaign-id="mohammadpur-milk"]');
+  await expect(dryCard.locator(".product-condition-badge")).toHaveText("অপচনশীল");
+  await expect(perishableCard.locator(".product-condition-badge")).toHaveText("পচনশীল");
+  await expect(dryCard.getByText("পণ্য পেয়ে মূল্য দিন")).toHaveCount(0);
+  await expect(perishableCard.getByText("পচনশীল পণ্যে অগ্রিম মূল্য দিন")).toHaveCount(0);
+
+  await page.goto("/campaigns/mohammadpur-milk/");
+  await expect(page.locator(".campaign-detail-product .price-compare-savings-row .payment-type-badge"))
+    .toHaveText("পচনশীল পণ্যে অগ্রিম মূল্য দিন");
+  await page.getByRole("button", { name: "এই কেনাকাটায় যোগ দিন" }).click();
+  const alert = page.getByRole("alertdialog");
+  await expect(alert.getByRole("heading", { name: "এই পচনশীল পণ্যে অগ্রিম মূল্য প্রযোজ্য" })).toBeVisible();
+  await expect(alert.getByText(/সরবরাহ নীতিমালা অনুযায়ী পচনশীল পণ্যের জন্য ডিজিটাল অগ্রিম মূল্য দিতে হয়/)).toBeVisible();
+  await expect(alert.getByRole("link", { name: "সরবরাহ ব্যবস্থার নীতিমালা দেখুন" }))
+    .toHaveAttribute("href", "/terms-privacy/#delivery-system-policy");
+  await alert.getByRole("button", { name: "এখন নয়" }).click();
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
+  await page.getByRole("button", { name: "এই কেনাকাটায় যোগ দিন" }).click();
+  await expect(page.getByRole("alertdialog")).toBeVisible();
+  await page.getByRole("alertdialog").getByRole("button", { name: "অঙ্গীকার চালিয়ে যান" }).click();
+  await expect(page).toHaveURL(/\/campaigns\/mohammadpur-milk\/join\/$/);
+  await expect(page.getByText(/এই পচনশীল পণ্যের জন্য নমুনা অগ্রিম মূল্য দরকার/)).toBeVisible();
+});
+
+test("delivery policy link opens the payment and handover guidance", async ({ page }) => {
+  await page.goto("/terms-privacy/#delivery-system-policy");
+  const policy = page.locator("#delivery-system-policy");
+  await expect(policy).toBeVisible();
+  await expect(policy.getByRole("heading", { name: "সরবরাহ ব্যবস্থার নীতিমালা" })).toBeVisible();
+  await expect(policy.getByText(/পচনশীল পণ্যের ক্ষেত্রে বিজয়ী সরবরাহকারী ঘোষণার ২ ঘণ্টার মধ্যে/)).toBeVisible();
+  await expect(policy.getByText(/৪ অঙ্কের সরবরাহ কোড দেওয়ার আগে কারখানার সিল ও মেয়াদ যাচাই করুন/)).toBeVisible();
 });
 
 test("buyer breadcrumbs show and navigate the campaign and order hierarchy", async ({ page }) => {

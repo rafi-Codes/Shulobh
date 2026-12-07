@@ -189,7 +189,7 @@ function CampaignCard({
   return <GroupPurchaseCard
     campaignId={campaign.id}
     artwork={<ProductIllustration product={product} />}
-    href={`/campaigns/${campaign.id}/join/`}
+    href={`/campaigns/${campaign.id}/`}
     detailsHref={`/campaigns/${campaign.id}/`}
     pool={campaign.pool}
     productName={locale === "bn" ? product.nameBn : product.name}
@@ -208,7 +208,7 @@ function CampaignCard({
     waitlistBufferPct={WAITLIST_BUFFER_PCT}
     closeDate={formatCloseDate(campaign.deadline, locale)}
     timeLeft={timeLeft}
-    paymentType={product.perishable ? "perishable" : "cod"}
+    perishable={product.perishable}
   />;
 }
 
@@ -505,6 +505,8 @@ export function CampaignDetailPage({ id }: { id: string }) {
   const t = useTranslations("buyer");
   const appT = useTranslations();
   const locale = useDemoStore((state) => state.locale);
+  const router = useRouter();
+  const [showPerishablePaymentAlert, setShowPerishablePaymentAlert] = useState(false);
   const campaign = campaigns.find((item) => item.id === id);
   const demoFlow = useDemoStore((state) => state.demoFlow);
   const lastPledge = useDemoStore((state) => state.lastPledge);
@@ -516,6 +518,7 @@ export function CampaignDetailPage({ id }: { id: string }) {
     return <AppShell mobile activeTab="home"><EmptyState title={t("notFoundTitle")} description={t("notFoundDescription")} /></AppShell>;
   }
   const product = campaignProduct(campaign.productId);
+  const joinHref = `/campaigns/${campaign.id}/join/`;
   const counts = campaignPoolCounts(campaign, demoFlow, lastPledge);
   const confirmedUnits = counts.confirmedUnits;
   const waitlistedUnits = counts.waitlistedUnits;
@@ -582,8 +585,8 @@ export function CampaignDetailPage({ id }: { id: string }) {
           source={product.referenceSource}
           asOf={product.referenceAsOf}
           winningPrice={winningPricePaisa !== null}
+          savingsAccessory={<PaymentTypeBadge type={product.perishable ? "perishable" : "cod"} />}
         />
-        <PaymentTypeBadge type={product.perishable ? "perishable" : "cod"} />
         <p className="demo-note">{t("sealedPackGuarantee")}</p>
         <p className="muted">{campaign.pool === "b2b"
           ? t("participantBusinesses", { count: formatNumber(campaign.households, locale) })
@@ -630,10 +633,43 @@ export function CampaignDetailPage({ id }: { id: string }) {
     <div className="grid grid-2 campaign-detail-actions">
       {locked
         ? <button className="button" type="button" disabled>{t("poolLocked")}</button>
-        : <Link href={`/campaigns/${campaign.id}/join/`} className="button">{t("joinPurchase")}</Link>}
+        : <button
+            className="button"
+            type="button"
+            onClick={() => product.perishable
+              ? setShowPerishablePaymentAlert(true)
+              : router.push(joinHref)}
+          >
+            {t("joinPurchase")}
+          </button>}
       <button className="button secondary" type="button" onClick={shareCampaign}>{t("shareNeighbors")}</button>
       {shareMessage && <p className="muted" role="status">{shareMessage}</p>}
     </div>
+    {showPerishablePaymentAlert && product.perishable && (
+      <div className="dialog-backdrop" role="presentation">
+        <section
+          className="dialog card perishable-join-dialog"
+          role="alertdialog"
+          aria-modal="true"
+          aria-labelledby="perishable-join-title"
+          aria-describedby="perishable-join-description"
+        >
+          <h2 id="perishable-join-title">{t("perishableJoinAlertTitle")}</h2>
+          <p id="perishable-join-description">{t("perishableJoinAlertDescription")}</p>
+          <Link className="text-link" href="/terms-privacy/#delivery-system-policy">
+            {t("deliveryPolicyLink")}
+          </Link>
+          <div className="row perishable-join-dialog-actions">
+            <button className="button secondary" type="button" onClick={() => setShowPerishablePaymentAlert(false)}>
+              {t("cancelJoin")}
+            </button>
+            <button className="button" type="button" onClick={() => router.push(joinHref)}>
+              {t("continueToPledge")}
+            </button>
+          </div>
+        </section>
+      </div>
+    )}
   </AppShell>;
 }
 
@@ -977,6 +1013,7 @@ export function ProfilePage() {
 }
 
 export function TermsPrivacyPage() {
+  const t = useTranslations("buyer");
   return <AppShell mobile>
     <PageHeading title="Terms & Privacy" subtitle="How Shulobh works with your orders and personal information." />
     <div className="grid grid-2 terms-privacy-content">
@@ -990,6 +1027,11 @@ export function TermsPrivacyPage() {
         <p>We use account and contact details, delivery addresses, and order information to manage purchases and deliveries.</p>
         <p>Your full address is visible only to your assigned delivery person while completing your delivery.</p>
         <p>We do not share your personal data outside the Shulobh app.</p>
+      </section>
+      <section className="card delivery-system-policy" id="delivery-system-policy">
+        <h2 className="card-title">{t("deliveryPolicyTitle")}</h2>
+        <p>{t("deliveryPolicyPayment")}</p>
+        <p>{t("deliveryPolicyHandover")}</p>
       </section>
     </div>
   </AppShell>;
