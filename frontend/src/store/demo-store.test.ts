@@ -53,4 +53,45 @@ describe("client-only demo store flow", () => {
     });
     expect(useDemoStore.getState().pledged).toBe(false);
   });
+
+  it("moves an unpaid perishable pledge to the waitlist when its real payment deadline expires", () => {
+    useDemoStore.getState().recordPledge("mirpur-milk", "household", 1, {
+      state: "confirmed",
+      confirmedUnits: 1,
+      waitlistedUnits: 0,
+      rejectedUnits: 0,
+    }, true);
+    const deadline = useDemoStore.getState().lastPledge?.paymentExpiresAt;
+    expect(deadline).not.toBeNull();
+
+    useDemoStore.getState().expirePerishablePayment(deadline ?? 0);
+
+    expect(useDemoStore.getState().lastPledge).toMatchObject({
+      status: {
+        state: "waitlisted",
+        confirmedUnits: 0,
+        waitlistedUnits: 1,
+        rejectedUnits: 0,
+        rank: 1,
+      },
+    });
+  });
+
+  it("keeps a completed mock perishable payment confirmed after the deadline", () => {
+    useDemoStore.getState().recordPledge("mirpur-milk", "household", 1, {
+      state: "confirmed",
+      confirmedUnits: 1,
+      waitlistedUnits: 0,
+      rejectedUnits: 0,
+    }, true);
+    useDemoStore.getState().completeMockPayment();
+    const deadline = useDemoStore.getState().lastPledge?.paymentExpiresAt;
+
+    useDemoStore.getState().expirePerishablePayment(deadline ?? 0);
+
+    expect(useDemoStore.getState().lastPledge).toMatchObject({
+      status: { state: "confirmed", confirmedUnits: 1 },
+      paid: true,
+    });
+  });
 });

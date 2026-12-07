@@ -10,6 +10,11 @@ export const HOUSEHOLD_PLEDGE_WINDOW_HOURS = 30;
 // ASSUMPTION: confirm with team. B2B pledge window from the specification.
 export const B2B_PLEDGE_WINDOW_HOURS = 48;
 
+export const PERISHABLE_PAYMENT_WINDOW_HOURS = 2;
+
+// ASSUMPTION: confirm with team. Household delivery is allocated at 20 taka per unit.
+export const HOUSEHOLD_DELIVERY_SHARE_PAISA = 2000;
+
 // ASSUMPTION: confirm with team. Lock-in occurs at this pool fill percentage.
 export const LOCK_IN_POOL_PCT = 90;
 

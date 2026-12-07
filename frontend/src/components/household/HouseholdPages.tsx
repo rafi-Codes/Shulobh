@@ -4,287 +4,699 @@ import Link from "next/link";
 import Image from "next/image";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Bell, Check, ChevronLeft, ChevronRight, MapPin, Truck } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { ArrowRight, Bell, Check, MapPin, Truck } from "lucide-react";
 import { AppShell } from "@/components/shared/AppShell";
 import { PageHeading } from "@/components/shared/PageHeading";
 import { ProductIllustration } from "@/components/shared/ProductIllustration";
+import { CostBreakdown, GroupPurchaseCard, PaymentTypeBadge, PoolProgress, PriceCompare } from "@/components/shared/CommerceComponents";
+import { QuantityStepper } from "@/components/shared/InputComponents";
+import { EmptyState, SavingsBadge, StatusTimeline } from "@/components/shared/FeedbackComponents";
 import { campaigns, campaignProduct, type Campaign } from "@/mock/campaigns";
 import { demoHousehold, householdPrivacyNote } from "@/mock/households";
 import { demoOrder, orderTimeline } from "@/mock/orders";
 import { retailReference, savingsByMonth } from "@/mock/savings";
 import { formatNumber, getAvatarInitial, taka } from "@/lib/formatters";
-import { getPledgeCost } from "@/lib/household-cost";
-import { useDemoStore, type Locale } from "@/store/demo-store";
+import { formatTaka, toPaisa } from "@/lib/money";
+import { enforceCap, isLockedIn, pledgeStatus } from "@/lib/domain/campaign";
+import { splitDelivery } from "@/lib/domain/delivery";
+import { B2B_WEIGHT_TIERS, HOUSEHOLD_DELIVERY_SHARE_PAISA, HOUSEHOLD_UNIT_CAP_PER_SKU, PERISHABLE_PAYMENT_WINDOW_HOURS, PLATFORM_FEE_PAISA, WAITLIST_BUFFER_PCT } from "@/mock/assumptions";
+import { getDemoMonthlySavingsPaisa } from "@/mock/demo-scenario";
+import { useDemoStore, type DemoFlow, type LastPledge } from "@/store/demo-store";
 
-function CostBreakdown({ quantity, unitPrice = 805, className }: { quantity: number; unitPrice?: number; className?: string }) {
-  const locale = useDemoStore((state) => state.locale);
-  const { product, delivery, fee, total, saved } = getPledgeCost(quantity, unitPrice);
-  return <div className={`card${className ? ` ${className}` : ""}`}>
-    <div className="cost-list">
-      <div className="cost-line"><span>{formatNumber(quantity, locale)} × {taka(unitPrice, locale)} product cost</span><strong>{taka(product, locale)}</strong></div>
-      <div className="cost-line"><span>Delivery share · {taka(20, locale)} per bottle</span><strong>{taka(delivery, locale)}</strong></div>
-      <div className="cost-line"><span>Platform fee</span><strong>{taka(fee, locale)}</strong></div>
-      <div className="cost-line cost-total"><span>Total</span><strong>{taka(total, locale)}</strong></div>
-    </div>
-    <p className="saving">You save {taka(saved, locale)} after delivery and fees</p>
-    <small className="eyebrow">Illustrative demo data · retail reference {taka(900, locale)} / bottle</small>
-  </div>;
+function useCurrentTime(): number | null {
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => {
+    const update = () => setNow(Date.now());
+    update();
+    const timer = window.setInterval(update, 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
+  return now;
 }
 
-function CampaignCard({ campaign, locale }: { campaign: Campaign; locale: Locale }) {
+function roleToPool(role: "household" | "entrepreneur"): Campaign["pool"] {
+  return role === "entrepreneur" ? "b2b" : "household";
+}
+
+function areaKey(area: string): "mirpur" | "mohammadpur" {
+  if (area === "Mirpur 10") return "mirpur";
+  if (area === "Mohammadpur") return "mohammadpur";
+  throw new RangeError(`Unsupported demo area: ${area}`);
+}
+
+function formatDate(date: string, locale: "bn" | "en"): string {
+  const parsedDate = new Date(`${date}T00:00:00Z`);
+  if (Number.isNaN(parsedDate.getTime())) throw new RangeError(`Invalid demo date: ${date}`);
+  return new Intl.DateTimeFormat(locale === "bn" ? "bn-BD" : "en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(parsedDate);
+}
+
+function currentDhakaMonth(): string {
+  const parts = new Intl.DateTimeFormat("en", {
+    month: "2-digit",
+    timeZone: "Asia/Dhaka",
+    year: "numeric",
+  }).formatToParts(new Date());
+  const year = parts.find(({ type }) => type === "year")?.value;
+  const month = parts.find(({ type }) => type === "month")?.value;
+  if (!year || !month) throw new Error("Could not determine the current Dhaka month.");
+  return `${year}-${month}`;
+}
+
+function remainingTime(deadline: string, now: number | null, locale: "bn" | "en"): {
+  kind: "remaining";
+  days: string;
+  hours: string;
+  minutes: string;
+} | { kind: "expired" } | null {
+  if (now === null) return null;
+  const remainingMs = Date.parse(deadline) - now;
+  if (remainingMs <= 0) return { kind: "expired" };
+  const minutes = Math.floor(remainingMs / 60_000);
+  const hours = Math.floor(minutes / 60);
+  const days = Math.floor(hours / 24);
+  const remainingHours = hours % 24;
+  const remainingMinutes = minutes % 60;
+  return {
+    kind: "remaining",
+    days: formatNumber(days, locale),
+    hours: formatNumber(remainingHours, locale),
+    minutes: formatNumber(remainingMinutes, locale),
+  };
+}
+
+function deliverySharePaisa(campaign: Campaign, quantity: number): number {
+  if (campaign.pool === "household") return quantity * HOUSEHOLD_DELIVERY_SHARE_PAISA;
   const product = campaignProduct(campaign.productId);
-  const saved = product.retailPrice - campaign.price;
-  const percent = Math.round(campaign.pledgedUnits / campaign.targetUnits * 100);
-  return <article className="card campaign-card" data-campaign-id={campaign.id}>
-    <ProductIllustration product={product} />
-    <p className="saving campaign-saving">Save {taka(saved, locale)} per unit</p>
-    <h3 className="card-title">{locale === "bn" ? product.nameBn : product.name}</h3>
-    <p className="muted campaign-pack">{product.pack} · {campaign.area}</p>
-    <div className="row campaign-price-row" style={{ justifyContent: "space-between" }}><span className="struck">{taka(product.retailPrice, locale)}</span><strong className="price">{taka(campaign.price, locale)}</strong></div>
-    <div className="progress campaign-progress" aria-label={`${percent}% pledged`}><span style={{ width: `${percent}%` }} /></div>
-    <p className="muted campaign-units"><span>{formatNumber(campaign.pledgedUnits, locale)} units pledged</span><span>{formatNumber(percent, locale)}% · Closes {campaign.closeDate}</span></p>
-    <Link className="button full" href={`/campaigns/${campaign.id}/`}>Join</Link>
-  </article>;
+  if (product.weightKgPerUnit === undefined) {
+    throw new RangeError(`B2B product ${product.id} is missing its configured weight.`);
+  }
+  const weightKg = product.weightKgPerUnit * quantity;
+  if (!Number.isFinite(weightKg) || weightKg <= 0) {
+    throw new RangeError("B2B delivery weight must be finite and positive.");
+  }
+  const tier = B2B_WEIGHT_TIERS.find(({ maxWeightKg }) => weightKg <= maxWeightKg);
+  if (!tier) throw new RangeError("No B2B delivery tier matches this quantity.");
+  const [share] = splitDelivery(tier.feePaisa, [{
+    id: campaign.id,
+    units: quantity,
+    pledgeOrder: 0,
+    weightKg,
+  }], "b2b");
+  if (!share) throw new Error("B2B delivery allocation returned no share.");
+  return share.paisa;
+}
+
+function maximumSafeQuantity(campaign: Campaign): number {
+  const fixedDeliveryShare = campaign.pool === "b2b"
+    ? B2B_WEIGHT_TIERS[B2B_WEIGHT_TIERS.length - 1].feePaisa
+    : 0;
+  const unitCostPaisa = toPaisa(campaign.price)
+    + (campaign.pool === "household" ? HOUSEHOLD_DELIVERY_SHARE_PAISA : 0);
+  const maxQuantity = Math.floor(
+    (Number.MAX_SAFE_INTEGER - fixedDeliveryShare - PLATFORM_FEE_PAISA)
+      / unitCostPaisa,
+  );
+  if (!Number.isSafeInteger(maxQuantity) || maxQuantity < 1) {
+    throw new RangeError("Campaign price leaves no safe order quantity.");
+  }
+  return maxQuantity;
+}
+
+function campaignPoolCounts(
+  campaign: Campaign,
+  demoFlow: DemoFlow,
+  lastPledge: LastPledge | null,
+): { confirmedUnits: number; waitlistedUnits: number } {
+  if (campaign.id === "mirpur-oil") {
+    return {
+      confirmedUnits: demoFlow.confirmedUnits,
+      waitlistedUnits: campaign.waitlistedUnits,
+    };
+  }
+  const campaignPledge = lastPledge?.campaignId === campaign.id ? lastPledge.status : null;
+  return {
+    confirmedUnits: campaign.pledgedUnits + (campaignPledge?.confirmedUnits ?? 0),
+    waitlistedUnits: campaign.waitlistedUnits + (campaignPledge?.waitlistedUnits ?? 0),
+  };
+}
+
+function CampaignCard({
+  campaign,
+  locale,
+  now,
+  area,
+  confirmedUnits,
+  waitlistedUnits,
+  winningPricePaisa,
+}: {
+  campaign: Campaign;
+  locale: "bn" | "en";
+  now: number | null;
+  area: string;
+  confirmedUnits: number;
+  waitlistedUnits: number;
+  winningPricePaisa?: number;
+}) {
+  const t = useTranslations("buyer");
+  const product = campaignProduct(campaign.productId);
+  const remaining = remainingTime(campaign.deadline, now, locale);
+  const timeLeft = remaining === null
+    ? t("calculatingTime")
+    : remaining.kind === "expired"
+      ? t("deadlinePassed")
+      : t("remainingTime", {
+          days: remaining.days,
+          hours: remaining.hours,
+          minutes: remaining.minutes,
+        });
+  return <GroupPurchaseCard
+    campaignId={campaign.id}
+    href={`/campaigns/${campaign.id}/join/`}
+    detailsHref={`/campaigns/${campaign.id}/`}
+    pool={campaign.pool}
+    productName={locale === "bn" ? product.nameBn : product.name}
+    brand={product.brand}
+    packSize={locale === "bn" ? product.packBn : product.pack}
+    area={area}
+    sealedGuarantee={product.sealed}
+    retailPricePaisa={toPaisa(product.retailPrice)}
+    ceilingPricePaisa={toPaisa(campaign.price)}
+    winningPricePaisa={winningPricePaisa}
+    referenceSource={product.referenceSource}
+    referenceAsOf={product.referenceAsOf}
+    confirmedUnits={confirmedUnits}
+    waitlistedUnits={waitlistedUnits}
+    moq={campaign.targetUnits}
+    waitlistBufferPct={WAITLIST_BUFFER_PCT}
+    timeLeft={timeLeft}
+    paymentType={product.perishable ? "perishable" : "cod"}
+  />;
+}
+
+function PoolSwitcher({
+  role,
+  onChange,
+}: {
+  role: "household" | "entrepreneur";
+  onChange: (role: "household" | "entrepreneur") => void;
+}) {
+  const t = useTranslations("buyer");
+  return <fieldset className="pool-switcher">
+    <legend>{t("poolLabel")}</legend>
+    <label className={`pool-switcher-option${role === "household" ? " selected" : ""}`}>
+      <input type="radio" name="purchase-pool" checked={role === "household"} onChange={() => onChange("household")} />
+      <span className="pool-switcher-copy"><strong>{t("householdPool")}</strong><small>{t("householdPoolDescription")}</small></span>
+    </label>
+    <label className={`pool-switcher-option pool-switcher-option-b2b${role === "entrepreneur" ? " selected" : ""}`}>
+      <input type="radio" name="purchase-pool" checked={role === "entrepreneur"} onChange={() => onChange("entrepreneur")} />
+      <span className="pool-switcher-copy"><strong>{t("b2bPool")}</strong><small>{t("b2bPoolDescription")}</small></span>
+    </label>
+  </fieldset>;
 }
 
 export function HomePage() {
+  const t = useTranslations("buyer");
   const locale = useDemoStore((state) => state.locale);
+  const role = useDemoStore((state) => state.role === "entrepreneur" ? "entrepreneur" : "household");
+  const setRole = useDemoStore((state) => state.setRole);
   const campaignQuery = useDemoStore((state) => state.campaignQuery);
-  const [activeCampaignIndex, setActiveCampaignIndex] = useState(0);
-  const [carouselPaused, setCarouselPaused] = useState(false);
-  const [reducedMotion, setReducedMotion] = useState(false);
-  const household = demoHousehold;
+  const delivered = useDemoStore((state) => state.delivered);
+  const lastPledge = useDemoStore((state) => state.lastPledge);
+  const impact = useDemoStore((state) => state.impact);
+  const demoFlow = useDemoStore((state) => state.demoFlow);
+  const expirePerishablePayment = useDemoStore((state) => state.expirePerishablePayment);
+  const now = useCurrentTime();
   const search = campaignQuery.trim().toLocaleLowerCase();
-  const visibleCampaigns = search
-    ? campaigns.filter((campaign) => {
-      const product = campaignProduct(campaign.productId);
-      return [product.name, product.nameBn, product.pack, campaign.area]
-        .some((value) => value.toLocaleLowerCase().includes(search));
-    })
-    : campaigns.slice(0, 3);
-  const activeIndex = Math.min(activeCampaignIndex, Math.max(0, visibleCampaigns.length - 1));
-
+  const poolCampaigns = campaigns.filter((campaign) => campaign.pool === roleToPool(role));
+  const visibleCampaigns = poolCampaigns.filter((campaign) => {
+    if (!search) return true;
+    const product = campaignProduct(campaign.productId);
+    return [product.name, product.nameBn, product.pack, product.packBn, product.brand, campaign.area, t(`areas.${areaKey(campaign.area)}`)]
+      .some((value) => value.toLocaleLowerCase().includes(search));
+  });
+  const totalSavingsPaisa = role === "household"
+    ? impact.householdSavings.value?.totalPaisa ?? null
+    : null;
+  const monthSavingsPaisa = role === "household"
+    ? getDemoMonthlySavingsPaisa(currentDhakaMonth(), delivered)
+    : null;
+  const averageMarginSavedPaisa = impact.microEntrepreneursEnabled.value?.averageMarginSavedPaisa ?? null;
+  const hasPendingPerishablePayment = Boolean(
+    lastPledge?.perishable && !lastPledge.paid && lastPledge.status.state !== "waitlisted",
+  );
   useEffect(() => {
-    const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const updatePreference = () => setReducedMotion(preference.matches);
-    updatePreference();
-    preference.addEventListener("change", updatePreference);
-    return () => preference.removeEventListener("change", updatePreference);
-  }, []);
-
-  useEffect(() => {
-    if (search || carouselPaused || reducedMotion || visibleCampaigns.length < 2) return;
-    const timer = window.setTimeout(() => {
-      setActiveCampaignIndex((current) => (current + 1) % visibleCampaigns.length);
-    }, 4000);
-    return () => window.clearTimeout(timer);
-  }, [activeIndex, carouselPaused, reducedMotion, search, visibleCampaigns.length]);
-
-  const campaignCards = visibleCampaigns.map((campaign) => <CampaignCard campaign={campaign} locale={locale} key={campaign.id} />);
+    if (!hasPendingPerishablePayment) return;
+    expirePerishablePayment();
+    const timer = window.setInterval(() => expirePerishablePayment(Date.now()), 30_000);
+    return () => window.clearInterval(timer);
+  }, [expirePerishablePayment, hasPendingPerishablePayment]);
+  const campaignCards = visibleCampaigns.map((campaign) => {
+    const counts = campaignPoolCounts(campaign, demoFlow, lastPledge);
+    return <CampaignCard
+      campaign={campaign}
+      locale={locale}
+      now={now}
+      area={t(`areas.${areaKey(campaign.area)}`)}
+      confirmedUnits={counts.confirmedUnits}
+      waitlistedUnits={counts.waitlistedUnits}
+      winningPricePaisa={campaign.id === "mirpur-oil"
+        && ["awarded", "out_for_delivery", "delivered"].includes(demoFlow.stage)
+        ? demoFlow.finalPricePaisa ?? undefined
+        : undefined}
+      key={campaign.id}
+    />;
+  });
 
   return <AppShell mobile activeTab="home">
-    <PageHeading title="সুলভ · Shulobh" subtitle="Group purchases near you · Mirpur 10 (demo)" />
-    <section className="card home-summary-card home-savings-card">
-      <p className="eyebrow">Saved this month (demo)</p><p className="stats-value">{taka(household.savedThisMonth, locale)}</p>
-      <Link className="text-link" href="/savings/">See your savings →</Link>
-    </section>
-    <section className="card advisory home-summary-card home-delivery-card">
-      <div className="row"><Truck size={22} /><div><strong>Delivery tomorrow · 2 pm–5 pm</strong><p style={{ margin: "2px 0" }}>Your soybean oil order is on its way.</p></div></div>
-      <Link className="text-link" href="/orders/SH-1042/">View delivery details →</Link>
-    </section>
-    <div className="row campaign-section-heading" style={{ justifyContent: "space-between" }}>
-      <h2 style={{ fontSize: 20 }}>Group purchases near you</h2>
-      <div className="row campaign-section-actions">
-        <span className="pill campaign-carousel-count">{formatNumber(activeIndex + 1, locale)} / {formatNumber(visibleCampaigns.length, locale)}</span>
-        <Link className="text-link campaign-see-all" href="/campaigns/">
-          {locale === "bn" ? "সব দেখুন" : "See all"} <ArrowRight size={16} aria-hidden="true" />
-        </Link>
+    <PageHeading title={t("homeTitle")} subtitle={t("homeSubtitle", { area: t("areas.mirpur") })} />
+    <PoolSwitcher role={role} onChange={(nextRole) => setRole(nextRole)} />
+    <section className="card buyer-savings-summary">
+      <h2 className="card-title">{t("savingsSummary")}</h2>
+      <div className="buyer-savings-badges">
+        {role === "household" ? <>
+          {totalSavingsPaisa === null
+            ? <span className="muted">{t("noSavingsData")}</span>
+            : <SavingsBadge amountPaisa={totalSavingsPaisa} label={t("totalSavings")} />}
+          {monthSavingsPaisa === null
+            ? <span className="muted">{t("noMonthlySavingsData")}</span>
+            : <SavingsBadge amountPaisa={monthSavingsPaisa} label={t("thisMonthSavings")} />}
+        </> : averageMarginSavedPaisa === null
+          ? <span className="muted">{t("noSavingsData")}</span>
+          : <SavingsBadge amountPaisa={averageMarginSavedPaisa} label={t("averageMarginSaved")} />}
       </div>
+      {role === "household" && <Link className="text-link" href="/savings/">{t("viewSavings")}</Link>}
+    </section>
+    <section className="card pending-actions">
+      <h2 className="card-title">{t("pendingActions")}</h2>
+      {demoFlow.stage === "price_confirmation" && <article className="pending-action-row">
+        <div><strong>{t("revisedPriceTitle")}</strong><p>{t("revisedPriceDescription")}</p></div>
+        <Link className="button small" href="/campaigns/mirpur-oil/">{t("reviewRevisedPrice")}</Link>
+      </article>}
+      {hasPendingPerishablePayment && <article className="pending-action-row">
+        <div><strong>{t("perishablePaymentDue")}</strong><p>{t("paymentDueDescription", {
+          hours: formatNumber(lastPledge?.paymentExpiresAt && now !== null
+            ? Math.max(0, Math.ceil((lastPledge.paymentExpiresAt - now) / 3_600_000))
+            : PERISHABLE_PAYMENT_WINDOW_HOURS, locale),
+        })}</p></div>
+        <Link className="button small" href="/pledge-confirmed/">{t("continuePayment")}</Link>
+      </article>}
+      {delivered
+        ? <article className="pending-action-row">
+            <div><strong>{t("optionalSurveyTitle")}</strong><p>{t("optionalSurveyDescription")}</p></div>
+          </article>
+        : <article className="pending-action-row">
+            <Truck size={22} aria-hidden="true" />
+            <div><strong>{t("outForDeliveryTitle")}</strong><p>{t("outForDeliveryDescription", { arrival: demoOrder.arrival })}</p></div>
+            <Link className="text-link" href={`/orders/${demoOrder.id}/`}>{t("viewDelivery")}</Link>
+          </article>}
+    </section>
+    <div className="row campaign-section-heading">
+      <h2 style={{ fontSize: 20 }}>{t("groupPurchases")}</h2>
+      <Link className="text-link campaign-see-all" href="/campaigns/">
+        {t("seeAll")} <ArrowRight size={16} aria-hidden="true" />
+      </Link>
     </div>
-    {search ? <div className="campaign-grid campaign-grid-filtered">{campaignCards}</div> : <>
-      <div
-        className="campaign-carousel"
-        role="region"
-        aria-label="Nearby group purchases"
-        onMouseEnter={() => setCarouselPaused(true)}
-        onMouseLeave={() => setCarouselPaused(false)}
-        onFocusCapture={() => setCarouselPaused(true)}
-        onBlurCapture={(event) => {
-          if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) {
-            setCarouselPaused(false);
-          }
-        }}
-        data-active-campaign={visibleCampaigns[activeIndex]?.id}
-      >
-        <div className="campaign-carousel-window">
-          <div
-            className="campaign-carousel-track"
-            style={{ transform: `translateX(-${activeIndex * 100}%)` }}
-          >
-            {campaignCards.map((card, index) => (
-              <div
-                className="campaign-slide"
-                key={visibleCampaigns[index].id}
-                role="group"
-                aria-roledescription="slide"
-                aria-label={`${formatNumber(index + 1, locale)} of ${formatNumber(visibleCampaigns.length, locale)}`}
-                aria-hidden={index !== activeIndex}
-                inert={index !== activeIndex}
-              >
-                {card}
-              </div>
-            ))}
-          </div>
-        </div>
-        <nav className="campaign-carousel-navigator" aria-label="Campaign slide navigation">
-          <button
-            className="campaign-carousel-arrow"
-            type="button"
-            aria-label="Previous campaign"
-            onClick={() => setActiveCampaignIndex((activeIndex - 1 + visibleCampaigns.length) % visibleCampaigns.length)}
-          >
-            <ChevronLeft size={22} aria-hidden="true" />
-          </button>
-          <div className="campaign-slide-indicators">
-            {visibleCampaigns.map((campaign, index) => (
-              <button
-                className={`campaign-slide-indicator${index === activeIndex ? " active" : ""}`}
-                key={campaign.id}
-                type="button"
-                aria-label={`Show campaign ${formatNumber(index + 1, locale)} of ${formatNumber(visibleCampaigns.length, locale)}`}
-                aria-pressed={index === activeIndex}
-                onClick={() => setActiveCampaignIndex(index)}
-              >
-                {index === activeIndex && <span className="campaign-slide-progress" key={`progress-${campaign.id}-${activeIndex}`} aria-hidden="true" />}
-              </button>
-            ))}
-          </div>
-          <button
-            className="campaign-carousel-arrow"
-            type="button"
-            aria-label="Next campaign"
-            onClick={() => setActiveCampaignIndex((activeIndex + 1) % visibleCampaigns.length)}
-          >
-            <ChevronRight size={22} aria-hidden="true" />
-          </button>
-        </nav>
-      </div>
-    </>}
-    {search && visibleCampaigns.length === 0 && <p className="muted campaign-empty">{locale === "bn" ? "কোনো ক্যাম্পেইন পাওয়া যায়নি।" : "No matching campaigns found."}</p>}
-    <Link className="card row" href="/suggest/" style={{ justifyContent: "space-between" }}><span>Suggest a product for your area</span><ArrowRight /></Link>
+    {campaignCards.length > 0
+      ? <div className="campaign-grid campaign-grid-filtered">{campaignCards}</div>
+      : <EmptyState title={t("noCampaigns")} description={t("noCampaigns")} />}
+    <Link className="card row suggest-product-link" href="/suggest/">
+      <span>{t("suggestProduct")}</span><ArrowRight aria-hidden="true" />
+    </Link>
   </AppShell>;
 }
 
 export function CampaignsPage() {
+  const t = useTranslations("buyer");
   const locale = useDemoStore((state) => state.locale);
+  const role = useDemoStore((state) => state.role === "entrepreneur" ? "entrepreneur" : "household");
+  const setRole = useDemoStore((state) => state.setRole);
   const campaignQuery = useDemoStore((state) => state.campaignQuery);
+  const demoFlow = useDemoStore((state) => state.demoFlow);
+  const lastPledge = useDemoStore((state) => state.lastPledge);
+  const now = useCurrentTime();
   const search = campaignQuery.trim().toLocaleLowerCase();
-  const visibleCampaigns = search
-    ? campaigns.filter((campaign) => {
-      const product = campaignProduct(campaign.productId);
-      return [product.name, product.nameBn, product.pack, campaign.area]
-        .some((value) => value.toLocaleLowerCase().includes(search));
-    })
-    : campaigns;
+  const visibleCampaigns = campaigns.filter((campaign) => {
+    if (campaign.pool !== roleToPool(role)) return false;
+    if (!search) return true;
+    const product = campaignProduct(campaign.productId);
+    return [product.name, product.nameBn, product.pack, product.packBn, product.brand, campaign.area, t(`areas.${areaKey(campaign.area)}`)]
+      .some((value) => value.toLocaleLowerCase().includes(search));
+  });
 
   return <AppShell mobile activeTab="home">
-    <Link className="text-link campaign-detail-back" href="/home/">
-      {locale === "bn" ? "← কাছের গ্রুপে ফিরুন" : "← Back to nearby groups"}
-    </Link>
-    <PageHeading
-      title={locale === "bn" ? "সব ক্যাম্পেইন" : "All campaigns"}
-      subtitle={locale === "bn" ? "সব এলাকার চলমান গ্রুপ কেনাকাটা দেখুন।" : "Browse all active group purchases across areas."}
-    />
+    <Link className="text-link campaign-detail-back" href="/home/">{t("detailsBack")}</Link>
+    <PageHeading title={t("campaignsTitle")} subtitle={t("campaignsSubtitle")} />
+    <PoolSwitcher role={role} onChange={(nextRole) => setRole(nextRole)} />
     <div className="row campaign-section-heading">
-      <h2 style={{ fontSize: 20 }}>{locale === "bn" ? "চলমান গ্রুপ কেনাকাটা" : "Current group purchases"}</h2>
-      <span className="pill">
-        {formatNumber(visibleCampaigns.length, locale)} {locale === "bn" ? "টি ক্যাম্পেইন" : "campaigns"}
-      </span>
+      <h2 style={{ fontSize: 20 }}>{t("activePurchases")}</h2>
+      <span className="pill">{t("campaignCount", { count: formatNumber(visibleCampaigns.length, locale) })}</span>
     </div>
     {visibleCampaigns.length > 0
-      ? <div className="campaign-grid campaign-grid-filtered">{visibleCampaigns.map((campaign) => <CampaignCard campaign={campaign} locale={locale} key={campaign.id} />)}</div>
-      : <p className="muted campaign-empty">{locale === "bn" ? "কোনো ক্যাম্পেইন পাওয়া যায়নি।" : "No matching campaigns found."}</p>}
+      ? <div className="campaign-grid campaign-grid-filtered">{visibleCampaigns.map((campaign) => {
+          const counts = campaignPoolCounts(campaign, demoFlow, lastPledge);
+          return <CampaignCard
+            campaign={campaign}
+            locale={locale}
+            now={now}
+            area={t(`areas.${areaKey(campaign.area)}`)}
+            confirmedUnits={counts.confirmedUnits}
+            waitlistedUnits={counts.waitlistedUnits}
+            winningPricePaisa={campaign.id === "mirpur-oil"
+              && ["awarded", "out_for_delivery", "delivered"].includes(demoFlow.stage)
+              ? demoFlow.finalPricePaisa ?? undefined
+              : undefined}
+            key={campaign.id}
+          />;
+        })}</div>
+      : <EmptyState title={t("noCampaigns")} description={t("noCampaigns")} />}
   </AppShell>;
 }
 
 export function CampaignDetailPage({ id }: { id: string }) {
+  const t = useTranslations("buyer");
   const locale = useDemoStore((state) => state.locale);
-  const campaign = campaigns.find((item) => item.id === id) ?? campaigns[0];
+  const campaign = campaigns.find((item) => item.id === id);
+  const demoFlow = useDemoStore((state) => state.demoFlow);
+  const lastPledge = useDemoStore((state) => state.lastPledge);
+  const respondToRevisedPrice = useDemoStore((state) => state.respondToRevisedPrice);
+  const quantity = useDemoStore((state) => state.quantity);
+  const now = useCurrentTime();
+  const [shareMessage, setShareMessage] = useState("");
+  if (!campaign) {
+    return <AppShell mobile activeTab="home"><EmptyState title={t("notFoundTitle")} description={t("notFoundDescription")} /></AppShell>;
+  }
   const product = campaignProduct(campaign.productId);
-  const percent = Math.round(campaign.pledgedUnits / campaign.targetUnits * 100);
+  const counts = campaignPoolCounts(campaign, demoFlow, lastPledge);
+  const confirmedUnits = counts.confirmedUnits;
+  const waitlistedUnits = counts.waitlistedUnits;
+  const locked = now !== null && (isLockedIn(
+    (confirmedUnits / campaign.targetUnits) * 100,
+    now,
+    Date.parse(campaign.deadline),
+  ) || (campaign.id === "mirpur-oil" && demoFlow.stage !== "collecting"));
+  const hasAwardedPrice = ["awarded", "out_for_delivery", "delivered"].includes(demoFlow.stage);
+  const winningPricePaisa = campaign.id === "mirpur-oil" && hasAwardedPrice
+    ? demoFlow.finalPricePaisa
+    : null;
+  const deliveryShare = deliverySharePaisa(campaign, quantity);
+  const localizedArea = t(`areas.${areaKey(campaign.area)}`);
+  const productName = locale === "bn" ? product.nameBn : product.name;
+  const productPack = locale === "bn" ? product.packBn : product.pack;
+  const remaining = remainingTime(campaign.deadline, now, locale);
+  const lockInText = remaining === null
+    ? t("calculatingTime")
+    : remaining.kind === "expired"
+      ? t("deadlinePassed")
+      : t("remainingTime", {
+          days: remaining.days,
+          hours: remaining.hours,
+          minutes: remaining.minutes,
+        });
+  const currentStage = demoFlow.stage === "locked"
+    ? "lockIn"
+    : demoFlow.stage === "bidding" || demoFlow.stage === "price_confirmation"
+      ? "bidding"
+      : demoFlow.stage === "awarded"
+        ? "awarded"
+        : demoFlow.stage === "out_for_delivery"
+          ? "outForDelivery"
+          : demoFlow.stage === "delivered"
+            ? "delivered"
+            : "collecting";
+  async function shareCampaign() {
+    try {
+      if (!navigator.clipboard) throw new Error("Clipboard unavailable");
+      await navigator.clipboard.writeText(window.location.href);
+      setShareMessage(t("shareCopied"));
+    } catch {
+      setShareMessage(t("shareUnavailable"));
+    }
+  }
   return <AppShell mobile activeTab="home">
-    <Link className="text-link campaign-detail-back" href="/home/">← Back to purchases</Link>
+    <Link className="text-link campaign-detail-back" href="/home/">{t("detailsBack")}</Link>
     <div className="campaign-detail-layout">
       <section className="card campaign-detail-product">
         <ProductIllustration product={product} />
-        <p className="eyebrow">{campaign.area} · Illustrative demo data</p>
-        <h1 style={{ fontSize: 24 }}>{product.name} · {product.pack}</h1>
-        <div className="row" style={{ justifyContent: "space-between" }}><span className="struck">{taka(product.retailPrice, locale)} usual retail</span><span className="price">{taka(campaign.price, locale)} expected</span></div>
-        <p className="saving">You save {taka(product.retailPrice - campaign.price, locale)} per unit</p>
-        <div className="progress"><span style={{ width: `${percent}%` }} /></div>
-        <p>{formatNumber(campaign.households, locale)} households · {campaign.pledgedUnits} of {campaign.targetUnits} {product.pack.split(" ").slice(-1)} · {percent}% · Closes {campaign.closeDate}</p>
+        <p className="eyebrow">{localizedArea} · {product.brand} · {productPack}</p>
+        <h1 className="card-title">{productName}</h1>
+        <PriceCompare
+          retailPricePaisa={toPaisa(product.retailPrice)}
+          shulobhPricePaisa={winningPricePaisa ?? toPaisa(campaign.price)}
+          source={product.referenceSource}
+          asOf={product.referenceAsOf}
+          winningPrice={winningPricePaisa !== null}
+        />
+        <PaymentTypeBadge type={product.perishable ? "perishable" : "cod"} />
+        <p className="demo-note">{t("sealedPackGuarantee")}</p>
+        <p className="muted">{campaign.pool === "b2b"
+          ? t("participantBusinesses", { count: formatNumber(campaign.households, locale) })
+          : t("participantHouseholds", { count: formatNumber(campaign.households, locale) })}</p>
+        <p className="muted">{t("expectedDelivery", { date: formatDate(campaign.expectedDeliveryDate, locale) })}</p>
+        <PoolProgress
+          confirmedUnits={confirmedUnits}
+          waitlistedUnits={waitlistedUnits}
+          moq={campaign.targetUnits}
+          waitlistBufferPct={WAITLIST_BUFFER_PCT}
+        />
+        <div className="campaign-lockin">
+          <strong>{t("lockInCutoff")}</strong>
+          <span>{locked ? t("poolLocked") : t("lockInRemaining", { timeLeft: lockInText })}</span>
+        </div>
+        {locked && <p className="advisory-copy">{t("lockedExplanation")}</p>}
       </section>
-      <CostBreakdown className="campaign-detail-cost" quantity={2} unitPrice={campaign.price} />
+      {campaign.id === "mirpur-oil" && demoFlow.stage === "price_confirmation" && demoFlow.finalPricePaisa !== null && <section className="card revised-price-prompt">
+        <h2 className="card-title">{t("revisedPriceTitle")}</h2>
+        <p>{t("revisedPriceDescription")}</p>
+        <p className="price">{formatTaka(demoFlow.finalPricePaisa, locale)}</p>
+        <div className="row revised-price-actions">
+          <button className="button" type="button" onClick={() => respondToRevisedPrice(true)}>{t("acceptRevisedPrice")}</button>
+          <button className="button secondary" type="button" onClick={() => respondToRevisedPrice(false)}>{t("optOut")}</button>
+        </div>
+      </section>}
+      <section className="card campaign-detail-cost">
+        <h2 className="card-title">{t("costPreview")}</h2>
+        <CostBreakdown
+          unitPricePaisa={winningPricePaisa ?? toPaisa(campaign.price)}
+          quantity={quantity}
+          deliverySharePaisa={deliveryShare}
+          platformFeePaisa={PLATFORM_FEE_PAISA}
+          retailPricePaisa={toPaisa(product.retailPrice)}
+          role={campaign.pool}
+        />
+        <p className="demo-note">{t("deliveryFeeDemoNote")}</p>
+      </section>
       <section className="card campaign-detail-timeline">
-        <h2 className="card-title">What happens next</h2>
-        <ol className="campaign-detail-steps">{["Collecting pledges", "Suppliers send sealed quotes", "Best-value supplier chosen", "Payment requested after award", "Out for delivery", "Delivered to your door"].map((item, index) => <li className="campaign-detail-step" key={item}><span className="campaign-detail-step-number" aria-hidden="true">{index + 1}</span><span>{item}</span></li>)}</ol>
+        <h2 className="card-title">{t("timelineTitle")}</h2>
+        <StatusTimeline currentStage={currentStage} />
       </section>
     </div>
     <div className="grid grid-2 campaign-detail-actions">
-      <Link href={`/campaigns/${campaign.id}/join/`} className="button">Join this purchase</Link>
-      <button className="button secondary" onClick={() => navigator.clipboard?.writeText(window.location.href)}>Share with neighbors</button>
+      {locked
+        ? <button className="button" type="button" disabled>{t("poolLocked")}</button>
+        : <Link href={`/campaigns/${campaign.id}/join/`} className="button">{t("joinPurchase")}</Link>}
+      <button className="button secondary" type="button" onClick={shareCampaign}>{t("shareNeighbors")}</button>
+      {shareMessage && <p className="muted" role="status">{shareMessage}</p>}
     </div>
   </AppShell>;
 }
 
 export function JoinPage({ id }: { id: string }) {
+  const t = useTranslations("buyer");
   const router = useRouter();
+  const locale = useDemoStore((state) => state.locale);
   const quantity = useDemoStore((state) => state.quantity);
   const setQuantity = useDemoStore((state) => state.setQuantity);
-  const setPledged = useDemoStore((state) => state.setPledged);
-  const campaign = campaigns.find((item) => item.id === id) ?? campaigns[0];
-  const locale = useDemoStore((state) => state.locale);
+  const recordPledge = useDemoStore((state) => state.recordPledge);
+  const lastPledge = useDemoStore((state) => state.lastPledge);
+  const alreadyPledged = useDemoStore((state) => state.pledged);
+  const demoFlow = useDemoStore((state) => state.demoFlow);
+  const now = useCurrentTime();
+  const campaign = campaigns.find((item) => item.id === id);
+  if (!campaign) {
+    return <AppShell mobile activeTab="home"><EmptyState title={t("notFoundTitle")} description={t("notFoundDescription")} /></AppShell>;
+  }
+  const product = campaignProduct(campaign.productId);
+  const currentPoolCounts = campaignPoolCounts(campaign, demoFlow, lastPledge);
+  const currentConfirmedUnits = currentPoolCounts.confirmedUnits;
+  const locked = now !== null && (isLockedIn(
+    (currentConfirmedUnits / campaign.targetUnits) * 100,
+    now,
+    Date.parse(campaign.deadline),
+  ) || (campaign.id === "mirpur-oil" && demoFlow.stage !== "collecting"));
+  const pledge = pledgeStatus(
+    currentConfirmedUnits,
+    campaign.targetUnits,
+    quantity,
+    WAITLIST_BUFFER_PCT,
+    currentPoolCounts.waitlistedUnits,
+    0,
+  );
+  const quantityCap = enforceCap(campaign.pool, product.id, quantity, {});
+  const duplicatePledge = alreadyPledged || Boolean(lastPledge);
+  const canConfirm = now !== null
+    && !locked
+    && quantityCap.allowed
+    && pledge.rejectedUnits === 0
+    && !duplicatePledge;
+  const deliveryShare = deliverySharePaisa(campaign, quantity);
+  const localizedArea = t(`areas.${areaKey(campaign.area)}`);
+  const localizedName = locale === "bn" ? product.nameBn : product.name;
+  const maxSafeQuantity = maximumSafeQuantity(campaign);
+  const maxQuantity = campaign.pool === "household"
+    ? Math.min(HOUSEHOLD_UNIT_CAP_PER_SKU, maxSafeQuantity)
+    : maxSafeQuantity;
+  const remaining = remainingTime(campaign.deadline, now, locale);
+  const lockInText = remaining === null
+    ? t("calculatingTime")
+    : remaining.kind === "expired"
+      ? t("deadlinePassed")
+      : t("remainingTime", {
+          days: remaining.days,
+          hours: remaining.hours,
+          minutes: remaining.minutes,
+        });
   return <AppShell mobile activeTab="home">
-    <Link className="text-link" href={`/campaigns/${campaign.id}/`}>← Back to campaign</Link>
-    <PageHeading title="Confirm your pledge" subtitle={`${campaignProduct(campaign.productId).name} · ${campaign.area}`} />
+    <Link className="text-link" href={`/campaigns/${campaign.id}/`}>{t("detailsBack")}</Link>
+    <PageHeading title={t("joinTitle")} subtitle={t("joinSubtitle", { product: localizedName, area: localizedArea })} />
+    {locked && <section className="card advisory"><h2 className="card-title">{t("poolLocked")}</h2><p>{t("lockedExplanation")}</p><p>{t("lockInRemaining", { timeLeft: lockInText })}</p></section>}
+    {duplicatePledge && <p className="pill" role="status">{t("duplicatePledge")}</p>}
     <div className="pledge-content-grid">
       <div className="pledge-content-column">
         <section className="card pledge-quantity-card">
-          <h2 className="card-title">How many would you like?</h2>
-          <div className="stepper"><button onClick={() => setQuantity(quantity - 1)} aria-label="Decrease quantity">−</button><strong style={{ fontSize: 32 }}>{formatNumber(quantity, locale)}</strong><button onClick={() => setQuantity(quantity + 1)} aria-label="Increase quantity">+</button></div>
+          <h2 className="card-title">{t("quantityTitle")}</h2>
+          <QuantityStepper
+            value={quantity}
+            max={maxQuantity}
+            showLimit={campaign.pool === "household"}
+            onChange={setQuantity}
+          />
+          <p className="pledge-preview" aria-live="polite">{t("pledgePreview", {
+            confirmed: formatNumber(pledge.confirmedUnits, locale),
+            waitlisted: formatNumber(pledge.waitlistedUnits, locale),
+            rejected: formatNumber(pledge.rejectedUnits, locale),
+          })}</p>
+          {!quantityCap.allowed && <p className="form-error" role="alert">{t("capError")}</p>}
+          {pledge.rejectedUnits > 0 && <p className="form-error" role="alert">{t("capacityError")}</p>}
         </section>
         <section className="card pledge-delivery-card">
-          <h2 className="card-title">Delivered to your door</h2>
-          <p className="pledge-address"><MapPin size={17} aria-hidden="true" /><span>{demoHousehold.address}</span></p>
-          <p>Expected after award · {campaign.closeDate}</p>
-          <p className="muted">{householdPrivacyNote}</p>
+          <h2 className="card-title">{t("deliveryTitle")}</h2>
+          <p className="pledge-address"><MapPin size={17} aria-hidden="true" /><span>{t("deliveryAddressMasked", { area: localizedArea })}</span></p>
+          <p>{t("expectedDelivery", { date: formatDate(campaign.expectedDeliveryDate, locale) })}</p>
+          <p className="muted">{t("deliveryPrivacy")}</p>
         </section>
       </div>
       <div className="pledge-content-column">
-        <CostBreakdown className="pledge-cost-card" quantity={quantity} unitPrice={campaign.price} />
-        <p className="muted pledge-cancel-note">You can change or cancel until the deadline. Payment is requested after a supplier is chosen (mock in demo).</p>
+        <section className="card pledge-cost-card">
+          <CostBreakdown
+            unitPricePaisa={toPaisa(campaign.price)}
+            quantity={quantity}
+            deliverySharePaisa={deliveryShare}
+            platformFeePaisa={PLATFORM_FEE_PAISA}
+            retailPricePaisa={toPaisa(product.retailPrice)}
+            role={campaign.pool}
+          />
+          <p className="demo-note">{t("deliveryFeeDemoNote")}</p>
+        </section>
+        <section className={`card pledge-payment-note${product.perishable ? " perishable" : ""}`}>
+          <PaymentTypeBadge type={product.perishable ? "perishable" : "cod"} />
+          <p>{product.perishable
+            ? t("paymentPerishable", { hours: formatNumber(PERISHABLE_PAYMENT_WINDOW_HOURS, locale) })
+            : t("paymentDryGoods")}</p>
+          <p className="muted pledge-cancel-note">{t("cancelUntilDeadline")}</p>
+        </section>
       </div>
-      <button className="button full pledge-confirm-button" onClick={() => { setPledged(true); router.push("/pledge-confirmed/"); }}>Confirm pledge</button>
+      <button
+        className="button full pledge-confirm-button"
+        type="button"
+        disabled={!canConfirm}
+        onClick={() => {
+          recordPledge(campaign.id, campaign.pool, quantity, pledge, product.perishable);
+          router.push("/pledge-confirmed/");
+        }}
+      >
+        {t("confirmPledge")}
+      </button>
     </div>
   </AppShell>;
 }
 
 export function PledgeConfirmedPage() {
-  const [paid, setPaid] = useState(false);
+  const t = useTranslations("buyer");
+  const locale = useDemoStore((state) => state.locale);
+  const lastPledge = useDemoStore((state) => state.lastPledge);
+  const completeMockPayment = useDemoStore((state) => state.completeMockPayment);
+  const expirePerishablePayment = useDemoStore((state) => state.expirePerishablePayment);
+  const now = useCurrentTime();
+  useEffect(() => {
+    if (!lastPledge?.perishable || lastPledge.paid) return;
+    expirePerishablePayment();
+    const timer = window.setInterval(() => expirePerishablePayment(Date.now()), 30_000);
+    return () => window.clearInterval(timer);
+  }, [expirePerishablePayment, lastPledge?.paid, lastPledge?.paymentExpiresAt, lastPledge?.perishable]);
+  const campaign = lastPledge ? campaigns.find(({ id }) => id === lastPledge.campaignId) : undefined;
+  const product = campaign ? campaignProduct(campaign.productId) : undefined;
+  const minutesUntilPaymentExpiry = lastPledge?.paymentExpiresAt && now !== null
+    ? Math.max(0, Math.ceil((lastPledge.paymentExpiresAt - now) / 60_000))
+    : null;
+  const pledgeNumber = lastPledge ? `DEMO-${String(campaigns.findIndex(({ id }) => id === lastPledge.campaignId) + 31).padStart(3, "0")}` : "DEMO";
+  const [shareMessage, setShareMessage] = useState("");
+  async function sharePledge() {
+    try {
+      if (!navigator.clipboard) throw new Error("Clipboard unavailable");
+      const campaignUrl = campaign ? `${window.location.origin}/campaigns/${campaign.id}/` : window.location.href;
+      await navigator.clipboard.writeText(campaignUrl);
+      setShareMessage(t("pledgeShareCopied"));
+    } catch {
+      setShareMessage(t("pledgeShareUnavailable"));
+    }
+  }
   return <AppShell mobile activeTab="orders">
-    <PageHeading title="Pledge confirmed · নমুনা" />
-    <section className="card" style={{ textAlign: "center" }}>
-      <Check size={44} color="var(--success)" />
-      <h2>You&apos;re part of the group purchase</h2>
-      <p className="muted">Pledge number DEMO-031 · You can change or cancel before the campaign deadline.</p>
-      <button className="button secondary" onClick={() => navigator.clipboard?.writeText("DEMO-031")}>Share this pledge</button>
-    </section>
-    <section className="card" style={{ marginTop: 16 }}>
-      <h2 className="card-title">Optional mock payment</h2>
-      <p className="muted">This is a visual demo only. No payment is processed.</p>
-      <button className="button full" onClick={() => setPaid(true)}>{paid ? "Mock payment marked complete" : "Continue to mock bKash-style screen"}</button>
-    </section>
-    <Link className="button full" style={{ marginTop: 14 }} href="/orders/">View orders</Link>
+    <PageHeading title={t("pledgeConfirmedTitle")} />
+    {lastPledge && product
+      ? <section className="card pledge-confirmed-card">
+          <Check size={44} aria-hidden="true" />
+          <h2>{t("pledgeNumber", { number: pledgeNumber })}</h2>
+          <p className="muted">{locale === "bn" ? product.nameBn : product.name}</p>
+          {lastPledge.status.state === "confirmed" && <p>{t("confirmedStatus", { count: formatNumber(lastPledge.status.confirmedUnits, locale) })}</p>}
+          {lastPledge.status.state === "waitlisted" && <p>{lastPledge.status.confirmedUnits > 0
+            ? t("mixedStatus", {
+                confirmed: formatNumber(lastPledge.status.confirmedUnits, locale),
+                waitlisted: formatNumber(lastPledge.status.waitlistedUnits, locale),
+                rank: formatNumber(lastPledge.status.rank ?? 1, locale),
+              })
+            : t("waitlistedStatus", {
+                count: formatNumber(lastPledge.status.waitlistedUnits, locale),
+                rank: formatNumber(lastPledge.status.rank ?? 1, locale),
+              })}</p>}
+          {lastPledge.status.state === "full" && <p>{t("fullStatus")}</p>}
+          <button className="button secondary" type="button" onClick={sharePledge}>{t("sharePledge")}</button>
+          {shareMessage && <p role="status" className="muted">{shareMessage}</p>}
+        </section>
+      : <EmptyState title={t("notFoundTitle")} description={t("notFoundDescription")} />}
+    {lastPledge?.perishable && <section className="card perishable-payment-card">
+      <h2 className="card-title">{t("perishablePaymentTitle")}</h2>
+      <p className="muted">{t("perishablePaymentCopy", {
+        hours: formatNumber(PERISHABLE_PAYMENT_WINDOW_HOURS, locale),
+      })}</p>
+      {!lastPledge.paid && lastPledge.status.state !== "waitlisted" && minutesUntilPaymentExpiry !== null && minutesUntilPaymentExpiry > 0 && <p className="pill">{t("paymentCountdown", {
+        hours: formatNumber(Math.floor(minutesUntilPaymentExpiry / 60), locale),
+        minutes: formatNumber(minutesUntilPaymentExpiry % 60, locale),
+      })}</p>}
+      {lastPledge.paid
+        ? <p className="saving">{t("mockPaymentComplete")}</p>
+        : lastPledge.status.state === "waitlisted" || minutesUntilPaymentExpiry === 0
+          ? <p className="form-error" role="status">{t("paymentExpired")}</p>
+          : minutesUntilPaymentExpiry !== null
+          ? <button className="button full" type="button" onClick={completeMockPayment}>{t("completeMockPayment")}</button>
+          : <p className="muted">{t("calculatingTime")}</p>}
+    </section>}
+    <Link className="button full" style={{ marginTop: 14 }} href="/home/">{t("backToHome")}</Link>
   </AppShell>;
 }
 

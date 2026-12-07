@@ -68,10 +68,15 @@ export function PaymentTypeBadge({ type }: { type: PaymentType }) {
 }
 
 export type GroupPurchaseCardProps = {
+  campaignId?: string;
   href: string;
+  detailsHref?: string;
+  pool?: "household" | "b2b";
   productName: string;
   brand: string;
   packSize: string;
+  area?: string;
+  sealedGuarantee?: boolean;
   retailPricePaisa: number;
   ceilingPricePaisa: number;
   winningPricePaisa?: number;
@@ -85,22 +90,69 @@ export type GroupPurchaseCardProps = {
   paymentType: PaymentType;
 };
 
-export function GroupPurchaseCard(props: GroupPurchaseCardProps) {
+export function PoolProgress({
+  confirmedUnits,
+  waitlistedUnits,
+  moq,
+  waitlistBufferPct,
+}: {
+  confirmedUnits: number;
+  waitlistedUnits: number;
+  moq: number;
+  waitlistBufferPct: number;
+}) {
   const t = useTranslations("shared");
   const locale = useDemoStore((state) => state.locale);
-  const bufferCapacity = Math.floor((props.moq * props.waitlistBufferPct) / 100);
-  const totalPledgedUnits = props.confirmedUnits + props.waitlistedUnits;
+  const bufferCapacity = Math.floor((moq * waitlistBufferPct) / 100);
+  const totalPledgedUnits = confirmedUnits + waitlistedUnits;
   const progressValue = Math.min(bufferCapacity, totalPledgedUnits);
   const progressPercent = bufferCapacity > 0
     ? Math.min(100, (progressValue / bufferCapacity) * 100)
     : 0;
+  return (
+    <div className="group-purchase-progress">
+      <div
+        className="progress"
+        role="progressbar"
+        aria-label={t("poolProgress")}
+        aria-valuemin={0}
+        aria-valuemax={bufferCapacity}
+        aria-valuenow={progressValue}
+      >
+        <span style={{ width: `${progressPercent}%` }} />
+      </div>
+      <p className="row group-purchase-progress-label">
+        <span>{t("confirmedProgress", {
+          confirmed: formatNumber(confirmedUnits, locale),
+          moq: formatNumber(moq, locale),
+        })}</span>
+        <span>{t("waitlistedProgress", {
+          waitlisted: formatNumber(waitlistedUnits, locale),
+          capacity: formatNumber(Math.max(0, bufferCapacity - moq), locale),
+          percent: formatNumber(waitlistBufferPct, locale),
+        })}</span>
+      </p>
+    </div>
+  );
+}
+
+export function GroupPurchaseCard(props: GroupPurchaseCardProps) {
+  const t = useTranslations("shared");
 
   return (
-    <article className="card group-purchase-card">
+    <article
+      className={`card group-purchase-card${props.pool === "b2b" ? " group-purchase-card-b2b" : ""}`}
+      data-campaign-id={props.campaignId}
+    >
       <div className="group-purchase-heading">
         <div>
           <p className="eyebrow">{props.brand} · {props.packSize}</p>
-          <h2 className="card-title">{props.productName}</h2>
+          <h2 className="card-title">
+            <Link href={props.detailsHref ?? props.href} aria-label={`${props.productName} · ${t("details")}`}>
+              {props.productName}
+            </Link>
+          </h2>
+          {props.area && <p className="muted group-purchase-area">{props.area}</p>}
         </div>
         <PaymentTypeBadge type={props.paymentType} />
       </div>
@@ -112,29 +164,13 @@ export function GroupPurchaseCard(props: GroupPurchaseCardProps) {
         asOf={props.referenceAsOf}
         winningPrice={props.winningPricePaisa !== undefined}
       />
-      <div className="group-purchase-progress">
-        <div
-          className="progress"
-          role="progressbar"
-          aria-label={t("poolProgress")}
-          aria-valuemin={0}
-          aria-valuemax={bufferCapacity}
-          aria-valuenow={progressValue}
-        >
-          <span style={{ width: `${progressPercent}%` }} />
-        </div>
-        <p className="row group-purchase-progress-label">
-          <span>{t("confirmedProgress", {
-            confirmed: formatNumber(props.confirmedUnits, locale),
-            moq: formatNumber(props.moq, locale),
-          })}</span>
-          <span>{t("waitlistedProgress", {
-            waitlisted: formatNumber(props.waitlistedUnits, locale),
-            capacity: formatNumber(Math.max(0, bufferCapacity - props.moq), locale),
-            percent: formatNumber(props.waitlistBufferPct, locale),
-          })}</span>
-        </p>
-      </div>
+      <PoolProgress
+        confirmedUnits={props.confirmedUnits}
+        waitlistedUnits={props.waitlistedUnits}
+        moq={props.moq}
+        waitlistBufferPct={props.waitlistBufferPct}
+      />
+      {props.sealedGuarantee && <p className="demo-note group-purchase-sealed">{t("sealedGuarantee")}</p>}
       <p className="muted">{t("timeLeft", { timeLeft: props.timeLeft })}</p>
       <Link className="button full" href={props.href}>{t("join")}</Link>
     </article>

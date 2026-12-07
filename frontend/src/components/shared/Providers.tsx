@@ -63,7 +63,7 @@ export function Providers({ children }: { children: ReactNode }) {
   }, [signedIn]);
 
   return (
-    <NextIntlClientProvider locale={locale} messages={locale === "bn" ? bn : en}>
+    <NextIntlClientProvider locale={locale} timeZone="Asia/Dhaka" messages={locale === "bn" ? bn : en}>
       {children}
     </NextIntlClientProvider>
   );

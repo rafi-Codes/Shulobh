@@ -6,12 +6,15 @@ import {
   enforceCap,
   isLockedIn,
   resolveFinalPrice,
+  type PledgeStatus,
+  type QuantityRole,
 } from "@/lib/domain/campaign";
 import type { ImpactMetrics } from "@/lib/domain/impact";
 import {
   demoScenario,
   getDemoImpactMetrics,
 } from "@/mock/demo-scenario";
+import { PERISHABLE_PAYMENT_WINDOW_HOURS } from "@/mock/assumptions";
 
 export type Locale = "bn" | "en";
 export type Theme = "light" | "dark";
@@ -35,6 +38,15 @@ export type DemoFlow = {
   finalPricePaisa: number | null;
 };
 
+export type LastPledge = {
+  campaignId: string;
+  quantity: number;
+  status: PledgeStatus;
+  perishable: boolean;
+  paymentExpiresAt: number | null;
+  paid: boolean;
+};
+
 type DemoState = {
   locale: Locale;
   theme: Theme;
@@ -48,6 +60,7 @@ type DemoState = {
   awardAccepted: boolean;
   demoFlow: DemoFlow;
   impact: ImpactMetrics;
+  lastPledge: LastPledge | null;
   setLocale: (locale: Locale) => void;
   setTheme: (theme: Theme) => void;
   setRole: (role: DemoRole) => void;
@@ -58,6 +71,15 @@ type DemoState = {
   setDelivered: (delivered: boolean) => void;
   setQuoteSubmitted: (quoteSubmitted: boolean) => void;
   setAwardAccepted: (awardAccepted: boolean) => void;
+  recordPledge: (
+    campaignId: string,
+    pool: QuantityRole,
+    quantity: number,
+    status: PledgeStatus,
+    perishable: boolean,
+  ) => void;
+  completeMockPayment: () => void;
+  expirePerishablePayment: (now?: number) => void;
   pledge: (quantity: number) => void;
   simulateNeighborsJoin: () => void;
   lockIn: () => void;
@@ -91,6 +113,7 @@ function createInitialState() {
       finalPricePaisa: null,
     },
     impact: getDemoImpactMetrics(false),
+    lastPledge: null,
   };
 }
 
@@ -101,11 +124,95 @@ export const useDemoStore = create<DemoState>((set, get) => ({
   setRole: (role) => set({ role }),
   setSignedIn: (signedIn) => set({ signedIn }),
   setCampaignQuery: (campaignQuery) => set({ campaignQuery }),
-  setQuantity: (quantity) => set({ quantity: Math.min(10, Math.max(1, quantity)) }),
+  setQuantity: (quantity) => {
+    if (!Number.isSafeInteger(quantity) || quantity < 1) {
+      throw new RangeError("Pledge quantity must be a positive safe integer.");
+    }
+    set({ quantity });
+  },
   setPledged: (pledged) => set({ pledged }),
   setDelivered: (delivered) => set({ delivered }),
   setQuoteSubmitted: (quoteSubmitted) => set({ quoteSubmitted }),
   setAwardAccepted: (awardAccepted) => set({ awardAccepted }),
+  recordPledge: (campaignId, pool, quantity, status, perishable) => {
+    const state = get();
+    if (state.pledged) {
+      throw new Error("A demo pledge has already been recorded.");
+    }
+    const cap = enforceCap(pool, campaignId, quantity, {});
+    if (!cap.allowed) {
+      throw new RangeError("The demo pledge exceeds the configured quantity cap.");
+    }
+    const paymentExpiresAt = perishable
+      ? Date.now() + PERISHABLE_PAYMENT_WINDOW_HOURS * 60 * 60 * 1000
+      : null;
+    const isScriptedCampaign = campaignId === "mirpur-oil";
+    if (isScriptedCampaign && (state.demoFlow.stage !== "collecting" || state.pledged)) {
+      throw new Error("A pledge can only be made once while the demo pool is collecting.");
+    }
+    const confirmedUnits = isScriptedCampaign
+      ? state.demoFlow.confirmedUnits + status.confirmedUnits
+      : state.demoFlow.confirmedUnits;
+    if (!Number.isSafeInteger(confirmedUnits)) {
+      throw new RangeError("Confirmed demo units exceed the safe integer range.");
+    }
+    set({
+      pledged: true,
+      quantity,
+      lastPledge: {
+        campaignId,
+        quantity,
+        status,
+        perishable,
+        paymentExpiresAt,
+        paid: false,
+      },
+      ...(isScriptedCampaign
+        ? {
+            demoFlow: {
+              ...state.demoFlow,
+              pledgedQuantity: quantity,
+              confirmedUnits,
+            },
+          }
+        : {}),
+    });
+  },
+  completeMockPayment: () => {
+    const pledge = get().lastPledge;
+    if (!pledge?.perishable || pledge.paid || pledge.paymentExpiresAt === null) {
+      throw new Error("There is no unpaid perishable demo pledge.");
+    }
+    if (Date.now() >= pledge.paymentExpiresAt) {
+      throw new Error("The demo payment window has expired.");
+    }
+    set({ lastPledge: { ...pledge, paid: true } });
+  },
+  expirePerishablePayment: (now = Date.now()) => {
+    if (!Number.isFinite(now)) {
+      throw new RangeError("Payment check time must be finite.");
+    }
+    const pledge = get().lastPledge;
+    if (
+      !pledge?.perishable
+      || pledge.paid
+      || pledge.paymentExpiresAt === null
+      || pledge.status.state === "waitlisted"
+      || now < pledge.paymentExpiresAt
+    ) return;
+    set({
+      lastPledge: {
+        ...pledge,
+        status: {
+          state: "waitlisted",
+          confirmedUnits: 0,
+          waitlistedUnits: pledge.quantity,
+          rejectedUnits: 0,
+          rank: pledge.status.rank ?? 1,
+        },
+      },
+    });
+  },
   pledge: (quantity) => {
     const state = get();
     if (state.demoFlow.stage !== "collecting" || state.pledged) {

@@ -6,6 +6,7 @@ import {
   demoImpactMetrics,
   demoProducts,
   demoWholesalers,
+  getDemoMonthlySavingsPaisa,
 } from "@/mock/demo-scenario";
 
 describe("typed demo seed data", () => {
@@ -36,5 +37,12 @@ describe("typed demo seed data", () => {
     expect(new Set(demoWholesalers.map(({ bidPricePaisa }) => bidPricePaisa)).size).toBe(3);
     expect(demoImpactMetrics.perUnitPriceReduction.value).not.toBeNull();
     expect(demoImpactMetrics.vulnerableHouseholds.value?.count).toBe(8);
+  });
+
+  it("calculates monthly savings from the dated demo campaign records", () => {
+    expect(getDemoMonthlySavingsPaisa("2026-12")).toBe(235500);
+    expect(getDemoMonthlySavingsPaisa("2026-12", true)).toBe(250500);
+    expect(getDemoMonthlySavingsPaisa("2027-01")).toBeNull();
+    expect(() => getDemoMonthlySavingsPaisa("Dec 2026")).toThrow(RangeError);
   });
 });

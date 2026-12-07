@@ -1,4 +1,5 @@
 import { ShieldCheck } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useDemoStore } from "@/store/demo-store";
 
 const banglaTitles: Record<string, string> = {
@@ -26,10 +27,11 @@ const banglaTitles: Record<string, string> = {
 };
 
 export function PageHeading({ title, subtitle }: { title: string; subtitle?: string }) {
+  const t = useTranslations();
   const locale = useDemoStore((state) => state.locale);
   return <div className="screen-header">
     <div>
-      <p className="eyebrow" style={{ color: "inherit", margin: 0 }}>Illustrative demo data</p>
+      <p className="eyebrow" style={{ color: "inherit", margin: 0 }}>{t("illustrative")}</p>
       <h1 style={{ margin: 0, fontSize: 22 }}>{locale === "bn" ? banglaTitles[title] ?? title : title}</h1>
       {subtitle && <p style={{ margin: 0, opacity: .9 }}>{subtitle}</p>}
     </div>

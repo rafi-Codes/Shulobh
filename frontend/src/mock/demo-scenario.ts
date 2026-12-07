@@ -224,8 +224,8 @@ export const demoImpactInput: ImpactMetricsInput = {
 
 export const demoImpactMetrics = impactMetrics(demoImpactInput);
 
-export function getDemoImpactMetrics(includeCurrentDelivery: boolean) {
-  const currentDelivery = includeCurrentDelivery
+function currentDemoDelivery(includeCurrentDelivery: boolean): ImpactMetricsInput["campaigns"] {
+  return includeCurrentDelivery
     ? [{
         retailPricePaisa: 90000,
         finalPricePaisa: 80000,
@@ -237,13 +237,34 @@ export function getDemoImpactMetrics(includeCurrentDelivery: boolean) {
         asOf: "2026-12-06",
       }]
     : [];
-  const currentVolume = includeCurrentDelivery
+}
+
+function currentDemoVolume(includeCurrentDelivery: boolean): ImpactMetricsInput["deliveredFood"] {
+  return includeCurrentDelivery
     ? [{ quantity: 10, unit: "L" as const, asOf: "2026-12-06" }]
     : [];
+}
+
+export function getDemoImpactMetrics(includeCurrentDelivery: boolean) {
 
   return impactMetrics({
     ...demoImpactInput,
-    campaigns: [...demoCampaignHistory, ...currentDelivery],
-    deliveredFood: [...demoDeliveredFood, ...currentVolume],
+    campaigns: [...demoCampaignHistory, ...currentDemoDelivery(includeCurrentDelivery)],
+    deliveredFood: [...demoDeliveredFood, ...currentDemoVolume(includeCurrentDelivery)],
   });
+}
+
+export function getDemoMonthlySavingsPaisa(month: string, includeCurrentDelivery = false): number | null {
+  if (!/^\d{4}-\d{2}$/.test(month)) {
+    throw new RangeError("Month must use the YYYY-MM format.");
+  }
+  const campaigns = [
+    ...demoCampaignHistory,
+    ...currentDemoDelivery(includeCurrentDelivery),
+  ].filter(({ asOf }) => asOf.startsWith(month));
+  return impactMetrics({
+    campaigns,
+    deliveredFood: [],
+    entrepreneurs: [],
+  }).householdSavings.value?.totalPaisa ?? null;
 }

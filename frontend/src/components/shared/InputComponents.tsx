@@ -8,11 +8,12 @@ import { useDemoStore } from "@/store/demo-store";
 type QuantityStepperProps = {
   value: number;
   min?: number;
-  max: number;
+  max?: number;
+  showLimit?: boolean;
   onChange: (value: number) => void;
 };
 
-export function QuantityStepper({ value, min = 1, max, onChange }: QuantityStepperProps) {
+export function QuantityStepper({ value, min = 1, max, showLimit = true, onChange }: QuantityStepperProps) {
   const t = useTranslations("shared");
   const locale = useDemoStore((state) => state.locale);
   return (
@@ -32,16 +33,20 @@ export function QuantityStepper({ value, min = 1, max, onChange }: QuantityStepp
         <button
           type="button"
           aria-label={t("increaseQuantity")}
-          disabled={value >= max}
-          onClick={() => onChange(Math.min(max, value + 1))}
+          disabled={max !== undefined && value >= max}
+          onClick={() => onChange(max === undefined ? value + 1 : Math.min(max, value + 1))}
         >
           +
         </button>
       </div>
-      <p className="demo-note">{t("quantityLimit", {
-        min: formatNumber(min, locale),
-        max: formatNumber(max, locale),
-      })}</p>
+      <p className="demo-note">
+        {max === undefined || !showLimit
+          ? t("quantityNoCap")
+          : t("quantityLimit", {
+              min: formatNumber(min, locale),
+              max: formatNumber(max, locale),
+            })}
+      </p>
     </div>
   );
 }
