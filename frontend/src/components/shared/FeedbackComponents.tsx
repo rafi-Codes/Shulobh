@@ -2,9 +2,10 @@
 
 import { Component, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { formatNumber } from "@/lib/formatters";
 import { formatTaka } from "@/lib/money";
 import { useDemoStore } from "@/store/demo-store";
+import { FaAward, FaCircleCheck, FaGavel, FaLock, FaPeopleGroup, FaTruckFast } from "react-icons/fa6";
+import { StepIndicator, type StepIndicatorStep } from "@/components/shared/StepIndicator";
 
 export type StatusStage = "collecting" | "lockIn" | "bidding" | "awarded" | "outForDelivery" | "delivered";
 const statusStages: readonly StatusStage[] = [
@@ -16,33 +17,35 @@ const statusStages: readonly StatusStage[] = [
   "delivered",
 ];
 
+const statusStepIcons: Record<StatusStage, StepIndicatorStep["icon"]> = {
+  collecting: FaPeopleGroup,
+  lockIn: FaLock,
+  bidding: FaGavel,
+  awarded: FaAward,
+  outForDelivery: FaTruckFast,
+  delivered: FaCircleCheck,
+};
+
 export function StatusTimeline({ currentStage }: { currentStage: StatusStage }) {
   const t = useTranslations("shared");
-  const locale = useDemoStore((state) => state.locale);
   const currentIndex = statusStages.indexOf(currentStage);
+  if (currentIndex < 0) throw new RangeError(`Unsupported purchase status stage: ${currentStage}`);
+  const steps = statusStages.map((stage) => ({
+    id: stage,
+    label: t(`stage.${stage}`),
+    icon: statusStepIcons[stage],
+  }));
   return (
-    <ol className="status-timeline" aria-label={t("statusTimeline")}>
-      {statusStages.map((stage, index) => {
-        const state = index < currentIndex
-          ? "completed"
-          : index === currentIndex
-            ? "current"
-            : "upcoming";
-        return (
-          <li
-            className={`status-timeline-item status-timeline-${state}`}
-            key={stage}
-            aria-current={state === "current" ? "step" : undefined}
-          >
-            <span className="status-timeline-marker" aria-hidden="true">
-              {index < currentIndex ? "✓" : formatNumber(index + 1, locale)}
-            </span>
-            <span>{t(`stage.${stage}`)}</span>
-            <span className="status-timeline-state">{t(`state.${state}`)}</span>
-          </li>
-        );
-      })}
-    </ol>
+    <StepIndicator
+      ariaLabel={t("statusTimeline")}
+      currentIndex={currentIndex}
+      steps={steps}
+      stateLabels={{
+        completed: t("state.completed"),
+        current: t("state.current"),
+        upcoming: t("state.upcoming"),
+      }}
+    />
   );
 }
 

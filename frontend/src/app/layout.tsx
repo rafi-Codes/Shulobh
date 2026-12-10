@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import Script from "next/script";
 import { Providers } from "@/components/shared/Providers";
+import { SmoothScroll } from "@/components/providers/SmoothScroll";
 import { assetPath } from "@/lib/assets";
 import "./globals.css";
 
@@ -47,7 +48,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           } catch {}
         `}</Script>
         <Providers>
-          {children}
+          <SmoothScroll>{children}</SmoothScroll>
         </Providers>
       </body>
     </html>

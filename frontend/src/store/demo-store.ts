@@ -11,14 +11,33 @@ import {
 } from "@/lib/domain/campaign";
 import type { ImpactMetrics } from "@/lib/domain/impact";
 import {
+  type DemoAreaId,
   demoScenario,
   getDemoImpactMetrics,
 } from "@/mock/demo-scenario";
+import { demoHousehold } from "@/mock/households";
+import {
+  demoWholesalerProfile,
+  initialWholesalerDocumentStatuses,
+  unsubmittedWholesalerDocumentStatuses,
+  type WholesalerDocumentKey,
+  type WholesalerDocumentStatus,
+  type WholesalerDocumentStatuses,
+  type WholesalerProfile,
+} from "@/mock/wholesaler";
+import {
+  deliveryPickupShortageProducts,
+  deliveryStop,
+  type DeliveryPickupShortageProductId,
+} from "@/mock/delivery";
 import { PERISHABLE_PAYMENT_WINDOW_HOURS } from "@/mock/assumptions";
 
 export type Locale = "bn" | "en";
 export type Theme = "light" | "dark";
 export type DemoRole = "household" | "entrepreneur" | "delivery" | "wholesaler" | "admin";
+export type NotificationChannel = "sms" | "inApp";
+export type NotificationChannelPreferences = Record<NotificationChannel, boolean>;
+export type RoleNotificationPreferences = Record<DemoRole, NotificationChannelPreferences>;
 export type DemoFlowStage =
   | "collecting"
   | "locked"
@@ -47,11 +66,63 @@ export type LastPledge = {
   paid: boolean;
 };
 
+export type HouseholdProfile = {
+  name: string;
+  phone: string;
+  areaId: DemoAreaId;
+  deliveryAddress: string;
+  deliveryMapPoint: { x: number; y: number } | null;
+  householdSize: string;
+  avatarDataUrl: string | null;
+};
+
+export type DeliveryRiderProfile = {
+  name: string;
+  phone: string;
+  areaId: DemoAreaId;
+  verificationStatus: "pending" | "changes-requested" | "verified";
+  avatarDataUrl: string | null;
+};
+
+export type DeliveryRouteStopProgress = {
+  delivered: boolean;
+  attempts: number;
+  rescheduleRequested: boolean;
+};
+
+export type DeliveryShortageReport = {
+  productId: DeliveryPickupShortageProductId;
+  quantity: number;
+};
+
+export const deliveryRiderVerificationDocumentKeys = ["identityCheck", "referenceCheck"] as const;
+export type DeliveryRiderVerificationDocumentKey = typeof deliveryRiderVerificationDocumentKeys[number];
+export type DeliveryRiderVerificationDocumentStatus = WholesalerDocumentStatus;
+export type DeliveryRiderVerificationDocumentStatuses = Record<
+  DeliveryRiderVerificationDocumentKey,
+  DeliveryRiderVerificationDocumentStatus
+>;
+
 type DemoState = {
   locale: Locale;
   theme: Theme;
   role: DemoRole;
   signedIn: boolean;
+  householdProfile: HouseholdProfile;
+  deliveryRiderProfile: DeliveryRiderProfile;
+  deliveryRiderVerificationDocumentStatuses: DeliveryRiderVerificationDocumentStatuses;
+  deliveryPickupChecks: { seal: boolean; expiry: boolean };
+  deliveryPickupConfirmed: boolean;
+  deliveryShortageReport: DeliveryShortageReport | null;
+  deliveryRouteProgress: Record<number, DeliveryRouteStopProgress>;
+  selectedDeliveryStop: number;
+  deliveryAttempts: number;
+  deliveryRescheduleRequested: boolean;
+  wholesalerProfile: WholesalerProfile;
+  wholesalerVerified: boolean;
+  wholesalerDocumentStatuses: WholesalerDocumentStatuses;
+  notificationReadIds: string[];
+  notificationPreferences: RoleNotificationPreferences;
   campaignQuery: string;
   quantity: number;
   pledged: boolean;
@@ -65,6 +136,27 @@ type DemoState = {
   setTheme: (theme: Theme) => void;
   setRole: (role: DemoRole) => void;
   setSignedIn: (signedIn: boolean) => void;
+  setWholesalerVerified: (verified: boolean) => void;
+  setWholesalerDocumentStatus: (document: WholesalerDocumentKey, status: WholesalerDocumentStatus) => void;
+  markNotificationRead: (id: string) => void;
+  markNotificationsRead: (ids: string[]) => void;
+  setNotificationPreference: (role: DemoRole, channel: NotificationChannel, enabled: boolean) => void;
+  updateHouseholdProfile: (profile: HouseholdProfile) => void;
+  updateDeliveryRiderProfile: (profile: DeliveryRiderProfile) => void;
+  setDeliveryRiderVerificationDocumentStatus: (
+    document: DeliveryRiderVerificationDocumentKey,
+    status: DeliveryRiderVerificationDocumentStatus,
+  ) => void;
+  setDeliveryPickupCheck: (check: "seal" | "expiry", checked: boolean) => void;
+  confirmDeliveryPickup: () => void;
+  reportDeliveryShortage: (productId: DeliveryPickupShortageProductId, quantity: number) => void;
+  setRouteStopDelivered: (stop: number, delivered: boolean) => void;
+  recordRouteStopAttempt: (stop: number) => void;
+  requestRouteStopReschedule: (stop: number) => void;
+  setSelectedDeliveryStop: (stop: number) => void;
+  recordDeliveryAttempt: () => void;
+  requestDeliveryReschedule: () => void;
+  updateWholesalerProfile: (profile: WholesalerProfile) => void;
   setCampaignQuery: (campaignQuery: string) => void;
   setQuantity: (quantity: number) => void;
   setPledged: (pledged: boolean) => void;
@@ -98,6 +190,44 @@ function createInitialState() {
     theme: "light" as Theme,
     role: "household" as DemoRole,
     signedIn: false,
+    wholesalerVerified: true,
+    wholesalerDocumentStatuses: { ...initialWholesalerDocumentStatuses },
+    notificationReadIds: [],
+    notificationPreferences: {
+      household: { sms: true, inApp: true },
+      entrepreneur: { sms: true, inApp: true },
+      delivery: { sms: true, inApp: true },
+      wholesaler: { sms: true, inApp: true },
+      admin: { sms: true, inApp: true },
+    } satisfies RoleNotificationPreferences,
+    householdProfile: {
+      name: demoHousehold.name,
+      phone: demoHousehold.phone,
+      areaId: demoHousehold.areaId,
+      deliveryAddress: demoHousehold.deliveryAddress,
+      deliveryMapPoint: demoHousehold.deliveryMapPoint,
+      householdSize: demoHousehold.householdSize,
+      avatarDataUrl: null,
+    },
+    deliveryRiderProfile: {
+      name: "Rafiq (demo)",
+      phone: "01XXX-XXXXXX",
+      areaId: "mirpur-10" as DemoAreaId,
+      verificationStatus: "verified" as const,
+      avatarDataUrl: null,
+    },
+    deliveryRiderVerificationDocumentStatuses: {
+      identityCheck: "done",
+      referenceCheck: "done",
+    } satisfies DeliveryRiderVerificationDocumentStatuses,
+    deliveryPickupChecks: { seal: false, expiry: false },
+    deliveryPickupConfirmed: false,
+    deliveryShortageReport: null,
+    deliveryRouteProgress: {},
+    selectedDeliveryStop: deliveryStop.stop,
+    deliveryAttempts: 0,
+    deliveryRescheduleRequested: false,
+    wholesalerProfile: { ...demoWholesalerProfile },
     campaignQuery: "",
     quantity: 2,
     pledged: false,
@@ -123,6 +253,129 @@ export const useDemoStore = create<DemoState>((set, get) => ({
   setTheme: (theme) => set({ theme }),
   setRole: (role) => set({ role }),
   setSignedIn: (signedIn) => set({ signedIn }),
+  setWholesalerVerified: (wholesalerVerified) => set({
+    wholesalerVerified,
+    wholesalerDocumentStatuses: { ...(wholesalerVerified ? initialWholesalerDocumentStatuses : unsubmittedWholesalerDocumentStatuses) },
+  }),
+  setWholesalerDocumentStatus: (document, status) => set((state) => ({
+    wholesalerDocumentStatuses: { ...state.wholesalerDocumentStatuses, [document]: status },
+  })),
+  markNotificationRead: (id) => set((state) => (
+    state.notificationReadIds.includes(id)
+      ? state
+      : { notificationReadIds: [...state.notificationReadIds, id] }
+  )),
+  markNotificationsRead: (ids) => set((state) => ({
+    notificationReadIds: [...new Set([...state.notificationReadIds, ...ids])],
+  })),
+  setNotificationPreference: (role, channel, enabled) => set((state) => ({
+    notificationPreferences: {
+      ...state.notificationPreferences,
+      [role]: { ...state.notificationPreferences[role], [channel]: enabled },
+    },
+  })),
+  updateHouseholdProfile: (householdProfile) => set({ householdProfile }),
+  updateDeliveryRiderProfile: (deliveryRiderProfile) => set((state) => {
+    const shouldResetDocuments = (
+      state.deliveryRiderProfile.verificationStatus !== "changes-requested"
+      && deliveryRiderProfile.verificationStatus === "changes-requested"
+    )
+      || (
+        state.deliveryRiderProfile.verificationStatus === "verified"
+        && deliveryRiderProfile.verificationStatus === "pending"
+      );
+    const documentStatuses: DeliveryRiderVerificationDocumentStatuses = deliveryRiderProfile.verificationStatus === "verified"
+      ? { identityCheck: "done", referenceCheck: "done" }
+      : shouldResetDocuments
+        ? { identityCheck: "not-submitted", referenceCheck: "not-submitted" }
+        : state.deliveryRiderVerificationDocumentStatuses;
+    return {
+      deliveryRiderProfile,
+      deliveryRiderVerificationDocumentStatuses: documentStatuses,
+    };
+  }),
+  setDeliveryRiderVerificationDocumentStatus: (document, status) => set((state) => ({
+    deliveryRiderVerificationDocumentStatuses: {
+      ...state.deliveryRiderVerificationDocumentStatuses,
+      [document]: status,
+    },
+  })),
+  setDeliveryPickupCheck: (check, checked) => set((state) => ({
+    deliveryPickupChecks: { ...state.deliveryPickupChecks, [check]: checked },
+  })),
+  confirmDeliveryPickup: () => {
+    const { deliveryPickupChecks } = get();
+    if (!deliveryPickupChecks.seal || !deliveryPickupChecks.expiry) {
+      throw new Error("Complete the seal and expiry checks before confirming pickup.");
+    }
+    set({ deliveryPickupConfirmed: true });
+  },
+  reportDeliveryShortage: (productId, quantity) => {
+    const product = deliveryPickupShortageProducts.find((pickupProduct) => pickupProduct.productId === productId);
+    if (!product) {
+      throw new RangeError("Choose a product from the pickup manifest.");
+    }
+    if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > product.expectedQuantity) {
+      throw new RangeError("Shortage quantity must be within the selected pickup quantity.");
+    }
+    set({ deliveryShortageReport: { productId, quantity } });
+  },
+  setRouteStopDelivered: (stop, delivered) => {
+    if (!Number.isSafeInteger(stop) || stop < 1 || stop > deliveryStop.totalStops) {
+      throw new RangeError("Delivery stop must be within the demo route.");
+    }
+    set((state) => ({
+      deliveryRouteProgress: {
+        ...state.deliveryRouteProgress,
+        [stop]: {
+          delivered,
+          attempts: state.deliveryRouteProgress[stop]?.attempts ?? 0,
+          rescheduleRequested: state.deliveryRouteProgress[stop]?.rescheduleRequested ?? false,
+        },
+      },
+    }));
+  },
+  recordRouteStopAttempt: (stop) => {
+    if (!Number.isSafeInteger(stop) || stop < 1 || stop > deliveryStop.totalStops) {
+      throw new RangeError("Delivery stop must be within the demo route.");
+    }
+    set((state) => ({
+      deliveryRouteProgress: {
+        ...state.deliveryRouteProgress,
+        [stop]: {
+          delivered: state.deliveryRouteProgress[stop]?.delivered ?? false,
+          attempts: Math.min(3, (state.deliveryRouteProgress[stop]?.attempts ?? 0) + 1),
+          rescheduleRequested: state.deliveryRouteProgress[stop]?.rescheduleRequested ?? false,
+        },
+      },
+    }));
+  },
+  requestRouteStopReschedule: (stop) => {
+    if (!Number.isSafeInteger(stop) || stop < 1 || stop > deliveryStop.totalStops) {
+      throw new RangeError("Delivery stop must be within the demo route.");
+    }
+    set((state) => ({
+      deliveryRouteProgress: {
+        ...state.deliveryRouteProgress,
+        [stop]: {
+          delivered: state.deliveryRouteProgress[stop]?.delivered ?? false,
+          attempts: state.deliveryRouteProgress[stop]?.attempts ?? 0,
+          rescheduleRequested: true,
+        },
+      },
+    }));
+  },
+  setSelectedDeliveryStop: (stop) => {
+    if (!Number.isSafeInteger(stop) || stop < 1 || stop > deliveryStop.totalStops) {
+      throw new RangeError("Selected delivery stop must be within the demo route.");
+    }
+    set({ selectedDeliveryStop: stop });
+  },
+  recordDeliveryAttempt: () => set((state) => ({
+    deliveryAttempts: Math.min(3, state.deliveryAttempts + 1),
+  })),
+  requestDeliveryReschedule: () => set({ deliveryRescheduleRequested: true }),
+  updateWholesalerProfile: (wholesalerProfile) => set({ wholesalerProfile }),
   setCampaignQuery: (campaignQuery) => set({ campaignQuery }),
   setQuantity: (quantity) => {
     if (!Number.isSafeInteger(quantity) || quantity < 1) {

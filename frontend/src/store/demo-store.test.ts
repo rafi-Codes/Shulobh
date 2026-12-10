@@ -44,6 +44,7 @@ describe("client-only demo store flow", () => {
 
   it("resetDemo clears the flow and restores seeded impact values", () => {
     useDemoStore.getState().pledge(2);
+    useDemoStore.getState().setWholesalerVerified(false);
     useDemoStore.getState().resetDemo();
 
     expect(useDemoStore.getState().demoFlow).toMatchObject({
@@ -52,6 +53,175 @@ describe("client-only demo store flow", () => {
       pledgedQuantity: 0,
     });
     expect(useDemoStore.getState().pledged).toBe(false);
+    expect(useDemoStore.getState().wholesalerVerified).toBe(true);
+    expect(useDemoStore.getState().wholesalerDocumentStatuses).toEqual({
+      tradeLicence: "done",
+      taxIdentification: "done",
+      qualityDeclaration: "done",
+    });
+  });
+
+  it("tracks document statuses independently and resets them when verification changes", () => {
+    const store = useDemoStore.getState();
+    store.setWholesalerVerified(false);
+    expect(useDemoStore.getState().wholesalerDocumentStatuses).toEqual({
+      tradeLicence: "not-submitted",
+      taxIdentification: "not-submitted",
+      qualityDeclaration: "not-submitted",
+    });
+
+    useDemoStore.getState().setWholesalerDocumentStatus("taxIdentification", "in-progress");
+    expect(useDemoStore.getState().wholesalerDocumentStatuses).toEqual({
+      tradeLicence: "not-submitted",
+      taxIdentification: "in-progress",
+      qualityDeclaration: "not-submitted",
+    });
+    useDemoStore.getState().setWholesalerDocumentStatus("taxIdentification", "cancelled");
+    expect(useDemoStore.getState().wholesalerDocumentStatuses.taxIdentification).toBe("cancelled");
+
+    useDemoStore.getState().setWholesalerVerified(true);
+    expect(useDemoStore.getState().wholesalerDocumentStatuses).toEqual({
+      tradeLicence: "done",
+      taxIdentification: "done",
+      qualityDeclaration: "done",
+    });
+  });
+
+  it("tracks notification reads idempotently and clears them on demo reset", () => {
+    const store = useDemoStore.getState();
+    store.markNotificationRead("household-pool");
+    store.markNotificationRead("household-pool");
+    useDemoStore.getState().markNotificationsRead(["household-order", "household-savings"]);
+
+    expect(useDemoStore.getState().notificationReadIds).toEqual([
+      "household-pool",
+      "household-order",
+      "household-savings",
+    ]);
+
+    useDemoStore.getState().resetDemo();
+    expect(useDemoStore.getState().notificationReadIds).toEqual([]);
+  });
+
+  it("tracks notification preferences independently by role and resets them", () => {
+    useDemoStore.getState().setNotificationPreference("household", "sms", false);
+    useDemoStore.getState().setNotificationPreference("wholesaler", "inApp", false);
+
+    expect(useDemoStore.getState().notificationPreferences.household).toEqual({ sms: false, inApp: true });
+    expect(useDemoStore.getState().notificationPreferences.wholesaler).toEqual({ sms: true, inApp: false });
+
+    useDemoStore.getState().resetDemo();
+    expect(useDemoStore.getState().notificationPreferences.household).toEqual({ sms: true, inApp: true });
+    expect(useDemoStore.getState().notificationPreferences.wholesaler).toEqual({ sms: true, inApp: true });
+  });
+
+  it("keeps rider profile changes local and resets the seeded verified demo rider", () => {
+    const profile = useDemoStore.getState().deliveryRiderProfile;
+    useDemoStore.getState().updateDeliveryRiderProfile({
+      ...profile,
+      name: "Sample Rider",
+      areaId: "mohammadpur",
+      verificationStatus: "pending",
+      avatarDataUrl: "data:image/png;base64,c2FtcGxl",
+    });
+
+    expect(useDemoStore.getState().deliveryRiderProfile).toMatchObject({
+      name: "Sample Rider",
+      areaId: "mohammadpur",
+      verificationStatus: "pending",
+      avatarDataUrl: "data:image/png;base64,c2FtcGxl",
+    });
+    expect(useDemoStore.getState().deliveryRiderVerificationDocumentStatuses).toEqual({
+      identityCheck: "not-submitted",
+      referenceCheck: "not-submitted",
+    });
+
+    useDemoStore.getState().setDeliveryRiderVerificationDocumentStatus("identityCheck", "done");
+    useDemoStore.getState().setDeliveryRiderVerificationDocumentStatus("referenceCheck", "done");
+    useDemoStore.getState().updateDeliveryRiderProfile({
+      ...useDemoStore.getState().deliveryRiderProfile,
+      verificationStatus: "changes-requested",
+    });
+    expect(useDemoStore.getState().deliveryRiderVerificationDocumentStatuses).toEqual({
+      identityCheck: "not-submitted",
+      referenceCheck: "not-submitted",
+    });
+
+    useDemoStore.getState().setDeliveryRiderVerificationDocumentStatus("identityCheck", "done");
+    useDemoStore.getState().setDeliveryRiderVerificationDocumentStatus("referenceCheck", "done");
+    useDemoStore.getState().updateDeliveryRiderProfile({
+      ...useDemoStore.getState().deliveryRiderProfile,
+      name: "Updated Rider",
+    });
+    expect(useDemoStore.getState().deliveryRiderVerificationDocumentStatuses).toEqual({
+      identityCheck: "done",
+      referenceCheck: "done",
+    });
+
+    useDemoStore.getState().updateDeliveryRiderProfile({
+      ...useDemoStore.getState().deliveryRiderProfile,
+      verificationStatus: "pending",
+    });
+    expect(useDemoStore.getState().deliveryRiderVerificationDocumentStatuses).toEqual({
+      identityCheck: "done",
+      referenceCheck: "done",
+    });
+
+    useDemoStore.getState().resetDemo();
+    expect(useDemoStore.getState().deliveryRiderProfile).toEqual({
+      name: "Rafiq (demo)",
+      phone: "01XXX-XXXXXX",
+      areaId: "mirpur-10",
+      verificationStatus: "verified",
+      avatarDataUrl: null,
+    });
+    expect(useDemoStore.getState().deliveryRiderVerificationDocumentStatuses).toEqual({
+      identityCheck: "done",
+      referenceCheck: "done",
+    });
+  });
+
+  it("records a bounded shortage against the selected product total and resets it", () => {
+    expect(() => useDemoStore.getState().reportDeliveryShortage("milk", 11)).toThrow(
+      "Shortage quantity must be within the selected pickup quantity.",
+    );
+    useDemoStore.getState().reportDeliveryShortage("oil", 6);
+    expect(useDemoStore.getState().deliveryShortageReport).toEqual({
+      productId: "oil",
+      quantity: 6,
+    });
+
+    resetDemo();
+    expect(useDemoStore.getState().deliveryShortageReport).toBeNull();
+  });
+
+  it("preserves rider pickup checks and failed-delivery progress until demo reset", () => {
+    expect(() => useDemoStore.getState().confirmDeliveryPickup()).toThrow(
+      "Complete the seal and expiry checks before confirming pickup.",
+    );
+    useDemoStore.getState().setDeliveryPickupCheck("seal", true);
+    useDemoStore.getState().setDeliveryPickupCheck("expiry", true);
+    useDemoStore.getState().confirmDeliveryPickup();
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+      useDemoStore.getState().recordDeliveryAttempt();
+    }
+    useDemoStore.getState().requestDeliveryReschedule();
+
+    expect(useDemoStore.getState()).toMatchObject({
+      deliveryPickupChecks: { seal: true, expiry: true },
+      deliveryPickupConfirmed: true,
+      deliveryAttempts: 3,
+      deliveryRescheduleRequested: true,
+    });
+
+    resetDemo();
+    expect(useDemoStore.getState()).toMatchObject({
+      deliveryPickupChecks: { seal: false, expiry: false },
+      deliveryPickupConfirmed: false,
+      deliveryShortageReport: null,
+      deliveryAttempts: 0,
+      deliveryRescheduleRequested: false,
+    });
   });
 
   it("moves an unpaid perishable pledge to the waitlist when its real payment deadline expires", () => {

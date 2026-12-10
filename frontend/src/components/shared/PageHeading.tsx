@@ -24,6 +24,7 @@ const banglaTitles: Record<string, string> = {
   "Catalog and service areas": "পণ্য তালিকা ও সেবার এলাকা",
   "Notifications": "বিজ্ঞপ্তি",
   "Suggest a product": "পণ্যের প্রস্তাব দিন",
+  "Frequently asked questions": "সচরাচর জিজ্ঞাসা",
 };
 
 export function PageHeading({ title, subtitle }: { title: string; subtitle?: string }) {

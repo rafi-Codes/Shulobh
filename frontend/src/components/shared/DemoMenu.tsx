@@ -3,16 +3,10 @@
 import Link from "next/link";
 import { createPortal } from "react-dom";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { BarChart3, Home, Languages, MonitorPlay, Moon, RotateCcw, Route, ShieldCheck, ShoppingBag, Sun, Truck, X } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { BarChart3, Languages, MonitorPlay, Moon, RotateCcw, Route, ShieldCheck, ShoppingBag, Store, Sun, Truck, UsersRound, X } from "lucide-react";
+import Tooltip03 from "@/components/ui/tooltip-03";
 import { useDemoStore } from "@/store/demo-store";
-
-const destinations = [
-  { href: "/home/", label: "Household", Icon: Home, color: "household" },
-  { href: "/delivery/", label: "Delivery", Icon: Truck, color: "delivery" },
-  { href: "/wholesaler/", label: "Wholesaler", Icon: ShoppingBag, color: "wholesaler" },
-  { href: "/admin/", label: "Admin", Icon: ShieldCheck, color: "admin" },
-  { href: "/admin/ai/forecast/", label: "AI insights", Icon: BarChart3, color: "insights" },
-];
 
 const tour = [
   ["Pledge", "/campaigns/mirpur-oil/join/"],
@@ -29,6 +23,7 @@ const getClientMounted = () => true;
 const getServerMounted = () => false;
 
 export function DemoMenu({ hasBottomNav = false }: { hasBottomNav?: boolean }) {
+  const t = useTranslations();
   const [open, setOpen] = useState(false);
   const [tourStep, setTourStep] = useState<number | null>(null);
   const mounted = useSyncExternalStore(subscribeToMount, getClientMounted, getServerMounted);
@@ -38,6 +33,16 @@ export function DemoMenu({ hasBottomNav = false }: { hasBottomNav?: boolean }) {
   const locale = useDemoStore((state) => state.locale);
   const setTheme = useDemoStore((state) => state.setTheme);
   const setLocale = useDemoStore((state) => state.setLocale);
+  const setRole = useDemoStore((state) => state.setRole);
+  const setSignedIn = useDemoStore((state) => state.setSignedIn);
+  const destinations = [
+    { id: "household", href: "/home/", label: t("demoHousehold"), Icon: UsersRound, color: "household", role: "household" as const },
+    { id: "entrepreneur", href: "/home/", label: t("demoMicroEntrepreneur"), Icon: Store, color: "entrepreneur", role: "entrepreneur" as const },
+    { id: "delivery", href: "/delivery/", label: "Delivery", Icon: Truck, color: "delivery", role: "delivery" as const },
+    { id: "wholesaler", href: "/wholesaler/", label: t("demoWholesaler"), Icon: ShoppingBag, color: "wholesaler", role: "wholesaler" as const },
+    { id: "admin", href: "/admin/", label: "Admin", Icon: ShieldCheck, color: "admin", role: "admin" as const },
+    { id: "insights", href: "/admin/ai/forecast/", label: "AI insights", Icon: BarChart3, color: "insights" },
+  ];
 
   useEffect(() => {
     if (!open) return;
@@ -67,19 +72,23 @@ export function DemoMenu({ hasBottomNav = false }: { hasBottomNav?: boolean }) {
   return <>
     {mounted && createPortal(
       <div className={`demo-fab-root${hasBottomNav ? " above-bottom-nav" : ""}`}>
-        <button
-          ref={toggleRef}
-          className={`demo-fab-toggle${open ? " is-open" : ""}`}
-          type="button"
-          aria-expanded={open}
-          aria-controls="demo-fab-menu"
-          aria-label={open ? "Close demo actions" : "Open demo actions"}
-          title={open ? "Close demo actions" : "Open demo actions"}
-          onClick={() => setOpen((current) => !current)}
-        >
-          <MonitorPlay className="demo-fab-demo-icon" size={26} aria-hidden="true" />
-          <X className="demo-fab-close-icon" size={26} aria-hidden="true" />
-        </button>
+        <Tooltip03 label={open ? "Close demo actions" : "Open demo actions"} placement="top">
+          {(tooltipProps) => (
+            <button
+              {...tooltipProps}
+              ref={toggleRef}
+              className={`demo-fab-toggle${open ? " is-open" : ""}`}
+              type="button"
+              aria-expanded={open}
+              aria-controls="demo-fab-menu"
+              aria-label={open ? "Close demo actions" : "Open demo actions"}
+              onClick={() => setOpen((current) => !current)}
+            >
+              <MonitorPlay className="demo-fab-demo-icon" size={26} aria-hidden="true" />
+              <X className="demo-fab-close-icon" size={26} aria-hidden="true" />
+            </button>
+          )}
+        </Tooltip03>
         <div
           className={`demo-fab-menu${open ? " is-open" : ""}`}
           id="demo-fab-menu"
@@ -87,14 +96,19 @@ export function DemoMenu({ hasBottomNav = false }: { hasBottomNav?: boolean }) {
           aria-label="Demo actions"
           inert={!open}
         >
-          {destinations.map(({ href, label, Icon, color }) => (
+          {destinations.map(({ id, href, label, Icon, color, role }) => (
             <Link
               className={`demo-fab-action demo-fab-${color}`}
               href={href}
-              key={href}
+              key={id}
               aria-label={label}
-              title={label}
-              onClick={() => setOpen(false)}
+              onClick={() => {
+                if (role) {
+                  setRole(role);
+                  setSignedIn(true);
+                }
+                setOpen(false);
+              }}
             >
               <Icon size={21} aria-hidden="true" />
               <span className="demo-fab-tooltip" aria-hidden="true">{label}</span>
@@ -104,7 +118,6 @@ export function DemoMenu({ hasBottomNav = false }: { hasBottomNav?: boolean }) {
             className="demo-fab-action demo-fab-tour"
             type="button"
             aria-label="Guided tour"
-            title="Guided tour"
             onClick={() => { setOpen(false); setTourStep(0); }}
           >
             <Route size={21} aria-hidden="true" />
@@ -114,7 +127,6 @@ export function DemoMenu({ hasBottomNav = false }: { hasBottomNav?: boolean }) {
             className="demo-fab-action demo-fab-theme"
             type="button"
             aria-label="Toggle theme"
-            title="Toggle theme"
             onClick={() => setTheme(theme === "light" ? "dark" : "light")}
           >
             {theme === "light" ? <Moon size={21} aria-hidden="true" /> : <Sun size={21} aria-hidden="true" />}
@@ -124,13 +136,12 @@ export function DemoMenu({ hasBottomNav = false }: { hasBottomNav?: boolean }) {
             className="demo-fab-action demo-fab-language"
             type="button"
             aria-label={locale === "bn" ? "Switch to English" : "বাংলায় দেখুন"}
-            title={locale === "bn" ? "Switch to English" : "বাংলায় দেখুন"}
             onClick={() => setLocale(locale === "bn" ? "en" : "bn")}
           >
             <Languages size={21} aria-hidden="true" />
             <span className="demo-fab-tooltip" aria-hidden="true">{locale === "bn" ? "English" : "বাংলা"}</span>
           </button>
-          <button className="demo-fab-action demo-fab-reset" type="button" aria-label="Reset demo" title="Reset demo" onClick={resetDemo}>
+          <button className="demo-fab-action demo-fab-reset" type="button" aria-label="Reset demo" onClick={resetDemo}>
             <RotateCcw size={21} aria-hidden="true" />
             <span className="demo-fab-tooltip" aria-hidden="true">Reset demo</span>
           </button>

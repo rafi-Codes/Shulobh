@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { AppShell } from "@/components/shared/AppShell";
 import { PageHeading } from "@/components/shared/PageHeading";
 import { adminDecisions, adminSummary, autoLog, automationRules } from "@/mock/admin";
@@ -10,6 +11,7 @@ import { campaigns, campaignProduct } from "@/mock/campaigns";
 import { quotations, householdTotal } from "@/mock/quotations";
 import { useDemoStore } from "@/store/demo-store";
 import { taka } from "@/lib/formatters";
+import { SaveToggle } from "@/components/shared/SaveToggle";
 
 function AiTabs({ active }: { active: "forecast" | "zones" | "award" }) {
   return <div className="row" style={{ flexWrap: "wrap", marginBottom: 16 }}>
@@ -160,10 +162,11 @@ export function AdminVerificationsPage() {
 }
 
 export function AdminCampaignsPage() {
+  const saveT = useTranslations("saveActions");
   const [notice, setNotice] = useState("");
   return <AppShell><PageHeading title="Campaign management" subtitle="Create, edit, extend, or cancel · demo UI" />
     <div className="grid grid-2">{campaigns.map((campaign) => <section className="card" key={campaign.id}><h2 className="card-title">{campaignProduct(campaign.productId).name} · {campaign.area}</h2><p>{campaign.households} households · {campaign.pledgedUnits}/{campaign.targetUnits} units · closes {campaign.closeDate}</p><div className="row" style={{ flexWrap: "wrap" }}><button className="button small secondary" onClick={() => setNotice(`${campaign.id} extended 24 hours (demo).`)}>Extend 24 h</button><button className="button small secondary" onClick={() => setNotice(`${campaign.id} edit mode opened (demo).`)}>Edit</button><button className="button small" onClick={() => setNotice(`${campaign.id} marked for cancellation review (demo).`)}>Cancel</button></div></section>)}</div>{notice && <p role="status" className="pill">{notice}</p>}
-    <section className="card" style={{ marginTop: 16 }}><h2 className="card-title">Create campaign · demo shell</h2><div className="grid grid-2"><label className="field"><span>Product</span><select className="select">{campaigns.slice(0, 3).map((item) => <option key={item.id}>{campaignProduct(item.productId).name}</option>)}</select></label><label className="field"><span>Area</span><select className="select"><option>Mirpur 10</option><option>Mohammadpur</option></select></label></div><button className="button secondary" onClick={() => setNotice("Draft saved in local demo state.")}>Save draft</button></section>
+    <section className="card" style={{ marginTop: 16 }}><h2 className="card-title">Create campaign · demo shell</h2><div className="grid grid-2"><label className="field"><span>Product</span><select className="select">{campaigns.slice(0, 3).map((item) => <option key={item.id}>{campaignProduct(item.productId).name}</option>)}</select></label><label className="field"><span>Area</span><select className="select"><option>Mirpur 10</option><option>Mohammadpur</option></select></label></div><SaveToggle size="sm" idleText={saveT("saveCampaignDraft")} savedText={saveT("campaignDraftSaved")} onSave={() => { setNotice(saveT("campaignDraftSavedNotice")); return true; }} /></section>
   </AppShell>;
 }
 
@@ -176,8 +179,9 @@ export function AdminDisputesPage() {
 }
 
 export function AdminCatalogPage() {
+  const saveT = useTranslations("saveActions");
   const [saved, setSaved] = useState(false);
   return <AppShell><PageHeading title="Catalog and service areas" subtitle="Packaged groceries in standard units only" />
-    <div className="grid grid-2"><section className="card"><h2 className="card-title">Products</h2><div className="table-wrap"><table><thead><tr><th>Product</th><th>Pack</th><th>Retail ref (demo)</th></tr></thead><tbody>{campaigns.slice(0, 3).map((campaign) => { const product = campaignProduct(campaign.productId); return <tr key={product.id}><td>{product.name}</td><td>{product.pack}</td><td>{taka(product.retailPrice)}</td></tr>; })}</tbody></table></div></section><section className="card"><h2 className="card-title">Service areas</h2><label className="field"><span>Area name</span><input className="input" defaultValue="Mirpur 10 (demo)" /></label><label className="field"><span>Delivery radius (km)</span><input className="input" type="number" defaultValue={5} /></label><button className="button" onClick={() => setSaved(true)}>Save area settings (demo)</button>{saved && <p role="status">Saved in local demo state.</p>}</section></div>
+    <div className="grid grid-2"><section className="card"><h2 className="card-title">Products</h2><div className="table-wrap"><table><thead><tr><th>Product</th><th>Pack</th><th>Retail ref (demo)</th></tr></thead><tbody>{campaigns.slice(0, 3).map((campaign) => { const product = campaignProduct(campaign.productId); return <tr key={product.id}><td>{product.name}</td><td>{product.pack}</td><td>{taka(product.retailPrice)}</td></tr>; })}</tbody></table></div></section><section className="card"><h2 className="card-title">Service areas</h2><label className="field"><span>Area name</span><input className="input" defaultValue="Mirpur 10 (demo)" /></label><label className="field"><span>Delivery radius (km)</span><input className="input" type="number" defaultValue={5} /></label><SaveToggle idleText={saveT("saveAreaSettings")} savedText={saveT("areaSettingsSaved")} onSave={() => { setSaved(true); return true; }} />{saved && <p role="status">{saveT("areaSettingsSavedNotice")}</p>}</section></div>
   </AppShell>;
 }

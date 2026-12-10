@@ -2,13 +2,21 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { ArrowLeft, ArrowRight, Bell, Check, MapPin, Truck } from "lucide-react";
+import { ArrowLeft, ArrowRight, CalendarDays, Check, Download, ImagePlus, MapPin, Pencil, Phone, Trash2, Truck } from "lucide-react";
 import { AppShell } from "@/components/shared/AppShell";
 import { PageHeading } from "@/components/shared/PageHeading";
+import { AccountDeleteConfirmation } from "@/components/ui/account-delete-confirmation";
+import { SignOutConfirmation } from "@/components/ui/sign-out-confirmation";
+import Switch20 from "@/components/ui/switch-20";
 import { ProductIllustration } from "@/components/shared/ProductIllustration";
+import { FloatingInput } from "@/components/shared/FloatingInput";
+import { SaveToggle } from "@/components/shared/SaveToggle";
+import { SearchableAreaDropdown, type SearchableAreaOption } from "@/components/shared/SearchableAreaDropdown";
+import { ProfileEditDialog } from "@/components/household/ProfileEditDialog";
+import { DeliveryAddressDialog } from "@/components/household/DeliveryAddressDialog";
 import Breadcrumb1 from "@/components/ui/breadcrumb-01";
 import { CostBreakdown, GroupPurchaseCard, PaymentTypeBadge, PoolProgress, PriceCompare } from "@/components/shared/CommerceComponents";
 import { QuantityStepper } from "@/components/shared/InputComponents";
@@ -22,7 +30,7 @@ import { formatTaka, toPaisa } from "@/lib/money";
 import { enforceCap, isLockedIn, pledgeStatus } from "@/lib/domain/campaign";
 import { splitDelivery } from "@/lib/domain/delivery";
 import { B2B_WEIGHT_TIERS, HOUSEHOLD_DELIVERY_SHARE_PAISA, HOUSEHOLD_UNIT_CAP_PER_SKU, PERISHABLE_PAYMENT_WINDOW_HOURS, PLATFORM_FEE_PAISA, WAITLIST_BUFFER_PCT } from "@/mock/assumptions";
-import { getDemoMonthlySavingsPaisa } from "@/mock/demo-scenario";
+import { demoEntrepreneurHistory } from "@/mock/demo-scenario";
 import { useDemoStore, type DemoFlow, type LastPledge } from "@/store/demo-store";
 
 function useCurrentTime(): number | null {
@@ -39,6 +47,12 @@ function useCurrentTime(): number | null {
 function roleToPool(role: "household" | "entrepreneur"): Campaign["pool"] {
   return role === "entrepreneur" ? "b2b" : "household";
 }
+
+const completedEntrepreneurPools = demoEntrepreneurHistory.filter(({ unlockedMoq }) => unlockedMoq);
+const totalEntrepreneurMarginSavedPaisa = completedEntrepreneurPools.reduce(
+  (total, pool) => total + pool.marginSavedPaisa,
+  0,
+);
 
 function areaKey(area: string): "mirpur" | "mohammadpur" {
   if (area === "Mirpur 10") return "mirpur";
@@ -65,18 +79,6 @@ function formatCloseDate(deadline: string, locale: "bn" | "en"): string {
     month: "short",
     timeZone: "Asia/Dhaka",
   }).format(timestamp);
-}
-
-function currentDhakaMonth(): string {
-  const parts = new Intl.DateTimeFormat("en", {
-    month: "2-digit",
-    timeZone: "Asia/Dhaka",
-    year: "numeric",
-  }).formatToParts(new Date());
-  const year = parts.find(({ type }) => type === "year")?.value;
-  const month = parts.find(({ type }) => type === "month")?.value;
-  if (!year || !month) throw new Error("Could not determine the current Dhaka month.");
-  return `${year}-${month}`;
 }
 
 function remainingTime(deadline: string, now: number | null, locale: "bn" | "en"): {
@@ -212,32 +214,11 @@ function CampaignCard({
   />;
 }
 
-function PoolSwitcher({
-  role,
-  onChange,
-}: {
-  role: "household" | "entrepreneur";
-  onChange: (role: "household" | "entrepreneur") => void;
-}) {
-  const t = useTranslations("buyer");
-  return <fieldset className="pool-switcher">
-    <legend>{t("poolLabel")}</legend>
-    <label className={`pool-switcher-option${role === "household" ? " selected" : ""}`}>
-      <input type="radio" name="purchase-pool" checked={role === "household"} onChange={() => onChange("household")} />
-      <span className="pool-switcher-copy"><strong>{t("householdPool")}</strong><small>{t("householdPoolDescription")}</small></span>
-    </label>
-    <label className={`pool-switcher-option pool-switcher-option-b2b${role === "entrepreneur" ? " selected" : ""}`}>
-      <input type="radio" name="purchase-pool" checked={role === "entrepreneur"} onChange={() => onChange("entrepreneur")} />
-      <span className="pool-switcher-copy"><strong>{t("b2bPool")}</strong><small>{t("b2bPoolDescription")}</small></span>
-    </label>
-  </fieldset>;
-}
-
 export function HomePage() {
   const t = useTranslations("buyer");
   const locale = useDemoStore((state) => state.locale);
+  const profileAreaId = useDemoStore((state) => state.householdProfile.areaId);
   const role = useDemoStore((state) => state.role === "entrepreneur" ? "entrepreneur" : "household");
-  const setRole = useDemoStore((state) => state.setRole);
   const campaignQuery = useDemoStore((state) => state.campaignQuery);
   const delivered = useDemoStore((state) => state.delivered);
   const lastPledge = useDemoStore((state) => state.lastPledge);
@@ -263,13 +244,15 @@ export function HomePage() {
     ? Math.min(carouselPosition.index, Math.max(0, featuredCampaigns.length - 1))
     : 0;
   const carouselPaused = carouselHovered || carouselFocused;
+  const profileArea = profileAreaId === "mirpur-10" ? t("areas.mirpur") : t("areas.mohammadpur");
   const totalSavingsPaisa = role === "household"
-    ? impact.householdSavings.value?.totalPaisa ?? null
+    ? toPaisa(demoHousehold.savedLifetime)
     : null;
   const monthSavingsPaisa = role === "household"
-    ? getDemoMonthlySavingsPaisa(currentDhakaMonth(), delivered)
+    ? toPaisa(demoHousehold.savedThisMonth)
     : null;
   const averageMarginSavedPaisa = impact.microEntrepreneursEnabled.value?.averageMarginSavedPaisa ?? null;
+  const successfulEntrepreneurPoolCount = impact.microEntrepreneursEnabled.value?.count ?? completedEntrepreneurPools.length;
   const hasPendingPerishablePayment = Boolean(
     lastPledge?.perishable && !lastPledge.paid && lastPledge.status.state !== "waitlisted",
   );
@@ -317,8 +300,7 @@ export function HomePage() {
   });
 
   return <AppShell mobile activeTab="home">
-    <PageHeading title={t("homeTitle")} subtitle={t("homeSubtitle", { area: t("areas.mirpur") })} />
-    <PoolSwitcher role={role} onChange={(nextRole) => setRole(nextRole)} />
+    <PageHeading title={t("homeTitle")} subtitle={t("homeSubtitle", { area: profileArea })} />
     <section className="card buyer-savings-summary">
       <h2 className="card-title">{t("savingsSummary")}</h2>
       <div className="buyer-savings-badges">
@@ -333,7 +315,16 @@ export function HomePage() {
           ? <span className="muted">{t("noSavingsData")}</span>
           : <SavingsBadge amountPaisa={averageMarginSavedPaisa} label={t("averageMarginSaved")} />}
       </div>
-      {role === "household" && <Link className="text-link" href="/savings/">{t("viewSavings")}</Link>}
+      {role === "household" ? <p className="buyer-savings-detail">
+        <span>{t("savedSinceJoining", { count: formatNumber(demoHousehold.completedOrders, locale) })}</span>
+        <span aria-hidden="true">·</span>
+        <span>{t("averagePerOrder")}: <strong>{taka(Math.round(demoHousehold.savedLifetime / demoHousehold.completedOrders), locale)}</strong></span>
+      </p> : <p className="buyer-savings-detail">
+        <span>{t("entrepreneurTotalMarginSaved")}: <strong>{formatTaka(totalEntrepreneurMarginSavedPaisa, locale)}</strong></span>
+        <span aria-hidden="true">·</span>
+        <span>{t("entrepreneurSuccessfulPools", { count: formatNumber(successfulEntrepreneurPoolCount, locale) })}</span>
+      </p>}
+      <Link className="text-link" href="/savings/">{t("viewSavings")}</Link>
     </section>
     <section className="card pending-actions">
       <h2 className="card-title">{t("pendingActions")}</h2>
@@ -452,7 +443,6 @@ export function CampaignsPage() {
   const appT = useTranslations();
   const locale = useDemoStore((state) => state.locale);
   const role = useDemoStore((state) => state.role === "entrepreneur" ? "entrepreneur" : "household");
-  const setRole = useDemoStore((state) => state.setRole);
   const campaignQuery = useDemoStore((state) => state.campaignQuery);
   const demoFlow = useDemoStore((state) => state.demoFlow);
   const lastPledge = useDemoStore((state) => state.lastPledge);
@@ -466,7 +456,7 @@ export function CampaignsPage() {
       .some((value) => value.toLocaleLowerCase().includes(search));
   });
 
-  return <AppShell mobile activeTab="home">
+  return <AppShell mobile activeTab="home" showBackButton={false}>
     <Breadcrumb1
       ariaLabel={appT("breadcrumbNavigation")}
       segments={[
@@ -475,7 +465,6 @@ export function CampaignsPage() {
       ]}
     />
     <PageHeading title={t("campaignsTitle")} subtitle={t("campaignsSubtitle")} />
-    <PoolSwitcher role={role} onChange={(nextRole) => setRole(nextRole)} />
     <div className="row campaign-section-heading">
       <h2 style={{ fontSize: 20 }}>{t("activePurchases")}</h2>
       <span className="pill">{t("campaignCount", { count: formatNumber(visibleCampaigns.length, locale) })}</span>
@@ -565,7 +554,7 @@ export function CampaignDetailPage({ id }: { id: string }) {
       setShareMessage(t("shareUnavailable"));
     }
   }
-  return <AppShell mobile activeTab="home">
+  return <AppShell mobile activeTab="home" showBackButton={false}>
     <Breadcrumb1
       ariaLabel={appT("breadcrumbNavigation")}
       segments={[
@@ -577,8 +566,10 @@ export function CampaignDetailPage({ id }: { id: string }) {
     <div className="campaign-detail-layout">
       <section className="card campaign-detail-product">
         <ProductIllustration product={product} />
-        <p className="eyebrow">{localizedArea} · {product.brand} · {productPack}</p>
-        <h1 className="card-title">{productName}</h1>
+        <div className="campaign-detail-heading">
+          <p className="eyebrow">{localizedArea} · {product.brand} · {productPack}</p>
+          <h1 className="card-title">{productName}</h1>
+        </div>
         <PriceCompare
           retailPricePaisa={toPaisa(product.retailPrice)}
           shulobhPricePaisa={winningPricePaisa ?? toPaisa(campaign.price)}
@@ -587,11 +578,13 @@ export function CampaignDetailPage({ id }: { id: string }) {
           winningPrice={winningPricePaisa !== null}
           savingsAccessory={<PaymentTypeBadge type={product.perishable ? "perishable" : "cod"} />}
         />
-        <p className="demo-note">{t("sealedPackGuarantee")}</p>
-        <p className="muted">{campaign.pool === "b2b"
-          ? t("participantBusinesses", { count: formatNumber(campaign.households, locale) })
-          : t("participantHouseholds", { count: formatNumber(campaign.households, locale) })}</p>
-        <p className="muted">{t("expectedDelivery", { date: formatDate(campaign.expectedDeliveryDate, locale) })}</p>
+        <div className="campaign-detail-facts">
+          <p className="demo-note">{t("sealedPackGuarantee")}</p>
+          <p className="muted">{campaign.pool === "b2b"
+            ? t("participantBusinesses", { count: formatNumber(campaign.households, locale) })
+            : t("participantHouseholds", { count: formatNumber(campaign.households, locale) })}</p>
+          <p className="muted">{t("expectedDelivery", { date: formatDate(campaign.expectedDeliveryDate, locale) })}</p>
+        </div>
         <PoolProgress
           confirmedUnits={confirmedUnits}
           waitlistedUnits={waitlistedUnits}
@@ -625,8 +618,7 @@ export function CampaignDetailPage({ id }: { id: string }) {
         />
         <p className="demo-note">{t("deliveryFeeDemoNote")}</p>
       </section>
-      <section className="card campaign-detail-timeline">
-        <h2 className="card-title">{t("timelineTitle")}</h2>
+      <section className="campaign-detail-timeline">
         <StatusTimeline currentStage={currentStage} />
       </section>
     </div>
@@ -729,7 +721,7 @@ export function JoinPage({ id }: { id: string }) {
           hours: remaining.hours,
           minutes: remaining.minutes,
         });
-  return <AppShell mobile activeTab="home">
+  return <AppShell mobile activeTab="home" showBackButton={false}>
     <Breadcrumb1
       ariaLabel={appT("breadcrumbNavigation")}
       segments={[
@@ -832,7 +824,7 @@ export function PledgeConfirmedPage() {
       setShareMessage(t("pledgeShareUnavailable"));
     }
   }
-  return <AppShell mobile activeTab="orders">
+  return <AppShell mobile activeTab="orders" showBackButton={false}>
     <PageHeading title={t("pledgeConfirmedTitle")} />
     {lastPledge && product
       ? <section className="card pledge-confirmed-card">
@@ -879,12 +871,48 @@ export function PledgeConfirmedPage() {
 export function OrdersPage() {
   const delivered = useDemoStore((state) => state.delivered);
   const locale = useDemoStore((state) => state.locale);
+  const role = useDemoStore((state) => state.role);
+  const t = useTranslations("buyer");
   const product = campaignProduct("oil");
+  if (role === "entrepreneur") {
+    const businessPools = campaigns.filter((campaign) => campaign.pool === "b2b");
+    return <AppShell mobile activeTab="orders">
+      <PageHeading title={t("entrepreneurOrdersTitle")} subtitle={t("entrepreneurOrdersSubtitle")} />
+      {businessPools.map((campaign) => {
+        const businessProduct = campaignProduct(campaign.productId);
+        const productName = locale === "bn" ? businessProduct.nameBn : businessProduct.name;
+        const productPack = locale === "bn" ? businessProduct.packBn : businessProduct.pack;
+        const area = t(`areas.${areaKey(campaign.area)}`);
+        return <Link className="card entrepreneur-order-card" href={`/campaigns/${campaign.id}/`} key={campaign.id}>
+          <div className="row" style={{ justifyContent: "space-between" }}>
+            <span className="pill">{t("entrepreneurOrderStatus")}</span>
+            <span className="eyebrow">{area}</span>
+          </div>
+          <h2 className="card-title" style={{ marginTop: 14 }}>{productName}</h2>
+          <p className="muted">{productPack}</p>
+          <div className="cost-line">
+            <span>{t("entrepreneurOrderProgress", {
+              pledged: formatNumber(campaign.pledgedUnits, locale),
+              target: formatNumber(campaign.targetUnits, locale),
+            })}</span>
+          </div>
+          <div className="cost-line">
+            <span>{t("entrepreneurOrderValue", { amount: taka(campaign.price * campaign.pledgedUnits, locale) })}</span>
+          </div>
+          <span className="text-link entrepreneur-order-link">
+            <span>{t("entrepreneurOrderView")}</span>
+            <ArrowRight size={16} aria-hidden="true" />
+          </span>
+          <small className="demo-note order-demo-note">{t("entrepreneurOrderDemoNote")}</small>
+        </Link>;
+      })}
+    </AppShell>;
+  }
   return <AppShell mobile activeTab="orders">
     <PageHeading title="Your orders" />
-    <Link className="card order-summary-card" href={`/orders/${demoOrder.id}/`} style={{ display: "block", marginBottom: 16 }}>
+    <Link className="card order-summary-card" href={`/orders/${demoOrder.id}/`}>
       <div className="row" style={{ justifyContent: "space-between" }}><span className="pill">{delivered ? "Delivered" : "Out for delivery"}</span><span className="eyebrow">Order {demoOrder.id} (demo)</span></div>
-      <h2 className="card-title" style={{ marginTop: 14 }}>{product.name} × {demoOrder.quantity}</h2>
+      <h2 className="card-title">{product.name} × {demoOrder.quantity}</h2>
       <p className="muted">{delivered ? "Delivered to your door" : demoOrder.arrival} · {taka(1660, locale)}</p>
       <span className="text-link">View order →</span>
       <small className="demo-note order-demo-note">Demo data · prices are illustrative.</small>
@@ -894,13 +922,14 @@ export function OrdersPage() {
 
 export function OrderDetailPage() {
   const appT = useTranslations();
+  const saveT = useTranslations("saveActions");
   const delivered = useDemoStore((state) => state.delivered);
   const setDelivered = useDemoStore((state) => state.setDelivered);
   const [showReport, setShowReport] = useState(false);
   const [photo, setPhoto] = useState("");
   const locale = useDemoStore((state) => state.locale);
   const product = campaignProduct("oil");
-  return <AppShell mobile activeTab="orders">
+  return <AppShell mobile activeTab="orders" showBackButton={false}>
     <Breadcrumb1
       ariaLabel={appT("breadcrumbNavigation")}
       segments={[
@@ -933,15 +962,52 @@ export function OrderDetailPage() {
       <label className="field"><span>What happened?</span><select className="select"><option>Wrong item</option><option>Damaged item</option><option>Short item</option></select></label>
       <label className="field"><span>Photo (preview only; not uploaded)</span><input type="file" accept="image/*" onChange={(event) => { const file = event.target.files?.[0]; if (file) setPhoto(URL.createObjectURL(file)); }} /></label>
       {photo && <Image src={photo} alt="Local preview of selected report photo" width={240} height={180} unoptimized style={{ width: "auto", height: "auto", maxHeight: 180, borderRadius: 12 }} />}
-      <button className="button full" onClick={() => setShowReport(false)}>Save demo report</button>
+      <SaveToggle
+        full
+        idleText={saveT("saveDemoReport")}
+        savedText={saveT("demoReportSaved")}
+        onSave={() => true}
+        onStatusChange={(status) => { if (status === "saved") setShowReport(false); }}
+      />
     </section></div>}
   </AppShell>;
 }
 
 export function SavingsPage() {
+  const t = useTranslations("buyer");
   const locale = useDemoStore((state) => state.locale);
   const delivered = useDemoStore((state) => state.delivered);
+  const role = useDemoStore((state) => state.role);
+  const entrepreneurImpact = useDemoStore((state) => state.impact.microEntrepreneursEnabled.value);
   const data = savingsByMonth;
+  if (role === "entrepreneur") {
+    return <AppShell mobile activeTab="savings">
+      <PageHeading title={t("entrepreneurSavingsTitle")} subtitle={t("entrepreneurSavingsSubtitle")} />
+      <div className="grid grid-2 savings-dashboard">
+        <section className="card">
+          <div className="row savings-summary-meta">
+            <p className="savings-context">{t("entrepreneurTotalMarginSaved")}</p>
+            <span className="demo-badge">{t("entrepreneurDemoData")}</span>
+          </div>
+          <p className="stats-value">{formatTaka(totalEntrepreneurMarginSavedPaisa, locale)}</p>
+          <p>{t("entrepreneurSuccessfulPools", {
+            count: formatNumber(entrepreneurImpact?.count ?? completedEntrepreneurPools.length, locale),
+          })}</p>
+          {entrepreneurImpact && <p className="muted">{t("entrepreneurAverageMargin")}: {formatTaka(entrepreneurImpact.averageMarginSavedPaisa, locale)}</p>}
+        </section>
+        <section className="card savings-order-card">
+          <h2 className="card-title">{t("entrepreneurSavingsHistory")}</h2>
+          {demoEntrepreneurHistory.map((pool, index) => (
+            <div className="cost-line" key={`${pool.asOf}-${index}`}>
+              <span>{formatDate(pool.asOf, locale)} · {t(pool.unlockedMoq ? "entrepreneurPoolSuccess" : "entrepreneurPoolPending")}</span>
+              <strong>{formatTaka(pool.marginSavedPaisa, locale)}</strong>
+            </div>
+          ))}
+        </section>
+        <p className="savings-demo-note">{t("entrepreneurSavingsNote")}</p>
+      </div>
+    </AppShell>;
+  }
   return <AppShell mobile activeTab="savings">
     <PageHeading title="Your savings" />
     <div className="grid grid-2 savings-dashboard">
@@ -969,46 +1035,130 @@ export function SavingsPage() {
 }
 
 export function ProfilePage() {
+  const t = useTranslations("buyer");
+  const notificationsT = useTranslations("notifications");
+  const router = useRouter();
   const locale = useDemoStore((state) => state.locale);
+  const role = useDemoStore((state) => state.role);
+  const isEntrepreneur = role === "entrepreneur";
+  const entrepreneurImpact = useDemoStore((state) => state.impact.microEntrepreneursEnabled.value);
   const setLocale = useDemoStore((state) => state.setLocale);
   const theme = useDemoStore((state) => state.theme);
   const setTheme = useDemoStore((state) => state.setTheme);
   const setSignedIn = useDemoStore((state) => state.setSignedIn);
+  const notificationPreferences = useDemoStore((state) => state.notificationPreferences[role]);
+  const setNotificationPreference = useDemoStore((state) => state.setNotificationPreference);
+  const profile = useDemoStore((state) => state.householdProfile);
+  const updateHouseholdProfile = useDemoStore((state) => state.updateHouseholdProfile);
+  const [editProfileOpen, setEditProfileOpen] = useState(false);
+  const [editDeliveryAddressOpen, setEditDeliveryAddressOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const profileArea = profile.areaId === "mirpur-10" ? t("areas.mirpur") : t("areas.mohammadpur");
   return <AppShell mobile activeTab="profile">
-    <PageHeading title="Your profile" />
+    <PageHeading title={t(isEntrepreneur ? "entrepreneurProfileTitle" : "yourProfile")} />
     <div className="grid grid-2 profile-card-grid">
-      <section className="card"><div className="row"><div className="avatar">{getAvatarInitial(demoHousehold.name)}</div><div><h2 className="card-title" style={{ margin: 0 }}>{demoHousehold.name}</h2><p className="muted" style={{ margin: 0 }}>{demoHousehold.area} · Household of {demoHousehold.householdSize}</p></div></div><button className="button secondary small" style={{ marginTop: 16 }}>Edit name and household size</button></section>
-      <section className="card profile-savings-card">
-        <p className="eyebrow">Saved since joining · {demoHousehold.completedOrders} orders (demo)</p>
-        <p className="stats-value">{taka(demoHousehold.savedLifetime, locale)}</p>
-        <div className="profile-savings-details">
-          <div className="profile-savings-metric"><span className="muted">This month</span><strong>{taka(demoHousehold.savedThisMonth, locale)}</strong></div>
-          <div className="profile-savings-metric"><span className="muted">Average per order</span><strong>{taka(Math.round(demoHousehold.savedLifetime / demoHousehold.completedOrders), locale)}</strong></div>
+      <section className="card profile-summary-card">
+        <div className="profile-summary-heading">
+          <div className="avatar">
+            {profile.avatarDataUrl
+              ? <Image className="profile-avatar-image" src={profile.avatarDataUrl} alt="" width={58} height={58} unoptimized />
+              : getAvatarInitial(profile.name)}
+          </div>
+          <div className="profile-summary-copy">
+            <h2 className="card-title">{profile.name}</h2>
+            <p className="muted">{profileArea} · {isEntrepreneur ? t("microEntrepreneurAccount") : t("householdOf", { size: profile.householdSize })}</p>
+          </div>
         </div>
+        <div className="profile-summary-meta">
+          <p><Phone size={16} aria-hidden="true" /><span><strong>{t(isEntrepreneur ? "businessMobileNumber" : "profileMobileNumber")}</strong>{profile.phone}</span></p>
+          <p><CalendarDays size={16} aria-hidden="true" /><span><strong>{t("joinedOnLabel")}</strong>{formatDate(demoHousehold.joinedAt, locale)}</span></p>
+        </div>
+        <button className="button secondary small profile-edit-trigger" type="button" onClick={() => setEditProfileOpen(true)}>
+          <Pencil size={16} aria-hidden="true" />{t(isEntrepreneur ? "editBusinessProfile" : "editProfile")}
+        </button>
       </section>
-      <section className="card profile-address-card">
-        <h2 className="card-title">Delivery address</h2>
-        <p className="profile-address-value">{demoHousehold.address}</p>
-        <p className="muted profile-address-note">{householdPrivacyNote}</p>
-        <button className="button secondary small">Change address</button>
+      <section className="card profile-savings-card">
+        {isEntrepreneur ? <>
+          <p className="eyebrow">{t("entrepreneurTotalMarginSaved")}</p>
+          <p className="stats-value">{formatTaka(totalEntrepreneurMarginSavedPaisa, locale)}</p>
+          <div className="profile-savings-details">
+            <div className="profile-savings-metric"><span className="muted">{t("entrepreneurPoolCount")}</span><strong>{formatNumber(entrepreneurImpact?.count ?? completedEntrepreneurPools.length, locale)}</strong></div>
+            <div className="profile-savings-metric"><span className="muted">{t("entrepreneurAverageMargin")}</span><strong>{entrepreneurImpact ? formatTaka(entrepreneurImpact.averageMarginSavedPaisa, locale) : t("noSavingsData")}</strong></div>
+          </div>
+        </> : <>
+          <p className="eyebrow">{t("savedSinceJoining", { count: demoHousehold.completedOrders })}</p>
+          <p className="stats-value">{taka(demoHousehold.savedLifetime, locale)}</p>
+          <div className="profile-savings-details">
+            <div className="profile-savings-metric"><span className="muted">{t("thisMonth")}</span><strong>{taka(demoHousehold.savedThisMonth, locale)}</strong></div>
+            <div className="profile-savings-metric"><span className="muted">{t("averagePerOrder")}</span><strong>{taka(Math.round(demoHousehold.savedLifetime / demoHousehold.completedOrders), locale)}</strong></div>
+          </div>
+        </>}
+      </section>
+      <section className="card profile-area-card">
+        <h2 className="card-title">{t(isEntrepreneur ? "businessDeliveryAddress" : "profileDeliveryAddress")}</h2>
+        <p className="profile-area-value">{profile.deliveryAddress}</p>
+        <p className="profile-area-location">{profileArea}</p>
+        <p className="muted profile-area-note">{isEntrepreneur ? t("businessAddressPrivacyNote") : householdPrivacyNote}</p>
+        <button className="button secondary small" type="button" onClick={() => setEditDeliveryAddressOpen(true)}>{t("changeDeliveryAddress")}</button>
       </section>
       <section className="card"><h2 className="card-title">Language</h2><div className="row"><button className={`button small ${locale === "bn" ? "" : "secondary"}`} onClick={() => setLocale("bn")}>বাংলা</button><button className={`button small ${locale === "en" ? "" : "secondary"}`} onClick={() => setLocale("en")}>English</button></div><h2 className="card-title" style={{ marginTop: 20 }}>Theme</h2><div className="row">{(["light", "dark"] as const).map((item) => <button key={item} className={`button small ${theme === item ? "" : "secondary"}`} onClick={() => setTheme(item)}>{item === "light" ? "Light" : "Dark"}</button>)}</div></section>
-      <section className="card"><h2 className="card-title">Notifications</h2><label className="row"><input type="checkbox" defaultChecked /> SMS</label><label className="row"><input type="checkbox" defaultChecked /> In-app</label><p className="muted">Payment and delivery messages are always sent, so you never miss a delivery code.</p></section>
+      <section className="card profile-notification-card">
+        <h2 className="card-title">{notificationsT("title")}</h2>
+        <div className="profile-notification-options">
+          <Switch20
+            channel="sms"
+            checked={notificationPreferences.sms}
+            onCheckedChange={(enabled) => setNotificationPreference(role, "sms", enabled)}
+          />
+          <Switch20
+            channel="inApp"
+            checked={notificationPreferences.inApp}
+            onCheckedChange={(enabled) => setNotificationPreference(role, "inApp", enabled)}
+          />
+        </div>
+        <p className="muted">Payment and delivery messages are always sent, so you never miss a delivery code.</p>
+      </section>
       <section className="card profile-data-card">
         <h2 className="card-title">Your data</h2>
         <div className="profile-data-copy">
-          <p className="profile-data-policy">We use your contact, address, and order details to manage purchases and deliveries. Your data stays within Shulobh; your full address is visible only to your assigned delivery person until delivery.</p>
+          <p className="profile-data-policy">{t(isEntrepreneur ? "entrepreneurDataPolicy" : "householdDataPolicy")}</p>
           <Link className="text-link" href="/terms-privacy/">Read Terms &amp; Privacy →</Link>
         </div>
         <div className="profile-data-actions">
-          <button className="button secondary small">Download my data</button>
-          <button className="button small danger-button" onClick={() => setConfirmDelete(true)}>Delete my account</button>
+          <button className="button secondary small"><Download size={16} aria-hidden="true" />Download my data</button>
+          <button className="button small danger-button" onClick={() => setConfirmDelete(true)}><Trash2 size={16} aria-hidden="true" />Delete my account</button>
         </div>
       </section>
     </div>
-    {confirmDelete && <div className="dialog-backdrop"><section className="dialog card" role="dialog" aria-modal="true"><h2>Delete demo data?</h2><p>This prototype does not keep an account or personal data.</p><div className="row"><button className="button secondary" onClick={() => setConfirmDelete(false)}>Cancel</button><button className="button" onClick={() => setConfirmDelete(false)}>Confirm demo</button></div></section></div>}
-    <Link href="/" className="button secondary full" style={{ margin: "14px 0" }} onClick={() => setSignedIn(false)}>Sign out</Link>
+    {editProfileOpen && <ProfileEditDialog
+      isOpen={editProfileOpen}
+      isEntrepreneur={isEntrepreneur}
+      profile={profile}
+      onClose={() => setEditProfileOpen(false)}
+      onSave={(updatedProfile) => {
+        updateHouseholdProfile(updatedProfile);
+      }}
+    />}
+    {editDeliveryAddressOpen && <DeliveryAddressDialog
+      isOpen={editDeliveryAddressOpen}
+      profile={profile}
+      onClose={() => setEditDeliveryAddressOpen(false)}
+      onSave={(addressChanges) => {
+        updateHouseholdProfile({ ...profile, ...addressChanges });
+      }}
+    />}
+    <AccountDeleteConfirmation
+      open={confirmDelete}
+      onOpenChange={setConfirmDelete}
+      title={t("deleteDemoTitle")}
+      description={t("deleteDemoDescription")}
+      cancelLabel={t("cancelProfileEdit")}
+      confirmLabel={t("confirmDemoDelete")}
+    />
+    <SignOutConfirmation onConfirm={() => {
+      setSignedIn(false);
+      router.push("/");
+    }} />
   </AppShell>;
 }
 
@@ -1039,18 +1189,91 @@ export function TermsPrivacyPage() {
 
 export function SuggestPage() {
   const [sent, setSent] = useState(false);
-  return <AppShell mobile activeTab="home"><PageHeading title="Suggest a product" /><section className="card">
-    {sent ? <p role="status">Thanks. Your demo suggestion has been noted on this screen.</p> : <>
-      <label className="field"><span>Product name</span><input className="input" placeholder="Packaged grocery item" /></label>
-      <label className="field"><span>Pack size</span><input className="input" placeholder="Example: 1 kg" /></label>
-      <label className="field"><span>Area</span><select className="select"><option>Mirpur 10 (demo)</option><option>Mohammadpur (demo)</option></select></label>
-      <button className="button full" onClick={() => setSent(true)}>Send suggestion</button>
-    </>}
-  </section></AppShell>;
-}
+  const [areaId, setAreaId] = useState("");
+  const [productImage, setProductImage] = useState<string | null>(null);
+  const [productImageError, setProductImageError] = useState("");
+  const productImageInput = useRef<HTMLInputElement>(null);
+  const authT = useTranslations("auth");
+  const maxProductImageSize = 2 * 1024 * 1024;
+  const allowedProductImageTypes = ["image/jpeg", "image/png", "image/webp"];
+  const areaOptions: readonly SearchableAreaOption[] = [
+    { id: "mirpur-10", label: authT("signupMirpurDemo") },
+    { id: "mohammadpur", label: authT("signupMohammadpurDemo") },
+  ];
 
-export function NotificationsPage() {
-  const items = ["Campaign filled · Soybean oil", "Price confirmed · ৳805 per bottle", "Payment due · Mock payment only", "Out for delivery · today, 2 pm–5 pm", "Deadline reminder · Chili powder"];
-  return <AppShell mobile><PageHeading title="Notifications" /><div className="grid">{items.map((item, index) => <article className="card row" key={item}><Bell color="var(--brand)" /><div><strong>{item}</strong><p className="eyebrow" style={{ margin: 0 }}>Illustrative demo · {index + 1} days ago</p></div></article>)}</div></AppShell>;
+  const handleProductImageChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.currentTarget.files?.[0];
+    event.currentTarget.value = "";
+    if (!file) return;
+    if (!allowedProductImageTypes.includes(file.type) || file.size > maxProductImageSize) {
+      setProductImageError("Choose a PNG, JPG, or WebP image up to 2 MB.");
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onerror = () => setProductImageError("The selected image could not be read.");
+    reader.onload = () => {
+      if (typeof reader.result !== "string") {
+        setProductImageError("The selected image could not be read.");
+        return;
+      }
+      setProductImage(reader.result);
+      setProductImageError("");
+    };
+    reader.readAsDataURL(file);
+  };
+
+  return <AppShell mobile activeTab="home"><PageHeading title="Suggest a product" /><section className="card suggest-product-card">
+    {sent ? <p role="status">Thanks. Your demo suggestion has been noted on this screen.</p> : (
+      <form className="suggest-product-form" onSubmit={(event) => { event.preventDefault(); setSent(true); }}>
+        <div className="profile-edit-fields">
+          <FloatingInput label="Product name" name="productName" autoComplete="off" />
+          <FloatingInput label="Pack size" name="packSize" autoComplete="off" />
+          <div className="suggest-product-area">
+            <SearchableAreaDropdown
+              ariaLabel={authT("signupArea")}
+              options={areaOptions}
+              value={areaId}
+              placeholder={authT("signupArea")}
+              searchPlaceholder={authT("signupAreaSearch")}
+              noResultsLabel={authT("signupAreaNoResults")}
+              onValueChange={setAreaId}
+            />
+          </div>
+          <div className="suggest-product-image-field">
+            <input
+              ref={productImageInput}
+              className="sr-only"
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              aria-label="Product image"
+              onChange={handleProductImageChange}
+            />
+            <button
+              className={`button secondary suggest-product-upload-button${productImage ? " has-image" : ""}`}
+              type="button"
+              onClick={() => productImageInput.current?.click()}
+            >
+              <ImagePlus size={18} aria-hidden="true" />
+              Upload product image
+            </button>
+            <p className="profile-edit-photo-note">PNG, JPG, or WebP · up to 2 MB. Image stays on this device.</p>
+            {productImageError && <p className="profile-edit-error" role="alert">{productImageError}</p>}
+            {productImage && (
+              <Image
+                className="suggest-product-image-preview"
+                src={productImage}
+                alt="Selected product preview"
+                width={240}
+                height={180}
+                unoptimized
+              />
+            )}
+          </div>
+        </div>
+        <button className="button full" type="submit">Send suggestion</button>
+      </form>
+    )}
+  </section></AppShell>;
 }
 

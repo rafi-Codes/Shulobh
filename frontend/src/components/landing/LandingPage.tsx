@@ -1,12 +1,29 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
-import { ArrowRight, CheckCircle2, PackageCheck, RotateCcw, ShieldCheck, Star, Truck } from "lucide-react";
+import dynamic from "next/dynamic";
+import { useGSAP } from "@gsap/react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { useTranslations } from "next-intl";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { ArrowRight, Star } from "lucide-react";
 import { SiteHeader } from "@/components/shared/SiteHeader";
-import { Logo } from "@/components/shared/Logo";
+import { SiteFooter } from "@/components/shared/SiteFooter";
+import { LandingFaqSection } from "@/components/landing/FaqSection";
+import type { HubDeliveryProps } from "@/components/landing/HubDelivery";
 import { formatNumber } from "@/lib/formatters";
 import { type Locale, useDemoStore } from "@/store/demo-store";
+
+gsap.registerPlugin(ScrollTrigger, useGSAP);
+
+const HubDeliveryScene = dynamic<HubDeliveryProps>(
+  () => import("@/components/landing/HubDelivery").then((module) => module.HubDelivery),
+  {
+    ssr: false,
+    loading: () => <div className="hub-delivery-placeholder" aria-hidden="true" />,
+  },
+);
 
 const impactTargets = [11, 48200, 2140, 312];
 const testimonials = [
@@ -52,7 +69,6 @@ function formatImpactValue(value: number, locale: Locale, prefix = "", suffix = 
 function ImpactStats({ locale }: { locale: Locale }) {
   const sectionRef = useRef<HTMLElement>(null);
   const [hasEnteredViewport, setHasEnteredViewport] = useState(false);
-  const [replayCount, setReplayCount] = useState(0);
   const [values, setValues] = useState(() => impactTargets.map(() => 0));
   const stats = [
     { prefix: "", suffix: "%", label: locale === "bn" ? "গড় মূল্যছাড়" : "Average price reduction" },
@@ -95,12 +111,7 @@ function ImpactStats({ locale }: { locale: Locale }) {
 
     frame = requestAnimationFrame(animate);
     return () => cancelAnimationFrame(frame);
-  }, [hasEnteredViewport, replayCount]);
-
-  function replayCounters() {
-    setValues(impactTargets.map(() => 0));
-    setReplayCount((count) => count + 1);
-  }
+  }, [hasEnteredViewport]);
 
   return (
     <section ref={sectionRef} className="impact-stats-section" aria-labelledby="impact-stats-title">
@@ -123,16 +134,19 @@ function ImpactStats({ locale }: { locale: Locale }) {
       </div>
       <div className="impact-stats-footer">
         <p className="impact-stats-note">{locale === "bn" ? "এগুলো নমুনা হিসাব; বাস্তব কার্যক্রমের পরিমাপ নয়।" : "Illustrative estimates only; these are not measured results."}</p>
-        <button className="impact-replay" type="button" onClick={replayCounters}>
-          <RotateCcw size={16} aria-hidden="true" />
-          {locale === "bn" ? "আবার দেখুন" : "Replay stats"}
-        </button>
       </div>
     </section>
   );
 }
 
-function FeedbackSection({ locale }: { locale: Locale }) {
+function FeedbackSection({
+  locale,
+  journeyScrollComplete,
+}: {
+  locale: Locale;
+  journeyScrollComplete: boolean;
+}) {
+  const sectionRef = useRef<HTMLElement>(null);
   const [rating, setRating] = useState(0);
   const [previewRating, setPreviewRating] = useState(0);
   const [comment, setComment] = useState("");
@@ -141,8 +155,72 @@ function FeedbackSection({ locale }: { locale: Locale }) {
     ? ["খারাপ", "মোটামুটি", "ভালো", "খুব ভালো", "চমৎকার"]
     : ["Poor", "Fair", "Good", "Very Good", "Excellent"];
 
+  useGSAP(() => {
+    const section = sectionRef.current;
+    if (!section || !journeyScrollComplete) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const card = section.querySelector<HTMLElement>(".feedback-card");
+    const copy = section.querySelector<HTMLElement>(".feedback-copy");
+    const form = section.querySelector<HTMLElement>(".feedback-form");
+    const divider = section.querySelector<HTMLElement>(".feedback-divider");
+    const stars = section.querySelectorAll<HTMLElement>(".feedback-star");
+    if (!card || !copy || !form || !divider) return;
+
+    const timeline = gsap.timeline({
+      scrollTrigger: {
+        trigger: section,
+        start: "top 84%",
+        end: "top 46%",
+        scrub: 0.6,
+        invalidateOnRefresh: true,
+      },
+    });
+
+    timeline
+      .fromTo(
+        section,
+        { autoAlpha: 0, y: 30, scale: 0.96, filter: "blur(5px)" },
+        { autoAlpha: 1, y: 0, scale: 1, filter: "blur(0px)", duration: 1, ease: "none" },
+        0,
+      )
+      .fromTo(
+        copy,
+        { autoAlpha: 0, y: 16 },
+        { autoAlpha: 1, y: 0, duration: 0.65, ease: "none" },
+        0.12,
+      )
+      .fromTo(
+        form,
+        { autoAlpha: 0, y: 16 },
+        { autoAlpha: 1, y: 0, duration: 0.65, ease: "none" },
+        0.28,
+      )
+      .fromTo(
+        card,
+        { outlineWidth: 5 },
+        { outlineWidth: 0, duration: 0.75, ease: "none" },
+        0.08,
+      )
+      .fromTo(
+        divider,
+        { autoAlpha: 0.25, "--feedback-divider-progress": 0.05 },
+        { autoAlpha: 1, "--feedback-divider-progress": 1, duration: 0.7, ease: "none" },
+        0.2,
+      )
+      .fromTo(
+        stars,
+        { autoAlpha: 0, scale: 0.72 },
+        { autoAlpha: 1, scale: 1, duration: 0.55, stagger: 0.07, ease: "none" },
+        0.38,
+      );
+  }, { scope: sectionRef, dependencies: [journeyScrollComplete], revertOnUpdate: true });
+
   return (
-    <section className="landing-feedback" aria-labelledby="feedback-title">
+    <section
+      ref={sectionRef}
+      className="landing-feedback feedback-reveal"
+      aria-labelledby="feedback-title"
+    >
       <div className="card feedback-card">
         <div className="feedback-copy">
           <p className="eyebrow">{locale === "bn" ? "আপনার মতামত" : "Your feedback"}</p>
@@ -200,10 +278,57 @@ function FeedbackSection({ locale }: { locale: Locale }) {
   );
 }
 
-function TestimonialCarousel({ locale }: { locale: Locale }) {
+function TestimonialCarousel({
+  locale,
+  journeyScrollComplete,
+}: {
+  locale: Locale;
+  journeyScrollComplete: boolean;
+}) {
+  const sectionRef = useRef<HTMLElement>(null);
   const [activeIndex, setActiveIndex] = useState(0);
   const [direction, setDirection] = useState<"up" | "down">("up");
   const testimonial = testimonials[activeIndex];
+
+  useGSAP(() => {
+    const section = sectionRef.current;
+    if (!section || !journeyScrollComplete || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const heading = section.querySelector<HTMLElement>(".testimonial-heading");
+    const card = section.querySelector<HTMLElement>(".testimonial-card");
+    const dots = section.querySelector<HTMLElement>(".testimonial-dots");
+    if (!heading || !card || !dots) return;
+
+    const timeline = gsap.timeline({
+      scrollTrigger: {
+        trigger: section,
+        start: "top 86%",
+        end: "top 50%",
+        scrub: 0.6,
+        invalidateOnRefresh: true,
+      },
+    });
+
+    timeline
+      .fromTo(
+        heading,
+        { opacity: 0, y: 20, filter: "blur(4px)" },
+        { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.7, ease: "none" },
+        0,
+      )
+      .fromTo(
+        card,
+        { opacity: 0, y: 28, scale: 0.97, filter: "blur(4px)" },
+        { opacity: 1, y: 0, scale: 1, filter: "blur(0px)", duration: 0.8, ease: "none" },
+        0.12,
+      )
+      .fromTo(
+        dots,
+        { opacity: 0, y: 12 },
+        { opacity: 1, y: 0, duration: 0.55, ease: "none" },
+        0.35,
+      );
+  }, { scope: sectionRef, dependencies: [journeyScrollComplete], revertOnUpdate: true });
 
   useEffect(() => {
     const interval = window.setInterval(() => {
@@ -220,7 +345,7 @@ function TestimonialCarousel({ locale }: { locale: Locale }) {
   }
 
   return (
-    <section className="testimonial-section" aria-labelledby="testimonials-title">
+    <section ref={sectionRef} className="testimonial-section" aria-labelledby="testimonials-title">
       <div className="testimonial-heading">
         <p className="eyebrow">{locale === "bn" ? "নমুনা অভিজ্ঞতা" : "Illustrative testimonials"}</p>
         <h2 id="testimonials-title">{locale === "bn" ? "প্রতিবেশীরা কী বলছেন" : "What neighbors say"}</h2>
@@ -260,27 +385,37 @@ function TestimonialCarousel({ locale }: { locale: Locale }) {
   );
 }
 
-export function LandingPage() {
+export function LandingPage({ heroBackground }: { heroBackground?: ReactNode }) {
   const locale = useDemoStore((state) => state.locale);
+  const signedIn = useDemoStore((state) => state.signedIn);
+  const [journeyScrollComplete, setJourneyScrollComplete] = useState(false);
+  const handleJourneyScrollComplete = useCallback(() => {
+    setJourneyScrollComplete(true);
+  }, []);
+  const landingT = useTranslations("landing");
   const headline = "সম্মিলিত ক্রয়, সবার সাশ্রয়";
-  const steps = locale === "bn"
-    ? ["পরিমাণ ঠিক করুন", "সরবরাহকারীরা সিল করা দর দেন", "সেরা মূল্য বেছে নেওয়া হয়", "আপনার দরজায় পৌঁছে যায়"]
-    : ["Pledge the quantity you need", "Suppliers send sealed quotes", "Best value wins", "Delivered to your door"];
-  const titles = locale === "bn"
-    ? ["প্রতিশ্রুতি দিন", "সরবরাহকারীরা প্রতিযোগিতা করেন", "সেরা মূল্য জেতে", "দরজায় পৌঁছে যায়"]
-    : ["Pledge", "Suppliers compete", "Best value wins", "Delivered to your door"];
+  const heroDescription = locale === "bn"
+    ? "প্রতিবেশীরা একসঙ্গে অর্ডার করেন। যাচাইকৃত পাইকাররা সিল করা দরপত্রে প্রতিযোগিতা করেন। কমিউনিটির সম্মিলিত সাশ্রয় পৌঁছে যায় আপনার দরজায়।"
+    : "Neighbours pool their orders. Verified wholesalers compete in sealed quotes. Community-powered savings, delivered right to your doorstep.";
+  const journeySteps = [
+    { title: landingT("journeyStep1Title"), description: landingT("journeyStep1Description") },
+    { title: landingT("journeyStep2Title"), description: landingT("journeyStep2Description") },
+    { title: landingT("journeyStep3Title"), description: landingT("journeyStep3Description") },
+    { title: landingT("journeyStep4Title"), description: landingT("journeyStep4Description") },
+  ];
   return (
     <>
       <SiteHeader landing />
       <main className="page-wrap">
-        <section className="hero hero-text-only">
-          <div>
+        <section className="hero hero-text-only hero-hex-background relative overflow-hidden">
+          {heroBackground}
+          <div className="hero-content relative z-10">
             <h1>{headline}</h1>
             <p className="muted" style={{ maxWidth: 560, fontSize: 19 }}>
-              Neighbours pool their orders. Verified wholesalers compete in sealed quotes. Community-powered savings, delivered right to your doorstep.
+              {heroDescription}
             </p>
             <div className="row" style={{ flexWrap: "wrap", marginTop: 24 }}>
-              <Link className="button" href="/home/">{locale === "bn" ? "কাছের কেনাকাটা দেখুন" : "See purchases near you"} <ArrowRight size={18} /></Link>
+              <Link className="button" href={signedIn ? "/home/" : "/login/"}>{locale === "bn" ? "কাছের কেনাকাটা দেখুন" : "See purchases near you"} <ArrowRight size={18} /></Link>
               <a className="button secondary" href="#how-it-works">{locale === "bn" ? "কীভাবে কাজ করে" : "How it works"}</a>
             </div>
           </div>
@@ -288,33 +423,25 @@ export function LandingPage() {
 
         <ImpactStats locale={locale} />
 
-        <section id="how-it-works" style={{ padding: "30px 0" }}>
-          <div className="row" style={{ justifyContent: "space-between", alignItems: "end", marginBottom: 16 }}>
-            <div><h2 style={{ margin: 0, fontSize: 28 }}>{locale === "bn" ? "প্রতিশ্রুতি থেকে দরজায়" : "From pledge to doorstep"}</h2></div>
+        <section id="how-it-works" className="journey-section">
+          <div className="row journey-heading">
+            <h2>{landingT("journeyTitle")}</h2>
           </div>
-          <div className="grid grid-4">
-            {steps.map((step, index) => {
-              const icons = [PackageCheck, ShieldCheck, CheckCircle2, Truck];
-              const Icon = icons[index];
-              return <article className="card step-card" key={step}>
-                <span className="pill">0{index + 1}</span>
-                <div style={{ margin: "15px 0 4px", color: "var(--brand)" }}><Icon size={28} /></div>
-                <h3 className="card-title">{titles[index]}</h3>
-                <p className="muted" style={{ marginBottom: 0 }}>{step}</p>
-              </article>;
-            })}
-          </div>
+          <HubDeliveryScene
+            steps={journeySteps}
+            canvasLabel={landingT("hubDeliveryCanvasLabel")}
+            legendHub={landingT("hubDeliveryLegendHub")}
+            legendHomes={landingT("hubDeliveryLegendHomes")}
+            progressLabel={landingT("hubDeliveryProgressLabel")}
+            onScrollComplete={handleJourneyScrollComplete}
+          />
         </section>
 
-        <FeedbackSection locale={locale} />
-        <TestimonialCarousel locale={locale} />
+        <LandingFaqSection locale={locale} journeyScrollComplete={journeyScrollComplete} />
+        <FeedbackSection locale={locale} journeyScrollComplete={journeyScrollComplete} />
+        <TestimonialCarousel locale={locale} journeyScrollComplete={journeyScrollComplete} />
       </main>
-      <footer className="footer">
-        <Logo size={40} />
-        <p>Shulobh · Aethermind 2026</p>
-        <p>All households, wholesalers, addresses and prices shown are invented for demonstration.</p>
-        <small>Illustrative demo data. No real households or prices.</small>
-      </footer>
+      <SiteFooter />
     </>
   );
 }

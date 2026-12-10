@@ -1,14 +1,17 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { LandingPage } from "@/components/landing/LandingPage";
+import { FaqPage } from "@/components/landing/FaqSection";
+import { HexBackground } from "@/components/shared/HexBackground";
 import { LoginPage, SignupPage, WholesalerForgotPasswordPage } from "@/components/auth/AuthPages";
+import { WholesalerSignUpPage } from "@/components/auth/WholesalerSignUpPage";
 import { campaigns } from "@/mock/campaigns";
+import { deliveryStop } from "@/mock/delivery";
 import {
   CampaignDetailPage,
   CampaignsPage,
   HomePage,
   JoinPage,
-  NotificationsPage,
   OrderDetailPage,
   OrdersPage,
   PledgeConfirmedPage,
@@ -17,12 +20,15 @@ import {
   SuggestPage,
   TermsPrivacyPage,
 } from "@/components/household/HouseholdPages";
+import { NotificationsPage } from "@/components/shared/NotificationsPage";
 import {
   DeliveryEarningsPage,
   DeliveryHomePage,
+  DeliveryProfilePage,
   DeliveryRoutePage,
   DeliveryStopPage,
 } from "@/components/delivery/DeliveryPages";
+import { DeliverySignInPage, DeliverySignUpPage } from "@/components/delivery/DeliveryAuthPages";
 import {
   ForecastPage,
   AdminCampaignsPage,
@@ -35,22 +41,22 @@ import {
 } from "@/components/admin/AdminPages";
 import {
   StatementsPage,
-  VerificationPage,
   WholesalerInsightsPage,
   WholesalerOrdersPage,
   WholesalerPage,
+  WholesalerProfilePage,
 } from "@/components/wholesaler/WholesalerPages";
 
 type RouteRole = "public" | "buyer" | "delivery" | "wholesaler" | "admin";
 type Screen =
-  | "landing" | "login" | "signup" | "wholesaler-forgot-password"
+  | "landing" | "faq" | "login" | "signup" | "delivery-sign-in" | "delivery-sign-up" | "wholesaler-sign-up" | "wholesaler-forgot-password"
   | "campaign-detail" | "campaigns" | "home" | "join" | "notifications"
   | "order-detail" | "orders" | "pledge-confirmed" | "profile" | "savings"
-  | "suggest" | "terms-privacy" | "delivery-earnings" | "delivery-home"
+  | "suggest" | "terms-privacy" | "delivery-earnings" | "delivery-home" | "delivery-profile"
   | "delivery-route" | "delivery-stop" | "admin-campaigns" | "admin-catalog"
   | "admin-disputes" | "admin-inbox" | "admin-verifications" | "award"
   | "forecast" | "zones" | "statements" | "verification"
-  | "wholesaler-insights" | "wholesaler-orders" | "wholesaler-home";
+  | "wholesaler-insights" | "wholesaler-orders" | "wholesaler-home" | "wholesaler-profile";
 type RouteDefinition = {
   path: string;
   screen: Screen;
@@ -74,13 +80,28 @@ const campaignRoutes: RouteDefinition[] = campaigns.flatMap(({ id }) => [
   },
 ]);
 
+const deliveryStopRoutes: RouteDefinition[] = Array.from({ length: deliveryStop.totalStops }, (_, index) => {
+  const stopNumber = index + 1;
+  return {
+    path: `/delivery/stops/${stopNumber}`,
+    screen: "delivery-stop",
+    role: "delivery",
+    render: () => <DeliveryStopPage stopNumber={stopNumber} />,
+  };
+});
+
 const routeGroups: RouteGroup[] = [
   {
     role: "public",
     routes: [
-      { path: "/", screen: "landing", role: "public", render: () => <LandingPage /> },
+      { path: "/", screen: "landing", role: "public", render: () => <LandingPage heroBackground={<HexBackground />} /> },
+      { path: "/faq", screen: "faq", role: "public", render: () => <FaqPage /> },
       { path: "/login", screen: "login", role: "public", render: () => <LoginPage /> },
       { path: "/signup", screen: "signup", role: "public", render: () => <SignupPage /> },
+      { path: "/delivery/sign-in", screen: "delivery-sign-in", role: "public", render: () => <DeliverySignInPage /> },
+      { path: "/delivery/sign-up", screen: "delivery-sign-up", role: "public", render: () => <DeliverySignUpPage /> },
+      { path: "/wholesaler/sign-up", screen: "wholesaler-sign-up", role: "public", render: () => <WholesalerSignUpPage /> },
+      { path: "/notifications", screen: "notifications", role: "public", render: () => <NotificationsPage /> },
     ],
   },
   {
@@ -96,7 +117,6 @@ const routeGroups: RouteGroup[] = [
       { path: "/profile", screen: "profile", role: "buyer", render: () => <ProfilePage /> },
       { path: "/terms-privacy", screen: "terms-privacy", role: "buyer", render: () => <TermsPrivacyPage /> },
       { path: "/suggest", screen: "suggest", role: "buyer", render: () => <SuggestPage /> },
-      { path: "/notifications", screen: "notifications", role: "buyer", render: () => <NotificationsPage /> },
     ],
   },
   {
@@ -104,8 +124,9 @@ const routeGroups: RouteGroup[] = [
     routes: [
       { path: "/delivery", screen: "delivery-home", role: "delivery", render: () => <DeliveryHomePage /> },
       { path: "/delivery/route", screen: "delivery-route", role: "delivery", render: () => <DeliveryRoutePage /> },
-      { path: "/delivery/stops/3", screen: "delivery-stop", role: "delivery", render: () => <DeliveryStopPage /> },
+      ...deliveryStopRoutes,
       { path: "/delivery/earnings", screen: "delivery-earnings", role: "delivery", render: () => <DeliveryEarningsPage /> },
+      { path: "/delivery/profile", screen: "delivery-profile", role: "delivery", render: () => <DeliveryProfilePage /> },
     ],
   },
   {
@@ -113,9 +134,10 @@ const routeGroups: RouteGroup[] = [
     routes: [
       { path: "/wholesaler", screen: "wholesaler-home", role: "wholesaler", render: () => <WholesalerPage /> },
       { path: "/wholesaler/forgot-password", screen: "wholesaler-forgot-password", role: "wholesaler", render: () => <WholesalerForgotPasswordPage /> },
-      { path: "/wholesaler/verification", screen: "verification", role: "wholesaler", render: () => <VerificationPage /> },
+      { path: "/wholesaler/verification", screen: "verification", role: "wholesaler", render: () => redirect("/wholesaler/profile/#wholesaler-verification") },
       { path: "/wholesaler/orders", screen: "wholesaler-orders", role: "wholesaler", render: () => <WholesalerOrdersPage /> },
       { path: "/wholesaler/statements", screen: "statements", role: "wholesaler", render: () => <StatementsPage /> },
+      { path: "/wholesaler/profile", screen: "wholesaler-profile", role: "wholesaler", render: () => <WholesalerProfilePage /> },
       { path: "/wholesaler/insights", screen: "wholesaler-insights", role: "wholesaler", render: () => <WholesalerInsightsPage /> },
     ],
   },

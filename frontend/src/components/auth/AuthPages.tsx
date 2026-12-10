@@ -4,22 +4,35 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { z } from "zod";
-import { ArrowLeft, ArrowRight, CheckCircle2, LoaderCircle, Mail, ShieldCheck } from "lucide-react";
+import { ArrowLeft, ArrowRight, CheckCircle2, Home, LoaderCircle, Mail, ShieldCheck, Store, Truck, UserPlus } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { FaCircleCheck, FaHouseUser, FaPhone } from "react-icons/fa6";
+import { AnimatedMapPicker, type MapPoint } from "@/components/shared/AnimatedMapPicker";
+import { FloatingInput } from "@/components/shared/FloatingInput";
+import { OtpInput } from "@/components/shared/InputComponents";
 import { Logo } from "@/components/shared/Logo";
+import { QuickOptionPicker, type QuickOption } from "@/components/shared/QuickOptionPicker";
+import { SearchableAreaDropdown, type SearchableAreaOption } from "@/components/shared/SearchableAreaDropdown";
+import { SplitButton, type SplitButtonOption } from "@/components/shared/SplitButton";
+import { StepIndicator, type StepIndicatorStep } from "@/components/shared/StepIndicator";
 import { ThemeControls } from "@/components/shared/ThemeControls";
+import { formatNumber } from "@/lib/formatters";
+import { demoAreas } from "@/mock/demo-scenario";
 import { useDemoStore } from "@/store/demo-store";
 
 const wholesalerEmailSchema = z.string().trim().email("Enter a valid email address.");
 
-function AuthFrame({ children }: { children: React.ReactNode }) {
+export function AuthFrame({ children, className }: { children: React.ReactNode; className?: string }) {
+  const t = useTranslations("auth");
+
   return (
-    <main className="mobile-wrap" style={{ paddingTop: 16 }}>
+    <main className={`mobile-wrap${className ? ` ${className}` : ""}`} style={{ paddingTop: 16 }}>
       <div className="row" style={{ justifyContent: "space-between" }}>
-        <Link href="/" aria-label="Back to Shulobh"><ArrowLeft /></Link>
+        <Link href="/" aria-label={t("authBackToShulobh")}><ArrowLeft /></Link>
         <ThemeControls />
       </div>
       <div className="auth-brand">
-        <Logo size={150} stacked className="auth-logo" />
+        <Logo size={150} stacked className="auth-logo" alt={t("authLogoAlt")} />
       </div>
       {children}
     </main>
@@ -27,19 +40,26 @@ function AuthFrame({ children }: { children: React.ReactNode }) {
 }
 
 export function LoginPage() {
+  const t = useTranslations("auth");
+  const riderT = useTranslations("rider");
+  const wholesalerT = useTranslations("wholesaler");
+  const locale = useDemoStore((state) => state.locale);
   const router = useRouter();
   const setSignedIn = useDemoStore((state) => state.setSignedIn);
+  const setDemoRole = useDemoStore((state) => state.setRole);
   const [phone, setPhone] = useState("");
   const [otpSent, setOtpSent] = useState(false);
   const [code, setCode] = useState<string[]>(Array(6).fill(""));
   const codeInputs = useRef<Array<HTMLInputElement | null>>([]);
   const [passwordMode, setPasswordMode] = useState(false);
-  const [notice, setNotice] = useState("");
-  const [role, setRole] = useState<"wholesaler" | "admin">("wholesaler");
+  const [notice, setNotice] = useState<"loginInvalidCode" | "loginOtpResent" | "">("");
+  const [wholesalerEmail, setWholesalerEmail] = useState("");
+  const [wholesalerPassword, setWholesalerPassword] = useState("");
+  const [wholesalerLoginError, setWholesalerLoginError] = useState<"loginEmailInvalid" | "loginPasswordRequired" | "">("");
 
   function signIn() {
     if (!otpSent || code.join("") !== "123456") {
-      setNotice("Enter the demo code 123456 shown on this screen.");
+      setNotice("loginInvalidCode");
       return;
     }
     setSignedIn(true);
@@ -90,7 +110,7 @@ export function LoginPage() {
 
   function resendCode() {
     setCode(Array(6).fill(""));
-    setNotice("Demo only: code 123456 resent; no SMS was sent.");
+    setNotice("loginOtpResent");
     codeInputs.current[0]?.focus();
   }
 
@@ -99,30 +119,61 @@ export function LoginPage() {
     setOtpSent(false);
     setCode(Array(6).fill(""));
     setNotice("");
+    setWholesalerEmail("");
+    setWholesalerPassword("");
+    setWholesalerLoginError("");
+  }
+
+  function openWholesalerPasswordMode() {
+    setPasswordMode(true);
+    setOtpSent(false);
+    setCode(Array(6).fill(""));
+    setNotice("");
+    setWholesalerEmail("");
+    setWholesalerPassword("");
+    setWholesalerLoginError("");
+  }
+
+  function submitWholesalerSignIn(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const email = wholesalerEmailSchema.safeParse(wholesalerEmail);
+    if (!email.success) {
+      setWholesalerLoginError("loginEmailInvalid");
+      return;
+    }
+    if (!wholesalerPassword.trim()) {
+      setWholesalerLoginError("loginPasswordRequired");
+      return;
+    }
+
+    setWholesalerLoginError("");
+    setDemoRole("wholesaler");
+    setSignedIn(true);
+    router.push("/wholesaler/");
   }
 
   return (
     <AuthFrame>
       <section className="card">
-        <p className="eyebrow">স্বাগতম · Welcome back</p>
+        <p className="eyebrow">{t("loginWelcomeBack")}</p>
         <h1 style={{ margin: "4px 0", fontSize: 24 }}>সম্মিলিত ক্রয়, সবার সাশ্রয়</h1>
-        <p className="muted">Demo sign-in only. No SMS or real account is used.</p>
+        <p className="muted">{t("loginDemoDescription")}</p>
         {!passwordMode ? <>
           <label className="field">
-            <span>Mobile number</span>
+            <span>{t("loginMobileNumber")}</span>
             <div className="row">
               <span className="pill">+880</span>
-              <input className="input" placeholder="01XXX-XXXXXX" value={phone} onChange={(event) => setPhone(event.target.value)} aria-label="Mobile number" />
+              <input className="input" placeholder={t("loginMobilePlaceholder")} value={phone} onChange={(event) => setPhone(event.target.value)} aria-label={t("loginMobileNumber")} />
             </div>
           </label>
           <button className="button full" onClick={() => { setOtpSent(true); setNotice(""); }}>
-            Send OTP code
+            {t("loginSendOtp")}
           </button>
           {otpSent && <>
-            <p className="pill" style={{ marginTop: 14 }}>Demo only: the code is shown on screen instead of SMS · 123456</p>
+            <p className="pill" style={{ marginTop: 14 }}>{t("loginOtpDemoNotice")}</p>
             <label className="field">
-              <span>6-digit code</span>
-              <div className="otp-inputs" role="group" aria-label="6-digit code">
+              <span>{t("loginCodeLabel")}</span>
+              <div className="otp-inputs" role="group" aria-label={t("loginCodeGroupLabel")}>
                 {code.map((digit, index) => (
                   <input
                     key={index}
@@ -134,7 +185,10 @@ export function LoginPage() {
                     autoComplete={index === 0 ? "one-time-code" : "off"}
                     autoFocus={index === 0}
                     maxLength={index === 0 ? 6 : 1}
-                    aria-label={`Digit ${index + 1} of 6`}
+                    aria-label={t("loginDigitLabel", {
+                      digit: formatNumber(index + 1, locale),
+                      total: formatNumber(code.length, locale),
+                    })}
                     value={digit}
                     onChange={(event) => updateCodeDigit(index, event.target.value)}
                     onKeyDown={(event) => handleCodeKeyDown(index, event)}
@@ -144,22 +198,78 @@ export function LoginPage() {
               </div>
             </label>
             <div className="otp-resend">
-              <span>Didn&apos;t receive a code?</span>
-              <button className="text-link" type="button" onClick={resendCode}>Resend code</button>
+              <span>{t("loginDidNotReceiveCode")}</span>
+              <button className="text-link" type="button" onClick={resendCode}>{t("loginResendCode")}</button>
             </div>
-            <button className="button full" onClick={signIn}>Sign in</button>
+            <button className="button full" onClick={signIn}>{t("loginSignIn")}</button>
           </>}
-        </> : <>
-          <label className="field"><span>Demo portal</span><select className="select" value={role} onChange={(event) => setRole(event.target.value as "wholesaler" | "admin")}><option value="wholesaler">Wholesaler</option><option value="admin">Admin</option></select></label>
-          <label className="field"><span>Password</span><input className="input" type="password" placeholder="Any demo value" /></label>
-          {role === "wholesaler" && <Link className="text-link forgot-password-link" href="/wholesaler/forgot-password/">Forgot password?</Link>}
-          <Link className="button full" href={`/${role}/`}>Continue to {role}</Link>
-        </>}
-        {notice && <p role="status" className="muted">{notice}</p>}
-        <button className="text-link" style={{ marginTop: 16, background: "none", border: 0, padding: 0 }} onClick={togglePasswordMode}>
-          {passwordMode ? "Use household demo sign-in" : "Wholesaler or admin? Sign in with password"}
-        </button>
-        <p style={{ marginBottom: 0 }}>New to Shulobh? <Link className="text-link" href="/signup/">Create an account</Link></p>
+        </> : (
+          <form className="wholesaler-signin-form" onSubmit={submitWholesalerSignIn} noValidate>
+            <FloatingInput
+              label={t("loginEmail")}
+              name="email"
+              type="email"
+              autoComplete="email"
+              required
+              value={wholesalerEmail}
+              onChange={(event) => {
+                setWholesalerEmail(event.currentTarget.value);
+                setWholesalerLoginError("");
+              }}
+            />
+            <FloatingInput
+              label={t("loginPassword")}
+              name="password"
+              type="password"
+              autoComplete="current-password"
+              required
+              value={wholesalerPassword}
+              onChange={(event) => {
+                setWholesalerPassword(event.currentTarget.value);
+                setWholesalerLoginError("");
+              }}
+            />
+            <p className="wholesaler-signin-demo-note muted">{t("loginDemoCredentialsNote")}</p>
+            {wholesalerLoginError && <p className="form-error" role="alert">{t(wholesalerLoginError)}</p>}
+            <Link className="text-link forgot-password-link" href="/wholesaler/forgot-password/">{t("loginForgotPassword")}</Link>
+            <button className="button full" type="submit">
+              {t("loginContinueToRole", { role: t("loginWholesaler") })}
+            </button>
+          </form>
+        )}
+        {notice && <p role="status" className="muted">{t(notice)}</p>}
+        {passwordMode ? (
+          <button className="text-link" style={{ marginTop: 16, background: "none", border: 0, padding: 0 }} type="button" onClick={togglePasswordMode}>
+            {t("loginUseHouseholdDemo")}
+          </button>
+        ) : (
+          <p className="auth-entry-card">
+            <Store size={18} aria-hidden="true" />
+            <span>
+              {t("loginWholesalerPrompt")}{" "}
+              <button className="auth-entry-action" type="button" onClick={openWholesalerPasswordMode}>
+                {t("loginWholesalerSignIn")}
+              </button>
+            </span>
+          </p>
+        )}
+        {passwordMode ? (
+          <p className="auth-entry-card">
+            <Store size={18} aria-hidden="true" />
+            <span>{wholesalerT("signUpEntryPrompt")} <Link href="/wholesaler/sign-up/">{wholesalerT("signUpEntryLink")}</Link></span>
+          </p>
+        ) : (
+          <p className="auth-entry-card">
+            <UserPlus size={18} aria-hidden="true" />
+            <span>{t("loginNewToShulobh")} <Link href="/signup/">{t("loginCreateAccount")}</Link></span>
+          </p>
+        )}
+        {!passwordMode && (
+          <p className="auth-entry-card">
+            <Truck size={18} aria-hidden="true" />
+            <span>{riderT("authEntryPrompt")} <Link href="/delivery/sign-in/">{riderT("signInLink")}</Link></span>
+          </p>
+        )}
       </section>
     </AuthFrame>
   );
@@ -235,39 +345,233 @@ export function WholesalerForgotPasswordPage() {
 }
 
 export function SignupPage() {
-  const [step, setStep] = useState(2);
-  const [size, setSize] = useState("3–4");
-  const [done, setDone] = useState(false);
+  const t = useTranslations("auth");
+  const riderT = useTranslations("rider");
+  const buyerT = useTranslations("buyer");
+  const sharedT = useTranslations("shared");
+  const [step, setStep] = useState(1);
+  const [size, setSize] = useState("");
+  const [areaId, setAreaId] = useState("");
+  const [address, setAddress] = useState("");
+  const [phone, setPhone] = useState("");
+  const [mapPoint, setMapPoint] = useState<MapPoint | null>(null);
+  const [otp, setOtp] = useState("");
+  const [formError, setFormError] = useState("");
   const locale = useDemoStore((state) => state.locale);
+  const currentRole = useDemoStore((state) => state.role);
+  const setRole = useDemoStore((state) => state.setRole);
+  const [accountType, setAccountType] = useState<"household" | "entrepreneur">(
+    currentRole === "entrepreneur" ? "entrepreneur" : "household",
+  );
+  const accountTypeOptions: readonly QuickOption[] = [
+    { id: "household", label: t("signupHousehold"), icon: Home },
+    { id: "entrepreneur", label: t("signupMicroEntrepreneur"), icon: Store },
+  ];
+  const areaOptions: readonly SearchableAreaOption[] = demoAreas.map((area) => ({
+    id: area.id,
+    label: t(area.id === "mirpur-10" ? "signupMirpurDemo" : "signupMohammadpurDemo"),
+  }));
+  const householdSizeOptions: readonly SplitButtonOption[] = [
+    { id: "1-2", label: `${formatNumber(1, locale)}–${formatNumber(2, locale)}` },
+    { id: "3-4", label: `${formatNumber(3, locale)}–${formatNumber(4, locale)}` },
+    { id: "5-plus", label: `${formatNumber(5, locale)}+` },
+    { id: "not-specified", label: t("signupHouseholdSizePreferNot") },
+  ];
+  const signupSteps: readonly StepIndicatorStep[] = [
+    { id: "details", label: t("signupStepDetails"), icon: FaHouseUser },
+    { id: "verify", label: t("signupStepVerify"), icon: FaPhone },
+    { id: "complete", label: t("signupStepComplete"), icon: FaCircleCheck },
+  ];
+  const currentStepIndex = step - 1;
+
+  const selectAccountType = (value: string) => {
+    if (value !== "household" && value !== "entrepreneur") {
+      throw new RangeError(`Unsupported signup account type: ${value}`);
+    }
+    setAccountType(value);
+    setRole(value);
+  };
+  const selectArea = (value: string) => {
+    if (!demoAreas.some((area) => area.id === value)) {
+      throw new RangeError(`Unsupported demo area: ${value}`);
+    }
+    setAreaId(value);
+    setAddress("");
+    setMapPoint(null);
+    setFormError("");
+  };
+  const selectMapPoint = (point: MapPoint) => {
+    if (!areaId) return;
+    const areaName = areaId === "mirpur-10" ? buyerT("areas.mirpur") : buyerT("areas.mohammadpur");
+    setMapPoint(point);
+    setAddress(buyerT("profileMapAddress", { area: areaName }));
+    setFormError("");
+  };
+  const beginVerification = () => {
+    const normalizedPhone = phone.trim().replace(/[\s()-]/g, "");
+    if (!areaId) {
+      setFormError(t("signupAreaRequired"));
+      return;
+    }
+    if (!address.trim()) {
+      setFormError(t("signupAddressRequired"));
+      return;
+    }
+    if (!/^(?:01\d{9}|\+?8801\d{9})$/.test(normalizedPhone)) {
+      setFormError(t("signupPhoneInvalid"));
+      return;
+    }
+    setFormError("");
+    setOtp("");
+    setStep(2);
+  };
+  const verifyMobile = () => {
+    if (otp !== "123456") {
+      setFormError(t("signupOtpInvalid"));
+      return;
+    }
+    setFormError("");
+    setRole(accountType);
+    setStep(3);
+  };
+  const areaName = areaId === "mirpur-10"
+    ? buyerT("areas.mirpur")
+    : areaId === "mohammadpur"
+      ? buyerT("areas.mohammadpur")
+      : t("signupArea");
+
+  const skipDemo = () => {
+    setRole(accountType);
+    setFormError("");
+    setStep(3);
+  };
 
   return (
     <AuthFrame>
-      <section className="card">
-        <p className="eyebrow">Create a demo household · Step {step} of 3</p>
-        <div className="progress" aria-label={`Step ${step} of 3`}><span style={{ width: `${step * 33.3}%` }} /></div>
-        {done ? <>
-          <h1>All set · হয়ে গেছে</h1>
-          <p className="muted">Your sample household is ready. This prototype does not save personal information.</p>
-          <Link className="button full" href="/home/" onClick={() => useDemoStore.getState().setSignedIn(true)}>Continue to home <ArrowRight size={18} /></Link>
+      <div className="signup-progress">
+        <p className="eyebrow signup-progress-label">{t("signupProgress", {
+          accountType: t(accountType === "household" ? "signupHousehold" : "signupMicroEntrepreneur"),
+          step: formatNumber(step, locale),
+        })}</p>
+        <div className="signup-step-indicator">
+          <StepIndicator
+            ariaLabel={t("signupStepsAriaLabel")}
+            currentIndex={currentStepIndex}
+            steps={signupSteps}
+            stateLabels={{
+              completed: sharedT("state.completed"),
+              current: sharedT("state.current"),
+              upcoming: sharedT("state.upcoming"),
+            }}
+            onStepChange={(index) => {
+              if (index < currentStepIndex) {
+                setStep(index + 1);
+                setOtp("");
+                setFormError("");
+              }
+            }}
+          />
+        </div>
+      </div>
+      <section className="card signup-form-card">
+        {step === 3 ? <>
+          <h1>{t("signupCompleteTitle")}</h1>
+          <p className="muted">{t(accountType === "household" ? "signupHouseholdReady" : "signupEntrepreneurReady")}</p>
+          <Link className="button full" href="/home/" onClick={() => useDemoStore.getState().setSignedIn(true)}>{t("signupContinue")} <ArrowRight size={18} /></Link>
         </> : step === 1 ? <>
-          <h1>Choose your language</h1>
-          <p className="muted">You can change it later in your profile.</p>
-          <div className="row"><button className={`button ${locale === "bn" ? "" : "secondary"}`} onClick={() => useDemoStore.getState().setLocale("bn")}>বাংলা</button><button className={`button ${locale === "en" ? "" : "secondary"}`} onClick={() => useDemoStore.getState().setLocale("en")}>English</button></div>
-          <button className="button full" style={{ marginTop: 18 }} onClick={() => setStep(2)}>Continue</button>
-        </> : <>
-          <h1>Where should we deliver?</h1>
-          <label className="field"><span>Area</span><select className="select"><option>Mirpur 10 (demo)</option><option>Mohammadpur (demo)</option></select></label>
-          <label className="field"><span>House / road / landmark</span><input className="input" placeholder="Example: House 12, Road 3 (demo address)" /></label>
-          <label className="field"><span>Delivery contact</span><input className="input" placeholder="01XXX-XXXXXX" /></label>
-          <div className="card advisory signup-privacy-note"><ShieldCheck size={18} /> <span>Only your assigned delivery person sees your full address, and only until delivery.</span></div>
-          <div className="signup-household-size">
-            <p className="eyebrow">Household size (optional)</p>
-            <div className="row">{["1–2", "3–4", "5+"].map((item) => <button key={item} className={`button small ${size === item ? "" : "secondary"}`} onClick={() => setSize(item)}>{item}</button>)}</div>
+          <h1>{t(accountType === "household" ? "signupHouseholdTitle" : "signupEntrepreneurTitle")}</h1>
+          <div className="signup-role-selection">
+            <QuickOptionPicker
+              ariaLabel={t("signupRoleLabel")}
+              options={accountTypeOptions}
+              value={accountType}
+              prompt={t("signupRoleLabel")}
+              onValueChange={selectAccountType}
+            />
           </div>
-          <button className="button full signup-finish-button" onClick={() => { setStep(3); setDone(true); }}>Finish setup <ArrowRight size={18} /></button>
+          <div className="signup-area-field">
+            <SearchableAreaDropdown
+              ariaLabel={t("signupArea")}
+              options={areaOptions}
+              value={areaId}
+              placeholder={t("signupArea")}
+              searchPlaceholder={t("signupAreaSearch")}
+              noResultsLabel={t("signupAreaNoResults")}
+              onValueChange={selectArea}
+            />
+          </div>
+          <div className="signup-address-field">
+            <FloatingInput
+              label={t("signupAddressLabel")}
+              name="deliveryAddress"
+              autoComplete="street-address"
+              value={address}
+              onChange={(event) => {
+                setAddress(event.currentTarget.value);
+                setFormError("");
+              }}
+            />
+            <p className="signup-floating-hint">{t("signupAddressHint")}</p>
+          </div>
+          <AnimatedMapPicker
+            area={areaName}
+            point={mapPoint}
+            help={buyerT("profileMapHelp")}
+            openLabel={buyerT("profileMapOpen")}
+            closeLabel={buyerT("profileMapClose")}
+            canvasLabel={buyerT("profileMapCanvasLabel", { area: "{area}" })}
+            selectedLabel={buyerT("profileMapPinSelected")}
+            disabled={!areaId}
+            onSelect={selectMapPoint}
+          />
+          <FloatingInput
+            label={t("signupMobileNumber")}
+            name="mobileNumber"
+            type="tel"
+            inputMode="tel"
+            autoComplete="tel"
+            value={phone}
+            onChange={(event) => {
+              setPhone(event.currentTarget.value);
+              setFormError("");
+            }}
+          />
+          <div className="card advisory signup-privacy-note"><ShieldCheck size={18} /> <span>Only your assigned delivery person sees your full address, and only until delivery.</span></div>
+          {accountType === "household" && <div className="signup-household-size">
+            <SplitButton
+              ariaLabel={t("signupHouseholdSize")}
+              prompt={t("signupHouseholdSizePrompt")}
+              backLabel={t("signupHouseholdSizeBack")}
+              options={householdSizeOptions}
+              value={size}
+              onValueChange={setSize}
+            />
+          </div>}
+          {formError && <p className="form-error" role="alert">{formError}</p>}
+          <button className="button full signup-finish-button" type="button" onClick={beginVerification}>{t("signupContinueVerification")} <ArrowRight size={18} /></button>
+        </> : <>
+          <h1>{t("signupVerifyTitle")}</h1>
+          <p className="muted">{t("signupVerifyDescription", { phone })}</p>
+          <p className="signup-demo-code">{t("signupOtpHelp")}</p>
+          <p className="signup-verification-summary"><strong>{areaName}</strong><span>{address}</span></p>
         </>}
-        <button className="text-link" style={{ marginTop: 16, background: "none", border: 0, padding: 0 }} onClick={() => setDone(true)}>Skip for demo</button>
+        {step < 3 && <button className="text-link signup-skip-demo" type="button" onClick={skipDemo}>{t("signupSkipDemo")}</button>}
       </section>
+      {step === 2 && (
+        <section className="signup-otp-section" aria-label={t("signupOtpSectionLabel")}>
+          <OtpInput label={t("signupOtpCodeLabel")} value={otp} onChange={(value) => { setOtp(value); setFormError(""); }} />
+          <p className="signup-demo-code">{t("signupOtpHelp")}</p>
+          {formError && <p className="form-error" role="alert">{formError}</p>}
+          <div className="signup-otp-actions">
+            <button className="text-link" type="button" onClick={() => { setOtp(""); setFormError(""); }}>{t("signupResetOtp")}</button>
+            <button className="button" type="button" onClick={verifyMobile}>{t("signupVerifyButton")} <ArrowRight size={18} /></button>
+          </div>
+        </section>
+      )}
+      <p className="auth-entry-card">
+        <Truck size={18} aria-hidden="true" />
+        <span>{riderT("signupEntryPrompt")} <Link href="/delivery/sign-up/">{riderT("signUpLink")}</Link></span>
+      </p>
     </AuthFrame>
   );
 }

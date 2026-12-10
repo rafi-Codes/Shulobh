@@ -164,9 +164,16 @@ describe("shared commerce components", () => {
 
   it("labels each stage in the six-step timeline", () => {
     renderEnglish(<StatusTimeline currentStage="bidding" />);
-    expect(screen.getByRole("list", { name: "Purchase and delivery status" })).toBeInTheDocument();
-    expect(screen.getByText("Sealed bidding")).toBeInTheDocument();
-    expect(screen.getByText("Out for delivery")).toBeInTheDocument();
+    const timeline = screen.getByRole("list", { name: "Purchase and delivery status" });
+    expect(timeline.querySelectorAll("li")).toHaveLength(6);
+    expect(screen.getByRole("button", { name: "Sealed bidding · Current" })).toHaveAttribute("aria-current", "step");
+    expect(screen.getByRole("button", { name: "Out for delivery · Upcoming" })).toBeInTheDocument();
+  });
+
+  it("uses localized labels for completed and current stages", () => {
+    renderBangla(<StatusTimeline currentStage="lockIn" />);
+    expect(screen.getByRole("button", { name: "অঙ্গীকার সংগ্রহ · সম্পন্ন" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "পরিবর্তনের শেষ সময় · বর্তমান" })).toHaveAttribute("aria-current", "step");
   });
 
   it("uses Bangla labels and Bangla numerals when the locale is Bangla", () => {
