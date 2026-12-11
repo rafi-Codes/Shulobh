@@ -40,7 +40,12 @@ def seed() -> None:
             db.add(RetailReference(product_id=product.id, source=source, price_paisa=price, as_of="2026-12-06"))
 
         for index in range(1, 4):
-            user = User(phone=f"01{index}00000000", name=f"Demo Wholesaler {index}", role=UserRole.wholesaler)
+            user = User(
+                phone=f"01{index}00000000",
+                email=f"wholesaler{index}@shulobh.local",
+                name=f"Demo Wholesaler {index}",
+                role=UserRole.wholesaler,
+            )
             db.add(user)
             db.flush()
             db.add(Wholesaler(
@@ -50,6 +55,21 @@ def seed() -> None:
                 reliability_score=Decimal(str([0.96, 0.84, 0.92][index - 1])),
                 deposit_paisa=500000,
             ))
+
+        for index in range(1, 41):
+            area = "Mirpur 10" if index <= 24 else "Mohammadpur"
+            db.add(User(
+                phone=f"01700{index:06d}",
+                name=f"Household {index}",
+                role=UserRole.household,
+            ))
+
+        db.add_all([
+            User(phone="01811111111", name="Demo Delivery One", role=UserRole.delivery_staff),
+            User(phone="01822222222", name="Demo Delivery Two", role=UserRole.delivery_staff),
+            User(phone="01833333333", name="Demo Delivery Three", role=UserRole.delivery_staff),
+            User(email="admin@shulobh.local", name="Shulobh Admin", role=UserRole.admin),
+        ])
         db.commit()
 
 

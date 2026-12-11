@@ -26,7 +26,7 @@ test("household and micro dock-level pages hide back, while subpages keep it", a
   expect(headingBounds!.y).toBeGreaterThan(backBounds!.y + backBounds!.height);
 
   await page.goto("/home/");
-  await page.getByRole("button", { name: "Open demo actions" }).click();
+  await page.getByRole("button", { name: "Open quick actions" }).click();
   await page.getByRole("link", { name: /Micro entrepreneur|ক্ষুদ্র উদ্যোক্তা/, exact: true }).click();
   await expect(page).toHaveURL(/\/home\/$/);
   await expect(page.locator(".app-back-button")).toHaveCount(0);
@@ -82,7 +82,7 @@ test("wholesaler dock pages, including Overview, hide the back button", async ({
   if (await page.locator("html").getAttribute("lang") !== "en") {
     await page.locator(".locale-button").click();
   }
-  await page.getByRole("button", { name: "Open demo actions" }).click();
+  await page.getByRole("button", { name: "Open quick actions" }).click();
   await page.getByRole("link", { name: "Wholesaler", exact: true }).click();
   await expect(page).toHaveURL(/\/wholesaler\/$/);
   await expect(page.locator(".app-back-button")).toHaveCount(0);

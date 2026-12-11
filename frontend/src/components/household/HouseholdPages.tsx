@@ -924,7 +924,7 @@ export function OrdersPage() {
       <h2 className="card-title">{product.name} × {demoOrder.quantity}</h2>
       <p className="muted">{delivered ? "Delivered to your door" : demoOrder.arrival} · {taka(1660, locale)}</p>
       <span className="text-link">View order →</span>
-      <small className="demo-note order-demo-note">Demo data · prices are illustrative.</small>
+      <small className="demo-note order-demo-note">Illustrative prices.</small>
     </Link>
   </AppShell>;
 }
@@ -946,7 +946,7 @@ export function OrderDetailPage() {
         { label: appT("orderNumber", { id: demoOrder.id }), current: true },
       ]}
     />
-    <PageHeading title={delivered ? "Delivered" : "Out for delivery"} subtitle={`${demoOrder.arrival} · demo`} />
+    <PageHeading title={delivered ? "Delivered" : "Out for delivery"} subtitle={demoOrder.arrival} />
     <section className="card order-detail-card">
       <h2 className="card-title">{product.name} × {demoOrder.quantity}</h2>
       <p className="muted order-detail-meta">Order {demoOrder.id} (demo) · Total {taka(1660, locale)}</p>
@@ -963,7 +963,7 @@ export function OrderDetailPage() {
     <section className="card" style={{ marginTop: 16 }}>
       <h2 className="card-title">Order timeline</h2>
       <div className="timeline">{orderTimeline.map((item, index) => <div className="timeline-item" key={item} style={{ opacity: delivered || index < 5 ? 1 : .55 }}>{item}{index === 2 ? " · mock" : ""}</div>)}</div>
-      <button className="button small secondary" style={{ marginTop: 18 }} onClick={() => setDelivered(!delivered)}>{delivered ? "Reset to out for delivery" : "Mark delivered (demo)"}</button>
+      <button className="button small secondary" style={{ marginTop: 18 }} onClick={() => setDelivered(!delivered)}>{delivered ? "Reset to out for delivery" : "Mark delivered"}</button>
       <p className="muted">If no one is home: up to 3 attempts, SMS notice and rescheduling. Shulobh bears the attempt cost.</p>
     </section>
     {showReport && <div className="dialog-backdrop" role="presentation"><section className="dialog card" role="dialog" aria-modal="true" aria-labelledby="problem-title">
@@ -1021,7 +1021,7 @@ export function SavingsPage() {
     <PageHeading title="Your savings" />
     <div className="grid grid-2 savings-dashboard">
       <section className="card">
-        <div className="row savings-summary-meta"><p className="savings-context">Saved after delivery share and fees</p><span className="demo-badge">Demo data</span></div>
+        <div className="row savings-summary-meta"><p className="savings-context">Saved after delivery share and fees</p></div>
         <p className="stats-value">{taka(demoHousehold.savedLifetime, locale)}</p>
         {delivered && <p className="pill">Delivered order included · net savings {taka(90, locale)}</p>}
         <svg viewBox="0 0 360 160" role="img" aria-label="Monthly savings bar chart" style={{ width: "100%", height: 150 }}>

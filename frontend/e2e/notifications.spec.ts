@@ -23,7 +23,7 @@ test("the notification center follows each signed-in role and keeps read state",
   ];
 
   for (const [index, role] of roles.entries()) {
-    await page.getByRole("button", { name: "Open demo actions" }).click();
+    await page.getByRole("button", { name: "Open quick actions" }).click();
     await page.getByRole("link", { name: role.name, exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`${role.path}/?$`));
     if (role.name === "Admin") {
@@ -77,7 +77,7 @@ test("the notifications page and bell use Bangla labels", async ({ page }) => {
   });
   await page.goto("/home/");
   await expect.poll(() => page.locator("html").getAttribute("lang")).toBe("bn");
-  await page.getByRole("button", { name: "Open demo actions" }).click();
+  await page.getByRole("button", { name: "Open quick actions" }).click();
   await page.getByRole("link", { name: "পরিবার", exact: true }).click();
 
   const trigger = page.getByRole("button", { name: "বিজ্ঞপ্তি, ৩টি অপঠিত" });

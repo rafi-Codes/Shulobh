@@ -4,7 +4,7 @@ async function openWholesalerPortal(page: Page) {
   await page.goto("/home/");
   const localeButton = page.locator(".locale-button");
   if (await localeButton.textContent() !== "বাংলা") await localeButton.click();
-  await page.getByRole("button", { name: "Open demo actions" }).click();
+  await page.getByRole("button", { name: "Open quick actions" }).click();
   await page.getByRole("link", { name: "Wholesaler", exact: true }).click();
   await expect(page).toHaveURL(/\/wholesaler\/$/);
   await expect(page.getByRole("heading", { name: "Wholesaler portal" })).toBeVisible();
@@ -57,7 +57,7 @@ test("household pledge can be delivered with the demo code", async ({ page }) =>
   await page.getByRole("link", { name: /Order SH-1042/ }).click();
   await expect(page.getByLabel("Delivery code 4729")).toBeVisible();
 
-  await page.getByRole("button", { name: "Open demo actions" }).click();
+  await page.getByRole("button", { name: "Open quick actions" }).click();
   await page.getByRole("link", { name: "Delivery", exact: true }).click();
   await page.getByRole("link", { name: "Open ordered stops" }).click();
   await page.getByRole("link", { name: /Open stop 3/ }).click();
@@ -65,7 +65,7 @@ test("household pledge can be delivered with the demo code", async ({ page }) =>
   await page.getByRole("button", { name: "Confirm delivery" }).click();
   await expect(page.getByText("Code accepted. Delivery confirmed and address hidden.")).toBeVisible();
 
-  await page.getByRole("button", { name: "Open demo actions" }).click();
+  await page.getByRole("button", { name: "Open quick actions" }).click();
   await page.getByRole("link", { name: /Household|পরিবার/, exact: true }).click();
   await page.getByRole("navigation", { name: /Household navigation|পরিবারের নেভিগেশন/ }).getByRole("link", { name: /Orders|অর্ডার/, exact: true }).click();
   await expect(page.getByText("Delivered", { exact: true }).first()).toBeVisible();
@@ -186,7 +186,7 @@ test("pledge details align in desktop columns and stack cleanly on mobile", asyn
   }
 });
 
-test("demo actions expand from a bottom-right floating action button", async ({ page }) => {
+test("quick actions expand from a bottom-right floating action button", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const ariaWarnings: string[] = [];
   page.on("console", (message) => {
@@ -195,9 +195,12 @@ test("demo actions expand from a bottom-right floating action button", async ({ 
     }
   });
   await page.goto("/home/");
+  if (await page.locator("html").getAttribute("lang") !== "en") {
+    await page.locator(".locale-button").click();
+  }
 
   const fab = page.locator(".demo-fab-toggle");
-  await expect(fab).toHaveAttribute("aria-label", "Open demo actions");
+  await expect(fab).toHaveAttribute("aria-label", /Open quick actions|দ্রুত কার্যক্রম খুলুন/);
   await expect(fab.locator(".demo-fab-demo-icon")).toHaveCSS("opacity", "1");
   const fabBounds = await fab.boundingBox();
   const dockBounds = await page.locator(".bottom-nav").boundingBox();
@@ -210,24 +213,18 @@ test("demo actions expand from a bottom-right floating action button", async ({ 
   await expect(fab).toHaveAttribute("aria-expanded", "true");
   await expect(fab.locator(".demo-fab-close-icon")).toHaveCSS("opacity", "1");
   const actions = page.locator("#demo-fab-menu .demo-fab-action");
-  await expect(actions).toHaveCount(9);
-  await expect(page.getByRole("link", { name: /Household|পরিবার/ })).toHaveAttribute("aria-label", /Household|পরিবার/);
-  await expect(page.getByRole("link", { name: /Micro entrepreneur|ক্ষুদ্র উদ্যোক্তা/ })).toBeVisible();
-  const navHomeIcon = await page.locator(".bottom-nav-item.active svg").getAttribute("class");
-  const demoHouseholdIcon = await page.locator("#demo-fab-menu .demo-fab-household svg").getAttribute("class");
-  expect(demoHouseholdIcon).not.toBe(navHomeIcon);
+  await expect(actions).toHaveCount(4);
+  await expect(page.getByRole("button", { name: "Guided tour" })).toBeVisible();
+  await expect(page.locator("#demo-fab-menu").getByRole("link", { name: "Frequently asked questions" })).toBeVisible();
+  await expect(page.locator("#demo-fab-menu").getByRole("button", { name: "Support chat" })).toBeVisible();
+  await expect(page.locator("#demo-fab-menu").getByRole("button", { name: "বাংলায় দেখুন" })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(fab).toHaveAttribute("aria-expanded", "false");
   await expect(fab).toBeFocused();
 
   await fab.click();
-  await page.locator("#demo-fab-menu .demo-fab-admin").click();
-  await expect(page).toHaveURL(/\/admin\/$/);
-  const localeButton = page.locator(".locale-button");
-  if (await localeButton.textContent() !== "বাংলা") await localeButton.click();
-  await expect(page.getByRole("heading", { name: "Admin sign in" })).toBeVisible();
-  await expect(page.getByLabel("Admin user ID")).toBeVisible();
-  await expect(page.getByLabel("Password")).toBeVisible();
+  await page.getByRole("button", { name: "Support chat" }).click();
+  await expect(page.getByRole("dialog", { name: "How can we help?" })).toBeVisible();
   expect(ariaWarnings).toEqual([]);
 });
 
@@ -592,7 +589,7 @@ test("admin automation controls have spacing and wrap on narrow screens", async 
 test("guided tour dialog stays inside a short mobile viewport", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 220 });
   await page.goto("/home/");
-  await page.getByRole("button", { name: "Open demo actions" }).click();
+  await page.getByRole("button", { name: "Open quick actions" }).click();
   await page.getByRole("button", { name: "Guided tour" }).click();
 
   const dialog = page.getByRole("dialog", { name: "Pledge" });
@@ -1136,8 +1133,6 @@ test("wholesaler profile edits persist across portal navigation and follow the s
   await expect(banglaNavigation.getByRole("link")).toHaveText(["সারসংক্ষেপ", "অর্ডার", "বিক্রয় বিবরণী", "ইনসাইট", "প্রোফাইল"]);
   await expect(page.getByText("Updated Demo Wholesale", { exact: true })).toBeVisible();
 
-  await page.getByRole("button", { name: "Open demo actions" }).click();
-  await page.getByRole("button", { name: "Reset demo" }).click();
   await expect(page.getByText("Demo Wholesale B", { exact: true })).toBeVisible();
   await expect(page.getByText("Demo Supplier", { exact: true })).toBeVisible();
 
@@ -1148,8 +1143,7 @@ test("wholesaler profile edits persist across portal navigation and follow the s
 
 test("signed-in profile avatar keeps its circular shape on narrow mobile screens", async ({ page }) => {
   await page.goto("/home/");
-  await page.getByRole("button", { name: "Open demo actions" }).click();
-  await page.locator(".demo-fab-household").click();
+  await page.goto("/home/");
   await expect(page.locator(".header-avatar")).toBeVisible();
   await page.setViewportSize({ width: 293, height: 844 });
 
@@ -1792,7 +1786,7 @@ test("demo role selection controls the home pool and account wordmark", async ({
     await page.locator(".locale-button").click();
   }
   const cards = page.locator(".group-purchase-card");
-  const demoMenu = page.getByRole("button", { name: "Open demo actions" });
+  const demoMenu = page.getByRole("button", { name: "Open quick actions" });
   await expect(page.locator(".pool-switcher")).toHaveCount(0);
   await expect(cards).toHaveCount(10);
   await demoMenu.click();
@@ -1828,7 +1822,7 @@ test("micro entrepreneur orders, savings, and profile show business-specific inf
   if (await page.locator(".locale-button").textContent() !== "বাংলা") {
     await page.locator(".locale-button").click();
   }
-  await page.getByRole("button", { name: "Open demo actions" }).click();
+  await page.getByRole("button", { name: "Open quick actions" }).click();
   await page.getByRole("link", { name: "Micro entrepreneur", exact: true }).click();
 
   await page.locator('a[href="/orders/"]:visible').first().click();
@@ -2463,7 +2457,7 @@ test("delivery rider checks pickup, requests reschedule, and confirms prepaid ha
   if (await page.locator("html").getAttribute("lang") !== "en") {
     await page.locator(".locale-button").click();
   }
-  await page.getByRole("button", { name: "Open demo actions" }).click();
+  await page.getByRole("button", { name: "Open quick actions" }).click();
   await page.getByRole("link", { name: "Delivery", exact: true }).click();
   await expect(page).toHaveURL(/\/delivery\/$/);
 
@@ -2505,7 +2499,7 @@ test("rider can select a product category and report a bounded shortage", async 
   if (await page.locator("html").getAttribute("lang") !== "en") {
     await page.locator(".locale-button").click();
   }
-  await page.getByRole("button", { name: "Open demo actions" }).click();
+  await page.getByRole("button", { name: "Open quick actions" }).click();
   await page.getByRole("link", { name: "Delivery", exact: true }).click();
 
   await page.getByRole("button", { name: "Report shortage" }).click();
@@ -2550,7 +2544,7 @@ test("rider can select any route stop and keep delivery progress independent", a
   if (await page.locator("html").getAttribute("lang") !== "en") {
     await page.locator(".locale-button").click();
   }
-  await page.getByRole("button", { name: "Open demo actions" }).click();
+  await page.getByRole("button", { name: "Open quick actions" }).click();
   await page.getByRole("link", { name: "Delivery", exact: true }).click();
   await page.getByRole("link", { name: "Route", exact: true }).click();
 
@@ -2592,7 +2586,7 @@ test("delivery rider dock marks the active tab and compacts while scrolling", as
   if (await page.locator("html").getAttribute("lang") !== "en") {
     await page.locator(".locale-button").click();
   }
-  await page.getByRole("button", { name: "Open demo actions" }).click();
+  await page.getByRole("button", { name: "Open quick actions" }).click();
   await page.getByRole("link", { name: "Delivery", exact: true }).click();
 
   const dock = page.getByRole("navigation", { name: "Delivery rider navigation" });
@@ -2754,7 +2748,7 @@ test("landing purchase CTA routes to login or home based on sign-in state", asyn
   await expect(page).toHaveURL(/\/login\/$/);
 
   await page.goto("/");
-  await page.getByRole("button", { name: "Open demo actions" }).click();
+  await page.getByRole("button", { name: "Open quick actions" }).click();
   await page.getByRole("link", { name: /Household|পরিবার/, exact: true }).click();
   await expect(page).toHaveURL(/\/home\/$/);
   await expect.poll(() => page.evaluate(() => window.localStorage.getItem("shulobh-signed-in"))).toBe("true");

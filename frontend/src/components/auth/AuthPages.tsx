@@ -254,7 +254,7 @@ export function LoginPage() {
         )}
         {passwordMode ? (
           <button className="text-link" style={{ marginTop: 16, background: "none", border: 0, padding: 0 }} type="button" onClick={togglePasswordMode}>
-            {t("loginUseHouseholdDemo")}
+            {t("loginUseHousehold")}
           </button>
         ) : (
           <p className="auth-entry-card">
@@ -321,7 +321,7 @@ export function WholesalerForgotPasswordPage() {
             <CheckCircle2 size={48} aria-hidden="true" />
             <h1>Check your email</h1>
             <p>If a wholesaler account exists for <strong>{submittedEmail}</strong>, reset instructions are on their way.</p>
-            <p className="muted">This is a demo. No email will be sent.</p>
+            <p className="muted">No email will be sent.</p>
             <Link className="button secondary full forgot-back-link" href="/login/"><ArrowLeft size={18} aria-hidden="true" /> Back to login</Link>
           </div>
         ) : (
