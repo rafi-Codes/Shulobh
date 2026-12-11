@@ -50,8 +50,8 @@ import {
   WholesalerProfilePage,
 } from "@/components/wholesaler/WholesalerPages";
 
-type RouteRole = "public" | "buyer" | "delivery" | "wholesaler" | "admin";
-type Screen =
+export type RouteRole = "public" | "buyer" | "delivery" | "wholesaler" | "admin";
+export type Screen =
   | "landing" | "faq" | "login" | "signup" | "delivery-sign-in" | "delivery-sign-up" | "wholesaler-sign-up" | "wholesaler-forgot-password"
   | "campaign-detail" | "campaigns" | "home" | "join" | "notifications"
   | "order-detail" | "orders" | "pledge-confirmed" | "profile" | "savings"
@@ -61,13 +61,13 @@ type Screen =
   | "reference-prices" | "award"
   | "forecast" | "zones" | "statements" | "verification"
   | "wholesaler-insights" | "wholesaler-orders" | "wholesaler-home" | "wholesaler-profile";
-type RouteDefinition = {
+export type RouteDefinition = {
   path: string;
   screen: Screen;
   role: RouteRole;
   render: () => ReactNode;
 };
-type RouteGroup = { role: RouteRole; routes: RouteDefinition[] };
+export type RouteGroup = { role: RouteRole; routes: RouteDefinition[] };
 
 const campaignRoutes: RouteDefinition[] = campaigns.flatMap(({ id }) => [
   {
@@ -161,7 +161,7 @@ const routeGroups: RouteGroup[] = [
     ],
   },
 ];
-const routeTable = routeGroups.flatMap(({ routes }) => routes);
+export const routeTable = routeGroups.flatMap(({ routes }) => routes);
 
 export function generateStaticParams() {
   return routeTable.map(({ path }) => ({ slug: path === "/" ? [] : path.slice(1).split("/") }));

@@ -3,12 +3,13 @@ import Script from "next/script";
 import { Providers } from "@/components/shared/Providers";
 import { SmoothScroll } from "@/components/providers/SmoothScroll";
 import { assetPath } from "@/lib/assets";
+import { env } from "@/lib/env";
 import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Shulobh · সুলভ",
   description: "সম্মিলিত ক্রয়, সবার সাশ্রয়",
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://rafi-codes.github.io"),
+  metadataBase: new URL(env.NEXT_PUBLIC_SITE_URL),
   openGraph: {
     title: "Shulobh · সুলভ",
     description: "Illustrative demo data · Aethermind 2026",
