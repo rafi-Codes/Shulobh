@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { CircleHelp, Languages, MessageCircle, Route, X, Zap } from "lucide-react";
 import Tooltip03 from "@/components/ui/tooltip-03";
 import { useDemoStore } from "@/store/demo-store";
+import { SupportChatWidget } from "@/components/shared/SupportChatWidget";
 
 const tour = [
   ["Pledge", "/campaigns/mirpur-oil/join/"],
@@ -129,21 +130,7 @@ export function DemoMenu({ hasBottomNav = false }: { hasBottomNav?: boolean }) {
       document.body,
     )}
     {supportOpen && createPortal(
-      <div className="dialog-backdrop">
-        <section className="dialog card support-chat-dialog" role="dialog" aria-modal="true" aria-labelledby="support-chat-title">
-          <div className="row" style={{ justifyContent: "space-between" }}>
-            <span className="pill">{t("supportChat")}</span>
-            <button className="icon-button" type="button" aria-label={t("closeSupportChat")} onClick={() => setSupportOpen(false)}>
-              <X size={18} aria-hidden="true" />
-            </button>
-          </div>
-          <h2 id="support-chat-title">{t("supportChatTitle")}</h2>
-          <p className="muted">{t("supportChatDescription")}</p>
-          <Link className="button full" href="/faq/" onClick={() => setSupportOpen(false)}>
-            {t("browseAnswers")}
-          </Link>
-        </section>
-      </div>,
+      <SupportChatWidget open={supportOpen} onClose={() => setSupportOpen(false)} />,
       document.body,
     )}
   </>;

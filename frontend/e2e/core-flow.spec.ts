@@ -225,6 +225,10 @@ test("quick actions expand from a bottom-right floating action button", async ({
   await fab.click();
   await page.getByRole("button", { name: "Support chat" }).click();
   await expect(page.getByRole("dialog", { name: "How can we help?" })).toBeVisible();
+  await expect(page.getByText("Hi! How can we help with your Shulobh purchase today?")).toBeVisible();
+  await page.getByRole("button", { name: "5 out of 5 stars" }).click();
+  await expect(page.getByText("Thanks for your rating")).toBeVisible();
+  await page.keyboard.press("Escape");
   expect(ariaWarnings).toEqual([]);
 });
 
