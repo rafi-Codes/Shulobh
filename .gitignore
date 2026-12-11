@@ -14,3 +14,6 @@ copilot-instructions.md
 
 # Vercel local project settings
 .vercel/
+
+# Local backend configuration
+backend/.env
