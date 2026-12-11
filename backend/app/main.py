@@ -2,10 +2,12 @@ import uuid
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import JSONResponse
 
+from app.core.config import settings
 from app.core.errors import ShulobhError
-from app.db.base import Base
 from app.db.session import engine
 from app.modules.areas.router import router as areas_router
 from app.modules.auth.router import router as auth_router
@@ -19,7 +21,21 @@ from app.modules.payments.router import router as payments_router
 from app.modules.pledges.router import router as pledges_router
 from app.modules.quotations.router import router as quotations_router
 
-app = FastAPI(title="Shulobh API", version="0.1.0")
+app = FastAPI(
+    title="Shulobh API",
+    version="1.0.0",
+    docs_url=None if settings.environment == "production" else "/docs",
+    redoc_url=None if settings.environment == "production" else "/redoc",
+    openapi_url=None if settings.environment == "production" else "/openapi.json",
+)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origins,
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "PATCH", "DELETE"],
+    allow_headers=["Authorization", "Content-Type", "X-Request-ID", "Idempotency-Key"],
+)
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=settings.allowed_hosts)
 app.include_router(auth_router, prefix="/api/v1")
 app.include_router(campaigns_router, prefix="/api/v1")
 app.include_router(pledges_router, prefix="/api/v1")
@@ -39,11 +55,6 @@ async def add_request_id(request: Request, call_next):
     response = await call_next(request)
     response.headers["X-Request-ID"] = request_id
     return response
-
-
-@app.on_event("startup")
-async def create_tables() -> None:
-    Base.metadata.create_all(bind=engine)
 
 
 @app.exception_handler(ShulobhError)
@@ -80,3 +91,10 @@ async def validation_error_handler(
 @app.get("/health")
 async def health() -> dict[str, str]:
     return {"status": "ok", "mode": "demo"}
+
+
+@app.get("/health/ready")
+async def readiness() -> dict[str, str]:
+    with engine.connect() as connection:
+        connection.exec_driver_sql("SELECT 1")
+    return {"status": "ready"}

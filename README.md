@@ -375,6 +375,8 @@ The `backend/`, database, and AI directories will be added **only after December
  
 - Node.js 20 or newer
 - npm, pnpm, or yarn
+- Python 3.12
+- Docker Desktop or Docker Engine
  
 ### Run the frontend mockup
  
@@ -399,6 +401,29 @@ npm run build
 ```
  
 The static site is generated in `frontend/out/` and can be deployed to a static host. There is no `npm run start` script.
+
+### Run the backend
+
+```bash
+cd backend
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+alembic upgrade head
+uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+Use `scripts/reset-demo.sh` from the repository root to recreate seeded demo data.
+
+### Production containers
+
+Copy `.env.example` to `.env`, set secrets and public URLs, then run:
+
+```bash
+docker compose --env-file .env -f docker-compose.prod.yml up --build -d
+```
+
+See [DEPLOYMENT.md](DEPLOYMENT.md) for required variables and health checks.
 
 ### Frontend checks
 

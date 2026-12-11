@@ -2,7 +2,11 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        extra="ignore",
+        env_prefix="",
+    )
 
     database_url: str = "sqlite:///./shulobh.db"
     redis_url: str = "redis://localhost:6379/0"
@@ -24,6 +28,23 @@ class Settings(BaseSettings):
         "reliability": 0.20,
         "distance": 0.10,
     }
+    environment: str = "development"
+    cors_origins: list[str] = ["http://localhost:3000", "http://localhost:3100"]
+    allowed_hosts: list[str] = ["localhost", "127.0.0.1", "testserver"]
+
+    def validate_production(self) -> None:
+        if self.environment.lower() not in {"development", "staging", "production"}:
+            raise ValueError("ENVIRONMENT must be development, staging, or production.")
+        if self.payment_mode not in {"mock", "live"}:
+            raise ValueError("PAYMENT_MODE must be mock or live.")
+        if self.sms_mode not in {"mock", "live"}:
+            raise ValueError("SMS_MODE must be mock or live.")
+        if self.environment == "production":
+            if self.secret_key == "change-this-local-development-secret":
+                raise ValueError("SECRET_KEY must be changed in production.")
+            if self.database_url.startswith("sqlite"):
+                raise ValueError("SQLite is not supported in production.")
 
 
 settings = Settings()
+settings.validate_production()
