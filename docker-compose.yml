@@ -1,4 +1,17 @@
 services:
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:8000/api/v1
+        NEXT_PUBLIC_SITE_URL: http://localhost:3101
+        NEXT_PUBLIC_DEFAULT_LOCALE: bn
+        NEXT_PUBLIC_BASE_PATH:
+    restart: unless-stopped
+    ports:
+      - "3101:80"
+    depends_on:
+      - api
   api:
     build: ./backend
     ports:
@@ -9,8 +22,24 @@ services:
     env_file:
       - ./backend/.env.example
     depends_on:
-      - postgres
-      - redis
+      migrations:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+  migrations:
+    build: ./backend
+    command: alembic upgrade head
+    environment:
+      DATABASE_URL: postgresql+psycopg://shulobh:shulobh@postgres:5432/shulobh
+      REDIS_URL: redis://redis:6379/0
+      ENVIRONMENT: development
+    env_file:
+      - ./backend/.env.example
+    depends_on:
+      postgres:
+        condition: service_healthy
   worker:
     build: ./backend
     command: celery -A app.workers.celery_app worker --loglevel=info
@@ -20,8 +49,10 @@ services:
     env_file:
       - ./backend/.env.example
     depends_on:
-      - postgres
-      - redis
+      migrations:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
   postgres:
     image: postgis/postgis:16-3.4
     environment:
@@ -30,7 +61,22 @@ services:
       POSTGRES_PASSWORD: shulobh
     ports:
       - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U shulobh -d shulobh"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
   redis:
     image: redis:7-alpine
     ports:
       - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  postgres_data:

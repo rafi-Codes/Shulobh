@@ -8,7 +8,8 @@ docker compose up --build
 
 Services:
 
-- Frontend: `http://localhost:3100` with `npm run dev`
+- Frontend: `http://localhost:3101` with Docker Compose
+- Next.js dev server: `http://localhost:3100`
 - API: `http://localhost:8000`
 - API docs: `http://localhost:8000/docs`
 - PostgreSQL: `localhost:5432`
