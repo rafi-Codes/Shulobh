@@ -4,7 +4,7 @@ import Link from "next/link";
 import { createPortal } from "react-dom";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
-import { BarChart3, Languages, MonitorPlay, Moon, RotateCcw, Route, ShieldCheck, ShoppingBag, Store, Sun, Truck, UsersRound, X } from "lucide-react";
+import { Languages, MonitorPlay, Moon, RotateCcw, Route, ShieldCheck, ShoppingBag, Store, Sun, Truck, UsersRound, X } from "lucide-react";
 import Tooltip03 from "@/components/ui/tooltip-03";
 import { useDemoStore } from "@/store/demo-store";
 
@@ -12,7 +12,7 @@ const tour = [
   ["Pledge", "/campaigns/mirpur-oil/join/"],
   ["Campaign fills", "/campaigns/mirpur-oil/"],
   ["Sealed quotes", "/wholesaler/"],
-  ["Award", "/admin/ai/award/"],
+  ["Admin sign in", "/admin/"],
   ["Mock payment", "/pledge-confirmed/"],
   ["Pickup", "/delivery/"],
   ["Door delivery with code", "/delivery/stops/3/"],
@@ -35,13 +35,13 @@ export function DemoMenu({ hasBottomNav = false }: { hasBottomNav?: boolean }) {
   const setLocale = useDemoStore((state) => state.setLocale);
   const setRole = useDemoStore((state) => state.setRole);
   const setSignedIn = useDemoStore((state) => state.setSignedIn);
+  const setAdminAuthenticated = useDemoStore((state) => state.setAdminAuthenticated);
   const destinations = [
     { id: "household", href: "/home/", label: t("demoHousehold"), Icon: UsersRound, color: "household", role: "household" as const },
     { id: "entrepreneur", href: "/home/", label: t("demoMicroEntrepreneur"), Icon: Store, color: "entrepreneur", role: "entrepreneur" as const },
     { id: "delivery", href: "/delivery/", label: "Delivery", Icon: Truck, color: "delivery", role: "delivery" as const },
     { id: "wholesaler", href: "/wholesaler/", label: t("demoWholesaler"), Icon: ShoppingBag, color: "wholesaler", role: "wholesaler" as const },
-    { id: "admin", href: "/admin/", label: "Admin", Icon: ShieldCheck, color: "admin", role: "admin" as const },
-    { id: "insights", href: "/admin/ai/forecast/", label: "AI insights", Icon: BarChart3, color: "insights" },
+    { id: "admin", href: "/admin/", label: t("demoAdmin"), Icon: ShieldCheck, color: "admin", role: "admin" as const },
   ];
 
   useEffect(() => {
@@ -105,7 +105,12 @@ export function DemoMenu({ hasBottomNav = false }: { hasBottomNav?: boolean }) {
               onClick={() => {
                 if (role) {
                   setRole(role);
-                  setSignedIn(true);
+                  if (role === "admin") {
+                    setSignedIn(false);
+                    setAdminAuthenticated(false);
+                  } else {
+                    setSignedIn(true);
+                  }
                 }
                 setOpen(false);
               }}

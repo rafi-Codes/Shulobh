@@ -13,10 +13,10 @@ export const adminDecisions = [
 
 export const automationRules = [
   "Extend once by 24 h",
-  "Merge within 5 km",
-  "Reconfirm if price rises over 5%",
+  "Merge within 3 km only if added delivery stays below 30% of buyer savings",
+  "Keep the ceiling; buyers accept a higher revised price or opt out",
   "Auto-refund up to ৳500",
-  "Absorb up to 3% of a campaign",
+  "Cancel with zero charge if still below MOQ after one extension",
 ];
 
 export const autoLog = [

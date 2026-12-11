@@ -4,6 +4,24 @@ import { resetDemo, useDemoStore } from "@/store/demo-store";
 describe("client-only demo store flow", () => {
   afterEach(() => resetDemo());
 
+  it("keeps admin demo authentication separate from role selection and clears it on role switch", () => {
+    expect(useDemoStore.getState().adminAuthenticated).toBe(false);
+    useDemoStore.getState().setRole("admin");
+    useDemoStore.getState().setSignedIn(true);
+    expect(useDemoStore.getState().adminAuthenticated).toBe(false);
+
+    useDemoStore.getState().setAdminAuthenticated(true);
+    expect(useDemoStore.getState().adminAuthenticated).toBe(true);
+
+    useDemoStore.getState().setRole("household");
+    expect(useDemoStore.getState().adminAuthenticated).toBe(false);
+
+    useDemoStore.getState().setRole("admin");
+    useDemoStore.getState().setAdminAuthenticated(true);
+    useDemoStore.getState().setSignedIn(false);
+    expect(useDemoStore.getState().adminAuthenticated).toBe(false);
+  });
+
   it("runs pledge, neighbors, lock-in, bidding, award, dispatch, and code handover", () => {
     const store = useDemoStore.getState();
     const initialSavings = store.impact.householdSavings.value;

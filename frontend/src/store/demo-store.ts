@@ -108,6 +108,7 @@ type DemoState = {
   theme: Theme;
   role: DemoRole;
   signedIn: boolean;
+  adminAuthenticated: boolean;
   householdProfile: HouseholdProfile;
   deliveryRiderProfile: DeliveryRiderProfile;
   deliveryRiderVerificationDocumentStatuses: DeliveryRiderVerificationDocumentStatuses;
@@ -136,6 +137,7 @@ type DemoState = {
   setTheme: (theme: Theme) => void;
   setRole: (role: DemoRole) => void;
   setSignedIn: (signedIn: boolean) => void;
+  setAdminAuthenticated: (authenticated: boolean) => void;
   setWholesalerVerified: (verified: boolean) => void;
   setWholesalerDocumentStatus: (document: WholesalerDocumentKey, status: WholesalerDocumentStatus) => void;
   markNotificationRead: (id: string) => void;
@@ -190,6 +192,7 @@ function createInitialState() {
     theme: "light" as Theme,
     role: "household" as DemoRole,
     signedIn: false,
+    adminAuthenticated: false,
     wholesalerVerified: true,
     wholesalerDocumentStatuses: { ...initialWholesalerDocumentStatuses },
     notificationReadIds: [],
@@ -251,8 +254,15 @@ export const useDemoStore = create<DemoState>((set, get) => ({
   ...createInitialState(),
   setLocale: (locale) => set({ locale }),
   setTheme: (theme) => set({ theme }),
-  setRole: (role) => set({ role }),
-  setSignedIn: (signedIn) => set({ signedIn }),
+  setRole: (role) => set((state) => ({
+    role,
+    adminAuthenticated: role === "admin" ? state.adminAuthenticated : false,
+  })),
+  setSignedIn: (signedIn) => set((state) => ({
+    signedIn,
+    adminAuthenticated: signedIn ? state.adminAuthenticated : false,
+  })),
+  setAdminAuthenticated: (adminAuthenticated) => set({ adminAuthenticated }),
   setWholesalerVerified: (wholesalerVerified) => set({
     wholesalerVerified,
     wholesalerDocumentStatuses: { ...(wholesalerVerified ? initialWholesalerDocumentStatuses : unsubmittedWholesalerDocumentStatuses) },

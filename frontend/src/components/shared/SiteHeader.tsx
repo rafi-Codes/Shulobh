@@ -20,6 +20,7 @@ export function SiteHeader({ landing = false, hasBottomNav = false }: { landing?
   const pathname = usePathname() ?? "";
   const isWholesalerPortal = pathname.startsWith("/wholesaler");
   const isRiderPortal = pathname.startsWith("/delivery");
+  const isAdminPortal = pathname.startsWith("/admin");
   const signedIn = useDemoStore((state) => state.signedIn);
   const role = useDemoStore((state) => state.role);
   const profile = useDemoStore((state) => state.householdProfile);
@@ -64,9 +65,9 @@ export function SiteHeader({ landing = false, hasBottomNav = false }: { landing?
             wordmarkSize={accountWordmark ? 20 : undefined}
           />
         </Link>
-        {!isWholesalerPortal && !isRiderPortal && <CampaignSearch />}
+        {!isWholesalerPortal && !isRiderPortal && !isAdminPortal && <CampaignSearch />}
         <div className="header-right">
-          {!isWholesalerPortal && !isRiderPortal && <nav className="header-nav" aria-label={t("mainNavigation")}>
+          {!isWholesalerPortal && !isRiderPortal && !isAdminPortal && <nav className="header-nav" aria-label={t("mainNavigation")}>
             <Button20 href="/home/">{t("browse")}</Button20>
             <Button20 href="/orders/">{t("orders")}</Button20>
             <Button20 href="/profile/">{t("profile")}</Button20>
@@ -75,7 +76,7 @@ export function SiteHeader({ landing = false, hasBottomNav = false }: { landing?
             <DemoMenu hasBottomNav={hasBottomNav} />
             {signedIn && <NotificationCenter />}
             <ThemeControls />
-            {signedIn && (
+            {signedIn && role !== "admin" && (
               <Tooltip03 label={t("profile")} placement="bottom">
                 {(tooltipProps) => (
                   <Link

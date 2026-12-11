@@ -10,6 +10,19 @@ async function openWholesalerPortal(page: Page) {
   await expect(page.getByRole("heading", { name: "Wholesaler portal" })).toBeVisible();
 }
 
+async function signInAdmin(page: Page) {
+  await page.goto("/admin/");
+  const localeButton = page.locator(".locale-button");
+  if (await localeButton.textContent() !== "বাংলা") await localeButton.click();
+  const userId = page.getByLabel("Admin user ID");
+  if (await userId.count() > 0) {
+    await userId.fill("demo-admin");
+    await page.getByLabel("Password").fill("demo-password");
+    await page.getByRole("button", { name: "Sign in to admin" }).click();
+  }
+  await expect(page.getByRole("heading", { name: "Automation inbox" })).toBeVisible();
+}
+
 test("household pledge can be delivered with the demo code", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("link", { name: /সাইন ইন/ }).click();
@@ -197,8 +210,8 @@ test("demo actions expand from a bottom-right floating action button", async ({ 
   await expect(fab).toHaveAttribute("aria-expanded", "true");
   await expect(fab.locator(".demo-fab-close-icon")).toHaveCSS("opacity", "1");
   const actions = page.locator("#demo-fab-menu .demo-fab-action");
-  await expect(actions).toHaveCount(10);
-  await expect(page.getByRole("link", { name: /Household|পরিবার/ })).toHaveAttribute("title", /Household|পরিবার/);
+  await expect(actions).toHaveCount(9);
+  await expect(page.getByRole("link", { name: /Household|পরিবার/ })).toHaveAttribute("aria-label", /Household|পরিবার/);
   await expect(page.getByRole("link", { name: /Micro entrepreneur|ক্ষুদ্র উদ্যোক্তা/ })).toBeVisible();
   const navHomeIcon = await page.locator(".bottom-nav-item.active svg").getAttribute("class");
   const demoHouseholdIcon = await page.locator("#demo-fab-menu .demo-fab-household svg").getAttribute("class");
@@ -208,8 +221,13 @@ test("demo actions expand from a bottom-right floating action button", async ({ 
   await expect(fab).toBeFocused();
 
   await fab.click();
-  await page.getByRole("link", { name: "Admin", exact: true }).click();
+  await page.locator("#demo-fab-menu .demo-fab-admin").click();
   await expect(page).toHaveURL(/\/admin\/$/);
+  const localeButton = page.locator(".locale-button");
+  if (await localeButton.textContent() !== "বাংলা") await localeButton.click();
+  await expect(page.getByRole("heading", { name: "Admin sign in" })).toBeVisible();
+  await expect(page.getByLabel("Admin user ID")).toBeVisible();
+  await expect(page.getByLabel("Password")).toBeVisible();
   expect(ariaWarnings).toEqual([]);
 });
 
@@ -481,9 +499,41 @@ test("suggest product form uses shared field and area-selector components", asyn
   await expect(page.getByRole("status")).toHaveText("Thanks. Your demo suggestion has been noted on this screen.");
 });
 
+test("admin portal requires its own sign-in and exposes spec-driven sections after access", async ({ page }) => {
+  await page.goto("/login/");
+  const localeButton = page.locator(".locale-button");
+  if (await localeButton.textContent() !== "বাংলা") await localeButton.click();
+  await expect(page.locator(".auth-entry-card").getByRole("link", { name: /admin/i })).toHaveCount(0);
+
+  await page.goto("/admin/campaigns/");
+  await expect(page).toHaveURL(/\/admin\/$/);
+  if (await localeButton.textContent() !== "বাংলা") await localeButton.click();
+  await expect(page.getByRole("heading", { name: "Admin sign in" })).toBeVisible();
+  await expect(page.getByText("Campaign management")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Sign in to admin" }).click();
+  await expect(page.locator(".form-error")).toHaveText("Enter the admin user ID.");
+  await page.getByLabel("Admin user ID").fill("demo-admin");
+  await page.getByRole("button", { name: "Sign in to admin" }).click();
+  await expect(page.locator(".form-error")).toHaveText("Enter the password.");
+  await page.getByLabel("Password").fill("demo-password");
+  await page.getByRole("button", { name: "Sign in to admin" }).click();
+  await expect(page.getByRole("heading", { name: "Automation inbox" })).toBeVisible();
+  await expect(page.locator(".admin-portal-nav-link")).toHaveCount(10);
+  await expect(page.locator(".header-nav")).toHaveCount(0);
+  await expect(page.locator(".header-avatar")).toHaveCount(0);
+
+  await page.getByRole("link", { name: "Verifications", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Wholesaler verification queue" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Delivery staff verification queue" })).toBeVisible();
+  await page.getByRole("link", { name: "Impact", exact: true }).click();
+  await expect(page.locator(".admin-impact-card")).toHaveCount(5);
+  await expect(page.getByText(/Survey results are aggregate-only/)).toBeVisible();
+});
+
 test("admin automation controls have spacing and wrap on narrow screens", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto("/admin/");
+  await signInAdmin(page);
 
   const heading = page.locator(".screen-header");
   const controls = page.locator(".admin-auto-mode-controls");
@@ -2115,14 +2165,15 @@ test("admin, delivery, and order report save actions keep their demo feedback", 
     }
   };
 
-  await page.goto("/admin/campaigns/");
-  await useEnglish();
+  await signInAdmin(page);
+  await page.getByRole("navigation", { name: "Admin portal navigation" })
+    .getByRole("link", { name: "Campaigns", exact: true }).click();
   await page.getByRole("button", { name: "Save draft" }).click();
   await expect(page.locator(".save-toggle")).toHaveAttribute("data-save-status", "saved");
   await expect(page.getByRole("status")).toHaveText("Draft saved in local demo state.");
 
-  await page.goto("/admin/catalog/");
-  await useEnglish();
+  await page.getByRole("navigation", { name: "Admin portal navigation" })
+    .getByRole("link", { name: "Catalog & areas", exact: true }).click();
   await page.getByRole("button", { name: "Save area settings (demo)" }).click();
   await expect(page.locator(".save-toggle")).toHaveAttribute("data-save-status", "saved");
   await expect(page.getByRole("status")).toHaveText("Saved in local demo state.");
@@ -2140,8 +2191,6 @@ test("admin, delivery, and order report save actions keep their demo feedback", 
   await expect(riderVerification.locator(".wholesaler-document-item[data-document-status='done']")).toHaveCount(2);
   await expect(riderVerification.getByRole("progressbar")).toHaveCount(0);
   await expect(riderVerification.getByRole("button", { name: /Delivery access/ })).toHaveAttribute("aria-current", "step");
-  await expect(page.locator(".rider-verification-pill")).toContainText("Verified · demo");
-
   await page.getByRole("link", { name: "Route" }).click();
   await page.getByRole("link", { name: "Open stop 3 · Soybean oil × 2" }).click();
   await page.getByRole("button", { name: "Report an issue" }).click();

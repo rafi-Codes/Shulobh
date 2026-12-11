@@ -3,20 +3,75 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
+import {
+  BadgeCheck,
+  ChartNoAxesCombined,
+  CircleAlert,
+  Inbox,
+  MapPinned,
+  Megaphone,
+  PackageSearch,
+  Scale,
+  Tags,
+  Truck,
+  type LucideIcon,
+} from "lucide-react";
 import { AppShell } from "@/components/shared/AppShell";
 import { PageHeading } from "@/components/shared/PageHeading";
 import { adminDecisions, adminSummary, autoLog, automationRules } from "@/mock/admin";
 import { forecastHistory, forecastNotes, suggestedZones } from "@/mock/ai";
 import { campaigns, campaignProduct } from "@/mock/campaigns";
 import { quotations, householdTotal } from "@/mock/quotations";
+import { demoDeliveryStaff, demoWholesalers } from "@/mock/demo-scenario";
+import { products, type Product } from "@/mock/products";
+import { formatNumber, taka } from "@/lib/formatters";
 import { useDemoStore } from "@/store/demo-store";
-import { taka } from "@/lib/formatters";
 import { SaveToggle } from "@/components/shared/SaveToggle";
 
-function AiTabs({ active }: { active: "forecast" | "zones" | "award" }) {
-  return <div className="row" style={{ flexWrap: "wrap", marginBottom: 16 }}>
-    {[["forecast", "Demand forecast"], ["zones", "Suggested zones"], ["award", "Award scoring"]].map(([key, label]) => <Link className={`button small ${active === key ? "" : "secondary"}`} href={`/admin/ai/${key}/`} key={key}>{label}</Link>)}
-  </div>;
+type AdminPageKey =
+  | "inbox" | "verifications" | "campaigns" | "reference-prices" | "disputes"
+  | "catalog" | "impact" | "forecast" | "zones" | "award";
+
+const adminNavigation: readonly {
+  key: AdminPageKey;
+  href: string;
+  labelKey: string;
+  Icon: LucideIcon;
+}[] = [
+  { key: "inbox", href: "/admin/", labelKey: "navInbox", Icon: Inbox },
+  { key: "verifications", href: "/admin/verifications/", labelKey: "navVerifications", Icon: BadgeCheck },
+  { key: "campaigns", href: "/admin/campaigns/", labelKey: "navCampaigns", Icon: Megaphone },
+  { key: "reference-prices", href: "/admin/reference-prices/", labelKey: "navReferencePrices", Icon: Tags },
+  { key: "disputes", href: "/admin/disputes/", labelKey: "navDisputes", Icon: CircleAlert },
+  { key: "catalog", href: "/admin/catalog/", labelKey: "navCatalog", Icon: PackageSearch },
+  { key: "impact", href: "/admin/impact/", labelKey: "navImpact", Icon: Scale },
+  { key: "forecast", href: "/admin/ai/forecast/", labelKey: "navForecast", Icon: ChartNoAxesCombined },
+  { key: "zones", href: "/admin/ai/zones/", labelKey: "navZones", Icon: MapPinned },
+  { key: "award", href: "/admin/ai/award/", labelKey: "navAward", Icon: Truck },
+];
+
+function AdminPortalFrame({ active, children }: { active: AdminPageKey; children: React.ReactNode }) {
+  const t = useTranslations("adminPortal");
+  return (
+    <AppShell showBackButton={false}>
+      <div className="admin-portal-layout">
+        <nav className="admin-portal-nav" aria-label={t("navLabel")}>
+          {adminNavigation.map(({ key, href, labelKey, Icon }) => (
+            <Link
+              key={key}
+              href={href}
+              className={`admin-portal-nav-link${active === key ? " is-active" : ""}`}
+              aria-current={active === key ? "page" : undefined}
+            >
+              <Icon size={18} aria-hidden="true" />
+              <span>{t(labelKey)}</span>
+            </Link>
+          ))}
+        </nav>
+        <div className="admin-portal-content">{children}</div>
+      </div>
+    </AppShell>
+  );
 }
 
 export function AdminInboxPage() {
@@ -29,7 +84,7 @@ export function AdminInboxPage() {
     setPending((items) => items.filter((decision) => decision.id !== id));
     setLog((items) => [{ title: `${action}: ${item.title}`, detail: "Human review completed · demo", why: item.detail }, ...items]);
   }
-  return <AppShell>
+  return <AdminPortalFrame active="inbox">
     <PageHeading title="Automation inbox" subtitle="Admin · Demo data" />
     <div className="admin-auto-mode-controls">
       <span className="pill">Auto mode: {autoMode ? "ON" : "OFF"}</span>
@@ -60,13 +115,12 @@ export function AdminInboxPage() {
         <section className="card"><h2 className="card-title">Done automatically · demo</h2>{log.map((item, index) => <div key={`${item.title}-${index}`} style={{ padding: "12px 0", borderBottom: "1px solid var(--divider)" }}><strong>{item.title}</strong><p className="muted" style={{ margin: "4px 0" }}>{item.detail}</p><small><b>Why:</b> {item.why}</small></div>)}</section>
       </div>
     </div>
-  </AppShell>;
+  </AdminPortalFrame>;
 }
 
 export function ForecastPage() {
-  return <AppShell>
+  return <AdminPortalFrame active="forecast">
     <PageHeading title="Admin · AI insights" subtitle="Suggestions only · Static illustrative data" />
-    <AiTabs active="forecast" />
     <div className="grid grid-2">
       <section className="card">
         <div className="row" style={{ justifyContent: "space-between" }}><h2 className="card-title">Demand forecast</h2><span className="pill">Medium confidence</span></div>
@@ -87,7 +141,7 @@ export function ForecastPage() {
       </div>
     </div>
     <p className="footer">Forecasts only guide you. They never block or change a campaign.</p>
-  </AppShell>;
+  </AdminPortalFrame>;
 }
 
 const hexCells = [
@@ -99,9 +153,8 @@ const hexCells = [
 
 export function ZonesPage() {
   const [draft, setDraft] = useState("");
-  return <AppShell>
+  return <AdminPortalFrame active="zones">
     <PageHeading title="Admin · AI insights" subtitle="Suggestions only · Static illustrative grid" />
-    <AiTabs active="zones" />
     <div className="grid grid-2">
       <section className="card">
         <h2 className="card-title">Suggested zones · 500 m cells</h2>
@@ -122,7 +175,7 @@ export function ZonesPage() {
       </div>
     </div>
     <p className="footer">Nothing is created without your approval. Only the area or a grid cell is used, never an exact address.</p>
-  </AppShell>;
+  </AdminPortalFrame>;
 }
 
 export function AwardPage() {
@@ -130,9 +183,8 @@ export function AwardPage() {
   const setAccepted = useDemoStore((state) => state.setAwardAccepted);
   const quoteSubmitted = useDemoStore((state) => state.quoteSubmitted);
   const [picked, setPicked] = useState<string | null>(null);
-  return <AppShell>
+  return <AdminPortalFrame active="award">
     <PageHeading title="Admin · AI insights" subtitle="Suggestions only · Static illustrative scores" />
-    <AiTabs active="award" />
     <div className="grid grid-2">
       <section className="card">
         <div className="row" style={{ justifyContent: "space-between" }}><h2 className="card-title">Sealed quote comparison · 90 bottles</h2>{quoteSubmitted && <span className="pill">New demo quote received</span>}</div>
@@ -148,40 +200,281 @@ export function AwardPage() {
       </div>
     </div>
     <p className="footer">The system suggests. A person approves every award, and each choice is saved in the audit log.</p>
-  </AppShell>;
+  </AdminPortalFrame>;
 }
 
 export function AdminVerificationsPage() {
-  const [status, setStatus] = useState("Needs review");
-  return <AppShell><PageHeading title="Wholesaler verifications" /><section className="card">
-    <div className="row" style={{ justifyContent: "space-between" }}><h2 className="card-title">Karim Traders (demo)</h2><span className="pill">{status}</span></div>
-    <p>Trade licence and packaged goods declaration are ready for review (demo placeholders).</p>
-    <div className="row"><button className="button" onClick={() => setStatus("Verified")}>Verify wholesaler</button><button className="button secondary" onClick={() => setStatus("Needs changes · missing document")}>Request changes</button></div>
-    <p className="muted">No document upload, verification service, or real identity check is used.</p>
-  </section></AppShell>;
+  const t = useTranslations("adminPortal");
+  const [wholesalerStatus, setWholesalerStatus] = useState<Record<string, "review" | "verified">>({});
+  const [riderStatus, setRiderStatus] = useState<Record<string, "review" | "verified">>({});
+  const [notice, setNotice] = useState("");
+  return <AdminPortalFrame active="verifications">
+    <PageHeading title="Verification queues" subtitle={t("verificationSubtitle")} />
+    <div className="grid grid-2 admin-verification-queues">
+      <section className="card">
+        <h2 className="card-title">{t("wholesalerQueueTitle")}</h2>
+        <div className="admin-verification-list">
+          {demoWholesalers.map((wholesaler) => {
+            const verified = wholesalerStatus[wholesaler.id] === "verified" || (wholesaler.verified && wholesalerStatus[wholesaler.id] !== "review");
+            return (
+              <article className="admin-verification-item" key={wholesaler.id}>
+                <div>
+                  <h3>{wholesaler.name}</h3>
+                  <p className="muted">{t(verified ? "verifiedStatus" : "needsReviewStatus")} · {t("depositLabel")}: {taka(wholesaler.depositPaisa / 100)}</p>
+                </div>
+                <div className="row admin-verification-actions">
+                  <button className="button small" type="button" disabled={verified} onClick={() => {
+                    setWholesalerStatus((current) => ({ ...current, [wholesaler.id]: "verified" }));
+                    setNotice(t("verificationSaved"));
+                  }}>{t("verifyAction")}</button>
+                  <button className="button small secondary" type="button" onClick={() => {
+                    setWholesalerStatus((current) => ({ ...current, [wholesaler.id]: "review" }));
+                    setNotice(t("verificationSaved"));
+                  }}>{t("requestChangesAction")}</button>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      </section>
+      <section className="card">
+        <h2 className="card-title">{t("riderQueueTitle")}</h2>
+        <div className="admin-verification-list">
+          {demoDeliveryStaff.map((rider) => {
+            const verified = riderStatus[rider.id] === "verified";
+            return (
+              <article className="admin-verification-item" key={rider.id}>
+                <div>
+                  <h3>{rider.displayName}</h3>
+                  <p className="muted">{t(rider.areaId === "mirpur-10" ? "areaMirpur" : "areaMohammadpur")} · {t(verified ? "verifiedStatus" : "needsReviewStatus")}</p>
+                </div>
+                <div className="row admin-verification-actions">
+                  <button className="button small" type="button" disabled={verified} onClick={() => {
+                    setRiderStatus((current) => ({ ...current, [rider.id]: "verified" }));
+                    setNotice(t("verificationSaved"));
+                  }}>{t("verifyAction")}</button>
+                  <button className="button small secondary" type="button" onClick={() => {
+                    setRiderStatus((current) => ({ ...current, [rider.id]: "review" }));
+                    setNotice(t("verificationSaved"));
+                  }}>{t("requestChangesAction")}</button>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      </section>
+    </div>
+    {notice && <p className="pill" role="status">{notice}</p>}
+    <p className="demo-note">{t("verificationDemoNote")}</p>
+  </AdminPortalFrame>;
 }
 
 export function AdminCampaignsPage() {
   const saveT = useTranslations("saveActions");
   const [notice, setNotice] = useState("");
-  return <AppShell><PageHeading title="Campaign management" subtitle="Create, edit, extend, or cancel · demo UI" />
+  return <AdminPortalFrame active="campaigns"><PageHeading title="Campaign management" subtitle="Create, edit, extend, or cancel · demo UI" />
     <div className="grid grid-2">{campaigns.map((campaign) => <section className="card" key={campaign.id}><h2 className="card-title">{campaignProduct(campaign.productId).name} · {campaign.area}</h2><p>{campaign.households} households · {campaign.pledgedUnits}/{campaign.targetUnits} units · closes {campaign.closeDate}</p><div className="row" style={{ flexWrap: "wrap" }}><button className="button small secondary" onClick={() => setNotice(`${campaign.id} extended 24 hours (demo).`)}>Extend 24 h</button><button className="button small secondary" onClick={() => setNotice(`${campaign.id} edit mode opened (demo).`)}>Edit</button><button className="button small" onClick={() => setNotice(`${campaign.id} marked for cancellation review (demo).`)}>Cancel</button></div></section>)}</div>{notice && <p role="status" className="pill">{notice}</p>}
     <section className="card" style={{ marginTop: 16 }}><h2 className="card-title">Create campaign · demo shell</h2><div className="grid grid-2"><label className="field"><span>Product</span><select className="select">{campaigns.slice(0, 3).map((item) => <option key={item.id}>{campaignProduct(item.productId).name}</option>)}</select></label><label className="field"><span>Area</span><select className="select"><option>Mirpur 10</option><option>Mohammadpur</option></select></label></div><SaveToggle size="sm" idleText={saveT("saveCampaignDraft")} savedText={saveT("campaignDraftSaved")} onSave={() => { setNotice(saveT("campaignDraftSavedNotice")); return true; }} /></section>
-  </AppShell>;
+  </AdminPortalFrame>;
 }
 
 export function AdminDisputesPage() {
   const [decision, setDecision] = useState("");
-  return <AppShell><PageHeading title="Problem reports and disputes" /><section className="card">
+  return <AdminPortalFrame active="disputes"><PageHeading title="Problem reports and disputes" /><section className="card">
     <p className="pill">Open · demo report</p><h2 className="card-title">Soybean oil · damaged item (demo)</h2><p>Order SH-1042 · Household address not shown to admin here.</p><div className="card advisory"><strong>Photo attachment</strong><p>No uploaded image in this mock report.</p></div>
     <div className="row" style={{ flexWrap: "wrap" }}><button className="button" onClick={() => setDecision("Refund ৳240 approved within automatic limit (demo).")}>Approve ৳240 refund</button><button className="button secondary" onClick={() => setDecision("Refund request sent for human review (demo).")}>Escalate</button><button className="button secondary" onClick={() => setDecision("Report closed as resolved (demo).")}>Resolve</button></div>{decision && <p role="status" className="saving">{decision}</p>}
-  </section></AppShell>;
+  </section></AdminPortalFrame>;
 }
 
 export function AdminCatalogPage() {
   const saveT = useTranslations("saveActions");
   const [saved, setSaved] = useState(false);
-  return <AppShell><PageHeading title="Catalog and service areas" subtitle="Packaged groceries in standard units only" />
+  return <AdminPortalFrame active="catalog"><PageHeading title="Catalog and service areas" subtitle="Packaged groceries in standard units only" />
     <div className="grid grid-2"><section className="card"><h2 className="card-title">Products</h2><div className="table-wrap"><table><thead><tr><th>Product</th><th>Pack</th><th>Retail ref (demo)</th></tr></thead><tbody>{campaigns.slice(0, 3).map((campaign) => { const product = campaignProduct(campaign.productId); return <tr key={product.id}><td>{product.name}</td><td>{product.pack}</td><td>{taka(product.retailPrice)}</td></tr>; })}</tbody></table></div></section><section className="card"><h2 className="card-title">Service areas</h2><label className="field"><span>Area name</span><input className="input" defaultValue="Mirpur 10 (demo)" /></label><label className="field"><span>Delivery radius (km)</span><input className="input" type="number" defaultValue={5} /></label><SaveToggle idleText={saveT("saveAreaSettings")} savedText={saveT("areaSettingsSaved")} onSave={() => { setSaved(true); return true; }} />{saved && <p role="status">{saveT("areaSettingsSavedNotice")}</p>}</section></div>
-  </AppShell>;
+  </AdminPortalFrame>;
+}
+
+export function AdminReferencePricesPage() {
+  const t = useTranslations("adminPortal");
+  const locale = useDemoStore((state) => state.locale);
+  const [priceRows, setPriceRows] = useState<Product[]>(() => products.map((product) => ({ ...product })));
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+
+  function updateProduct(productId: Product["id"], change: Partial<Product>) {
+    setPriceRows((rows) => rows.map((product) => (
+      product.id === productId ? { ...product, ...change } : product
+    )));
+    setError("");
+    setNotice("");
+  }
+
+  function savePrices() {
+    const invalid = priceRows.some((product) => (
+      !Number.isFinite(product.retailPrice)
+      || product.retailPrice <= 0
+      || !/^\d{4}-\d{2}-\d{2}$/.test(product.referenceAsOf)
+    ));
+    if (invalid) {
+      setError(t("referencePriceValidation"));
+      return false;
+    }
+    setError("");
+    setNotice(t("referencePricesSaved"));
+    return true;
+  }
+
+  return (
+    <AdminPortalFrame active="reference-prices">
+      <PageHeading title={t("priceFeedTitle")} subtitle={t("priceFeedSubtitle")} />
+      <section className="card admin-reference-prices">
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>{t("productLabel")}</th>
+                <th>{t("brandLabel")}</th>
+                <th>{t("packLabel")}</th>
+                <th>{t("retailPriceLabel")}</th>
+                <th>{t("referenceSourceLabel")}</th>
+                <th>{t("referenceDateLabel")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {priceRows.map((product) => (
+                <tr key={product.id}>
+                  <td>{locale === "bn" ? product.nameBn : product.name}</td>
+                  <td>{product.brand}</td>
+                  <td>{locale === "bn" ? product.packBn : product.pack}</td>
+                  <td>
+                    <input
+                      className="input admin-price-input"
+                      type="number"
+                      inputMode="decimal"
+                      min="0.01"
+                      step="0.01"
+                      aria-label={`${t("retailPriceLabel")} · ${product.name}`}
+                      value={product.retailPrice}
+                      onChange={(event) => updateProduct(product.id, { retailPrice: Number(event.currentTarget.value) })}
+                    />
+                  </td>
+                  <td>
+                    <select
+                      className="select admin-source-select"
+                      aria-label={`${t("referenceSourceLabel")} · ${product.name}`}
+                      value={product.referenceSource}
+                      onChange={(event) => {
+                        if (event.currentTarget.value !== "DAM" && event.currentTarget.value !== "TCB") {
+                          throw new RangeError("Reference price source must be DAM or TCB.");
+                        }
+                        updateProduct(product.id, { referenceSource: event.currentTarget.value });
+                      }}
+                    >
+                      <option value="DAM">{t("damSource")}</option>
+                      <option value="TCB">{t("tcbSource")}</option>
+                    </select>
+                  </td>
+                  <td>
+                    <input
+                      className="input admin-date-input"
+                      type="date"
+                      aria-label={`${t("referenceDateLabel")} · ${product.name}`}
+                      value={product.referenceAsOf}
+                      onChange={(event) => updateProduct(product.id, { referenceAsOf: event.currentTarget.value })}
+                    />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {error && <p className="form-error" role="alert">{error}</p>}
+        <SaveToggle
+          idleText={t("saveReferencePrices")}
+          savedText={t("saveReferencePrices")}
+          onSave={savePrices}
+        />
+        {notice && <p className="pill" role="status">{notice}</p>}
+        <p className="demo-note">{t("referencePriceDemoNote")}</p>
+      </section>
+    </AdminPortalFrame>
+  );
+}
+
+export function AdminImpactPage() {
+  const t = useTranslations("adminPortal");
+  const locale = useDemoStore((state) => state.locale);
+  const impact = useDemoStore((state) => state.impact);
+  const perUnit = impact.perUnitPriceReduction.value;
+  const savings = impact.householdSavings.value;
+  const survey = impact.vulnerableHouseholds.value;
+  const volumes = impact.essentialFoodVolume.value;
+  const entrepreneurs = impact.microEntrepreneursEnabled.value;
+  const metrics = [
+    {
+      key: "price-reduction",
+      title: t("impactPriceReduction"),
+      value: perUnit ? `${taka(perUnit.averagePaisa / 100, locale)} · ${formatNumber(perUnit.percent, locale)}%` : t("notAvailable"),
+      formula: t("impactPriceFormula"),
+      source: impact.perUnitPriceReduction.source,
+      asOf: impact.perUnitPriceReduction.asOf,
+    },
+    {
+      key: "household-savings",
+      title: t("impactHouseholdSavings"),
+      value: savings ? taka(savings.totalPaisa / 100, locale) : t("notAvailable"),
+      detail: savings ? t("impactPerHousehold", { amount: taka(savings.perHouseholdPaisa / 100, locale) }) : undefined,
+      formula: t("impactSavingsFormula"),
+      source: impact.householdSavings.source,
+      asOf: impact.householdSavings.asOf,
+    },
+    {
+      key: "vulnerability",
+      title: t("impactVulnerableHouseholds"),
+      value: survey ? `${formatNumber(survey.count, locale)} · ${formatNumber(survey.percentOfSurveyed, locale)}%` : t("notAvailable"),
+      detail: survey ? t("impactSurveyCount", { count: formatNumber(survey.surveyedCount, locale) }) : undefined,
+      formula: t("impactVulnerableFormula"),
+      source: impact.vulnerableHouseholds.source,
+      asOf: impact.vulnerableHouseholds.asOf,
+    },
+    {
+      key: "volume",
+      title: t("impactFoodVolume"),
+      value: volumes ? volumes.map(({ quantity, unit }) => `${formatNumber(quantity, locale)} ${unit}`).join(" · ") : t("notAvailable"),
+      formula: t("impactVolumeFormula"),
+      source: impact.essentialFoodVolume.source,
+      asOf: impact.essentialFoodVolume.asOf,
+    },
+    {
+      key: "entrepreneurs",
+      title: t("impactEntrepreneurs"),
+      value: entrepreneurs ? formatNumber(entrepreneurs.count, locale) : t("notAvailable"),
+      detail: entrepreneurs ? t("impactAverageMargin", { amount: taka(entrepreneurs.averageMarginSavedPaisa / 100, locale) }) : undefined,
+      formula: t("impactEntrepreneursFormula"),
+      source: impact.microEntrepreneursEnabled.source,
+      asOf: impact.microEntrepreneursEnabled.asOf,
+    },
+  ];
+
+  return (
+    <AdminPortalFrame active="impact">
+      <PageHeading title={t("impactTitle")} subtitle={t("impactSubtitle")} />
+      <div className="grid grid-2 admin-impact-grid">
+        {metrics.map((metric) => (
+          <article className="card admin-impact-card" key={metric.key}>
+            <p className="eyebrow">{metric.title}</p>
+            <p className="stats-value">{metric.value}</p>
+            {metric.detail && <p className="muted">{metric.detail}</p>}
+            <dl className="admin-impact-meta">
+              <div><dt>{t("impactFormula")}</dt><dd>{metric.formula}</dd></div>
+              <div><dt>{t("impactSource")}</dt><dd>{metric.source}</dd></div>
+              {metric.asOf && <div><dt>{t("impactAsOfLabel")}</dt><dd>{t("impactAsOf", { date: metric.asOf })}</dd></div>}
+            </dl>
+          </article>
+        ))}
+      </div>
+      <p className="card advisory admin-impact-privacy-note">{t("impactAggregateNote")}</p>
+      <p className="demo-note">{t("impactDemoNote")}</p>
+    </AdminPortalFrame>
+  );
 }

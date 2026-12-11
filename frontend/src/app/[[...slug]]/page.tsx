@@ -5,6 +5,7 @@ import { FaqPage } from "@/components/landing/FaqSection";
 import { HexBackground } from "@/components/shared/HexBackground";
 import { LoginPage, SignupPage, WholesalerForgotPasswordPage } from "@/components/auth/AuthPages";
 import { WholesalerSignUpPage } from "@/components/auth/WholesalerSignUpPage";
+import { AdminRouteGate } from "@/components/admin/AdminAuthPages";
 import { campaigns } from "@/mock/campaigns";
 import { deliveryStop } from "@/mock/delivery";
 import {
@@ -34,7 +35,9 @@ import {
   AdminCampaignsPage,
   AdminCatalogPage,
   AdminDisputesPage,
+  AdminImpactPage,
   AdminInboxPage,
+  AdminReferencePricesPage,
   AdminVerificationsPage,
   AwardPage,
   ZonesPage,
@@ -54,7 +57,8 @@ type Screen =
   | "order-detail" | "orders" | "pledge-confirmed" | "profile" | "savings"
   | "suggest" | "terms-privacy" | "delivery-earnings" | "delivery-home" | "delivery-profile"
   | "delivery-route" | "delivery-stop" | "admin-campaigns" | "admin-catalog"
-  | "admin-disputes" | "admin-inbox" | "admin-verifications" | "award"
+  | "admin-disputes" | "admin-inbox" | "admin-impact" | "admin-verifications"
+  | "reference-prices" | "award"
   | "forecast" | "zones" | "statements" | "verification"
   | "wholesaler-insights" | "wholesaler-orders" | "wholesaler-home" | "wholesaler-profile";
 type RouteDefinition = {
@@ -144,14 +148,16 @@ const routeGroups: RouteGroup[] = [
   {
     role: "admin",
     routes: [
-      { path: "/admin", screen: "admin-inbox", role: "admin", render: () => <AdminInboxPage /> },
-      { path: "/admin/ai/forecast", screen: "forecast", role: "admin", render: () => <ForecastPage /> },
-      { path: "/admin/ai/zones", screen: "zones", role: "admin", render: () => <ZonesPage /> },
-      { path: "/admin/ai/award", screen: "award", role: "admin", render: () => <AwardPage /> },
-      { path: "/admin/verifications", screen: "admin-verifications", role: "admin", render: () => <AdminVerificationsPage /> },
-      { path: "/admin/campaigns", screen: "admin-campaigns", role: "admin", render: () => <AdminCampaignsPage /> },
-      { path: "/admin/disputes", screen: "admin-disputes", role: "admin", render: () => <AdminDisputesPage /> },
-      { path: "/admin/catalog", screen: "admin-catalog", role: "admin", render: () => <AdminCatalogPage /> },
+      { path: "/admin", screen: "admin-inbox", role: "admin", render: () => <AdminRouteGate isEntry><AdminInboxPage /></AdminRouteGate> },
+      { path: "/admin/ai/forecast", screen: "forecast", role: "admin", render: () => <AdminRouteGate><ForecastPage /></AdminRouteGate> },
+      { path: "/admin/ai/zones", screen: "zones", role: "admin", render: () => <AdminRouteGate><ZonesPage /></AdminRouteGate> },
+      { path: "/admin/ai/award", screen: "award", role: "admin", render: () => <AdminRouteGate><AwardPage /></AdminRouteGate> },
+      { path: "/admin/verifications", screen: "admin-verifications", role: "admin", render: () => <AdminRouteGate><AdminVerificationsPage /></AdminRouteGate> },
+      { path: "/admin/campaigns", screen: "admin-campaigns", role: "admin", render: () => <AdminRouteGate><AdminCampaignsPage /></AdminRouteGate> },
+      { path: "/admin/reference-prices", screen: "reference-prices", role: "admin", render: () => <AdminRouteGate><AdminReferencePricesPage /></AdminRouteGate> },
+      { path: "/admin/impact", screen: "admin-impact", role: "admin", render: () => <AdminRouteGate><AdminImpactPage /></AdminRouteGate> },
+      { path: "/admin/disputes", screen: "admin-disputes", role: "admin", render: () => <AdminRouteGate><AdminDisputesPage /></AdminRouteGate> },
+      { path: "/admin/catalog", screen: "admin-catalog", role: "admin", render: () => <AdminRouteGate><AdminCatalogPage /></AdminRouteGate> },
     ],
   },
 ];

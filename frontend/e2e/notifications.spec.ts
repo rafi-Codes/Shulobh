@@ -26,6 +26,11 @@ test("the notification center follows each signed-in role and keeps read state",
     await page.getByRole("button", { name: "Open demo actions" }).click();
     await page.getByRole("link", { name: role.name, exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`${role.path}/?$`));
+    if (role.name === "Admin") {
+      await page.getByLabel("Admin user ID").fill("demo-admin");
+      await page.getByLabel("Password").fill("demo-password");
+      await page.getByRole("button", { name: "Sign in to admin" }).click();
+    }
 
     const trigger = page.locator(".notification-trigger");
     await page.keyboard.press("Escape");
