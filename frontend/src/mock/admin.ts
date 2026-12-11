@@ -22,5 +22,5 @@ export const automationRules = [
 export const autoLog = [
   { title: "Refund issued", detail: "৳240 · within limit", why: "The reported short item was below the ৳500 auto limit." },
   { title: "Campaign extended", detail: "Mirpur 10 · 24 h", why: "Participation was still growing near the deadline." },
-  { title: "Price reconfirmed", detail: "Chili powder · 4% change", why: "The change stayed below the 5% reconfirmation threshold." },
+  { title: "No merge needed", detail: "Mirpur 10 · soybean oil", why: "The nearby pool was within the 3 km radius and stayed below the 30% added-delivery share limit." },
 ];

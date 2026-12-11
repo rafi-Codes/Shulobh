@@ -208,7 +208,7 @@ export function AwardPage() {
         <section className="card admin-award-cost"><h2 className="card-title">What households would pay</h2><div className="cost-line"><span>Karim · 2 × ৳800 + ৳40 + ৳10</span><strong>{taka(householdTotal(800))}</strong></div><div className="cost-line"><span>Fresh Mart · 2 × ৳805 + ৳40 + ৳10</span><strong>{taka(householdTotal(805))}</strong></div><p className="eyebrow">Product cost + delivery share + platform fee · demo</p></section>
       </div>
     </div>
-    <p className="footer admin-screen-note">The system suggests. A person approves every award, and each choice is saved in the audit log.</p>
+    <p className="footer admin-screen-note">Awards are selected automatically by the 70% price, 20% reliability, 10% distance score. Manual intervention is an exception and is saved in the demo audit log.</p>
   </AdminPortalFrame>;
 }
 
