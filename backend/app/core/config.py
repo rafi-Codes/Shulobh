@@ -4,7 +4,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
-    database_url: str = "postgresql+psycopg://shulobh:shulobh@localhost:5432/shulobh"
+    database_url: str = "sqlite:///./shulobh.db"
     redis_url: str = "redis://localhost:6379/0"
     secret_key: str = "change-this-local-development-secret"
     payment_mode: str = "mock"
@@ -19,6 +19,11 @@ class Settings(BaseSettings):
     household_unit_cap: int = 2
     platform_fee_paisa: int = 1000
     max_delivery_attempts: int = 3
+    award_weights: dict[str, float] = {
+        "price": 0.70,
+        "reliability": 0.20,
+        "distance": 0.10,
+    }
 
 
 settings = Settings()

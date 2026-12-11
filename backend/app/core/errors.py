@@ -10,7 +10,9 @@ class ApiErrorPayload:
 
 
 class ShulobhError(Exception):
-    def __init__(self, code: str, message: str, details: dict[str, Any] | None = None) -> None:
+    def __init__(
+        self, code: str, message: str, details: dict[str, Any] | None = None
+    ) -> None:
         super().__init__(message)
         self.payload = ApiErrorPayload(code, message, details or {})
 

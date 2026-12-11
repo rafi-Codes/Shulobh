@@ -17,3 +17,7 @@ copilot-instructions.md
 
 # Local backend configuration
 backend/.env
+backend/.venv/
+backend/shulobh.db
+__pycache__/
+*.pyc
