@@ -22,6 +22,20 @@ export type BidRank = {
   total: number;
 };
 
+export type BidRankBand = "top" | "middle" | "bottom";
+
+export function getBidRankBand(rank: number, total: number): BidRankBand {
+  if (!Number.isInteger(rank) || !Number.isInteger(total) || rank < 1 || total < 1 || rank > total) {
+    throw new RangeError("Bid rank and total must be valid positive integers.");
+  }
+  if (total === 1) return "top";
+  const topEnd = Math.ceil(total / 3);
+  const middleEnd = Math.ceil((total * 2) / 3);
+  if (rank <= topEnd) return "top";
+  if (rank <= middleEnd) return "middle";
+  return "bottom";
+}
+
 export type BidScores = {
   ranked: RankedBidScore[];
   rankFor: (bidId: string) => BidRank | undefined;

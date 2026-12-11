@@ -76,7 +76,7 @@ Neighbors in the same community often need the same things, but they have no str
 Shulobh turns individual purchasing demand into **collective bargaining power**:
  
 - **Pool demand.** Households in the same area pledge quantities to a group purchase (a *campaign*) against a transparent **Max Ceiling Price**. Micro-entrepreneurs buy in their own B2B pools.
-- **Make wholesalers compete.** Verified wholesalers carrying the exact brand submit sealed bids in a 4-hour round and see only their live rank.
+- **Make wholesalers compete.** Verified wholesalers carrying the exact brand submit sealed bids in a 4-hour round and see only a broad rank range (top, middle, or lower), never competitor prices or exact ranks.
 - **Pick best value.** The system auto-awards on a weighted score (70% price, 20% wholesaler reliability, 10% distance). If the winning bid is below the ceiling, every buyer pays the lower price.
 - **Deliver to the door.** Delivery staff pick up intact factory-sealed units from the wholesaler and deliver to each buyer.
 - **Stay fair.** Household pools have per-address and per-device unit caps and a 110% waitlist buffer, so shopkeepers cannot hoard them and late cancellations do not collapse an order.
@@ -106,7 +106,7 @@ Shulobh turns individual purchasing demand into **collective bargaining power**:
  
 1. **Buyers pledge.** They choose a quantity within their pool's cap and a delivery address, and see the Max Ceiling Price, delivery share, and platform fee before confirming. The pledge window is 24 to 36 hours (household pools) or 48 hours (B2B pools). The first 100% of the MOQ is confirmed, and pledges up to 110% join a waitlist.
 2. **The Lock-In Cutoff** locks cancellations once the pool reaches 90% of the MOQ or enters the final 4 hours, and the waitlist auto-fills any dropouts. If the campaign is below target at its deadline, the [below-target rules](#-campaigns-below-target) apply.
-3. **Wholesalers bid.** Verified wholesalers submit sealed bids at or below the ceiling within 4 hours and see only their live rank. Winning bids are binding for 12 hours.
+3. **Wholesalers bid.** Verified wholesalers submit sealed bids at or below the ceiling within 4 hours and see only a broad live rank range, with competitor prices and identities hidden. Winning bids are binding for 12 hours.
 4. **Shulobh awards the order** automatically within 2 hours, to the best-scored bid (70% price, 20% reliability, 10% distance).
 5. **Payment depends on the goods.** Non-perishable branded goods confirm immediately as cash on delivery. Perishable goods are pre-paid digitally within 2 hours, and unpaid orders release to the waitlist.
 6. **The wholesaler prepares the order** with a dispatch note listing the units for each buyer.
@@ -121,7 +121,7 @@ Shulobh turns individual purchasing demand into **collective bargaining power**:
 | :--- | :--- | :--- |
 | **1. Pledge window** | 24 to 36 hours (household) or 48 hours (B2B) | Buyers pledge factory-sealed units against a Max Ceiling Price. Pledges are accepted up to 110% of the MOQ. |
 | **2. Lock-In Cutoff** | 4 hours before pledge close | Cancellations lock at 90% of the MOQ or in the final 4 hours. The waitlist fills prior dropouts. |
-| **3. Sealed bidding** | 4 hours | Verified wholesalers bid at or below the ceiling and see only their live rank. |
+| **3. Sealed bidding** | 4 hours | Verified wholesalers bid at or below the ceiling and see only their top, middle, or lower rank range. |
 | **4. Award and pre-pay gate** | 2 hours | The system auto-awards the winning bid. Perishables get a 2-hour digital payment window, and non-perishable branded goods confirm as cash on delivery. |
 | **5. Pickup and delivery** | Next morning (12 to 24 hours) | The rider verifies seals and expiry dates, then delivers door to door with the 4-digit delivery code. |
  
@@ -244,7 +244,7 @@ AI is part of the product design, not a prompt wrapper. Planned components:
 | Phase | Dates | Status |
 | :--- | :--- | :--- |
 | Repository created | On or after Nov 25, 2026 | ✅ Done |
-| **Round 1:** Static frontend mockup and documentation | Until Dec 5, 2026 | ✅ Current |
+| **Round 1:** Static frontend mockup and documentation | Until Dec 5, 2026 | ✅ Complete |
 | Round 1 judging and Top 50 announcement | Dec 9, 2026 | ⏳ Upcoming |
 | Finalist confirmation | Dec 9 12:00 PM to Dec 11 11:59 AM | ⏳ Upcoming |
 | **Round 3:** 10-day build (backend, database, AI) | Dec 11 12:00 PM to Dec 20 11:59 PM | ⏳ Upcoming |
@@ -252,9 +252,15 @@ AI is part of the product design, not a prompt wrapper. Planned components:
  
 ### What is in this repository right now
  
-- ✅ Static, frontend-only UI mockup of the core user flows (all data is invented)
+- ✅ Responsive, static-export frontend with public, buyer, delivery, wholesaler, and admin portals
+- ✅ Client-side demo flows for campaign browsing and pledges, order views, delivery pickup and handover, wholesaler operations, and admin screens
+- ✅ Bangla-first interface with English locale, light/dark themes, and mobile layouts
+- ✅ Typed mock fixtures and in-memory demo state; no production user or transaction data
+- ✅ Household, micro-entrepreneur, rider, wholesaler, and protected admin demo portals
+- ✅ Shared mobile back-navigation placement and dock-level pages without duplicate back controls
+- ✅ Wholesaler sealed quotes show broad rank ranges instead of competitor prices or exact positions
 - ✅ Product, design, frontend, backend, delivery-model, and hackathon planning documentation
-- ℹ️ The Round 1 mockup shows the original flow. The v2 operational rules above (ceiling price, waitlist, 4-hour sealed bidding, cash on delivery, B2B pools) are specified in the docs and will be built from Dec 11
+- ℹ️ The frontend demonstrates the v2 rules above (ceiling price, waitlist, 4-hour sealed bidding, cash on delivery, and B2B pools) with local demo state; these are illustrative UI workflows, not production transactions.
 - ❌ **No** backend logic, database schemas, API integrations, or AI/ML code (banned before Dec 11, 12:00 PM)
  
 ---
@@ -267,11 +273,14 @@ AI is part of the product design, not a prompt wrapper. Planned components:
 | :--- | :--- |
 | Framework | Next.js (App Router) + React |
 | Language | TypeScript |
-| Styling | Tailwind CSS with design tokens |
-| Components | shadcn/ui (Radix primitives) |
-| Charts | Recharts |
-| Maps | Leaflet + OpenStreetMap tiles |
+| Styling | Tailwind CSS utilities + custom global CSS and semantic design tokens |
+| Components | Custom React components with Radix UI primitives |
+| State | Zustand in-memory demo store; local storage for UI preferences |
+| Icons and motion | Lucide React, React Icons, and Motion |
+| Maps | Local illustrative map picker; no map tiles or geocoding |
 | i18n | next-intl (Bangla default, English) |
+| Rendering | Next.js static export to `out/` |
+| Tests | Vitest, Testing Library, and Playwright |
 | Hosting | Static deployment (Vercel / Netlify / GitHub Pages) |
  
 ### Planned (build phase, from Dec 11)
@@ -294,6 +303,14 @@ AI is part of the product design, not a prompt wrapper. Planned components:
  
 ## 🏗 Architecture
  
+### Current frontend implementation
+
+- One typed, role-grouped route table is rendered through the Next.js catch-all route at `frontend/src/app/[[...slug]]/page.tsx`.
+- Shared React components support the public, household/entrepreneur, delivery, wholesaler, and admin screens.
+- Demo workflows use seeded fixtures and Zustand client state. They are illustrative and do not call production services.
+- `next-intl` provides Bangla and English messages; theme and locale preferences are stored locally in the browser.
+- `next.config.ts` exports static pages with trailing slashes for static hosting.
+
 Shulobh starts as a **modular monolith**: one API service, one worker, PostgreSQL with PostGIS, Redis, and object storage.
  
 ```
@@ -335,16 +352,16 @@ shulobh/
 └── frontend/                         # static mockup, mock data only
     ├── src/
     │   ├── app/
-    │   │   ├── (public)/             # landing, impact page, login
-    │   │   ├── (buyer)/              # household and micro-entrepreneur
-    │   │   ├── (delivery)/
-    │   │   ├── (wholesaler)/
-    │   │   └── (admin)/
-    │   ├── components/
-    │   │   ├── ui/                   # shadcn primitives
-    │   │   └── shared/               # cards, price compare, timeline
-    │   └── lib/                      # formatters (taka, units, dates)
+    │   │   └── [[...slug]]/page.tsx # typed role-grouped static routes
+    │   ├── components/               # role screens and shared UI
+    │   ├── i18n/                     # next-intl request configuration
+    │   ├── messages/                 # Bangla and English copy
+    │   ├── mock/                     # demo products, users, and workflows
+    │   ├── store/                    # Zustand client-side demo state
+    │   └── lib/                      # domain rules, formatting, and utilities
+    ├── e2e/                          # Playwright user flows
     ├── package.json
+    ├── next.config.ts
     └── tailwind.config.ts
 ```
  
@@ -363,28 +380,38 @@ The `backend/`, database, and AI directories will be added **only after December
  
 ```bash
 # 1. Clone the repository
-git clone https://github.com/<your-org>/shulobh.git
-cd shulobh/frontend
+git clone https://github.com/rafi-Codes/Shulobh.git
+cd Shulobh/frontend
  
 # 2. Install dependencies
-npm install
+npm ci
  
 # 3. Start the development server
 npm run dev
 ```
  
-Open [http://localhost:3000](http://localhost:3000).
+Open [http://localhost:3100](http://localhost:3100).
  
 ### Build for production
  
 ```bash
 npm run build
-npm run start
 ```
  
+The static site is generated in `frontend/out/` and can be deployed to a static host. There is no `npm run start` script.
+
+### Frontend checks
+
+```bash
+npm run lint
+npm run typecheck
+npm test
+npm run test:e2e
+```
+
 ### Demo data
  
-All households, wholesalers, delivery staff, addresses, and prices are **invented** and labeled as illustrative on screen. No real personal data is used anywhere in this repository.
+All households, wholesalers, delivery staff, addresses, and prices are **invented** and labeled as illustrative on screen. Workflow state is held in the browser for the demo session; theme and locale preferences are stored locally. No real personal data is used anywhere in this repository.
  
 ### After the build phase (planned)
  
@@ -407,14 +434,14 @@ The UI is Bangla-first, readable at a glance, and designed for low-end Android p
  
 | Token | Hex | Use |
 | :--- | :--- | :--- |
-| `--color-brand-primary` | `#134E4A` | Primary actions, active states |
-| `--color-brand-primary-hover` | `#0F3D3A` | Hover and pressed states |
-| `--color-brand-primary-subtle` | `#F0FDFA` | Tinted surfaces and pills |
-| `--color-accent-warm` | `#B45309` | Secondary highlights |
-| `--color-accent-warm-subtle` | `#FFFBEB` | Advisory surfaces |
+| `--color-brand` | `#134E4A` | Primary actions, active states |
+| `--color-brand-hover` | `#0F3D3A` | Hover and pressed states |
+| `--color-brand-subtle` | `#F0FDFA` | Tinted surfaces and pills |
+| `--color-warm` | `#B45309` | Secondary highlights |
+| `--color-warm-subtle` | `#FFFBEB` | Advisory surfaces |
 | `--color-text-primary` | `#1E293B` | Primary text |
-| `--color-status-success` | `#15803D` | Confirmations |
-| `--color-status-danger` | `#B91C1C` | Errors |
+| `--color-success` | `#15803D` | Confirmations |
+| `--color-danger` | `#B91C1C` | Errors |
  
 **Design principles**
  
@@ -447,12 +474,12 @@ Non-perishable branded goods are paid **cash on delivery** (or by digital wallet
 - [x] Product definition, delivery model, and specifications
 - [x] Design system tokens
 - [x] Static frontend mockup (Round 1)
-- [ ] Core flow: campaigns, pledges with caps and waitlist, ceiling price and fee preview, sealed bidding, auto-awarding, orders, delivery codes
-- [ ] Delivery staff app (pickup checklist with seal and expiry checks, route, cash on delivery, code entry, failed delivery)
-- [ ] Wholesaler portal with sealed bidding room, and admin console
-- [ ] Impact dashboard with the SDG 2 measures and micro-entrepreneur metric
-- [ ] Demand forecasting chart (baseline on seeded history)
-- [ ] Geographic clustering map (suggested new delivery zones)
+- [x] Core flow demo: campaigns, pledges with caps and waitlist, ceiling price and fee preview, sealed bidding, auto-awarding, orders, delivery codes
+- [x] Delivery staff demo app (pickup checklist with seal and expiry checks, route, cash on delivery, code entry, failed delivery)
+- [x] Wholesaler demo portal with sealed bidding and broad rank-range feedback, and protected admin console
+- [x] Impact dashboard with the SDG 2 measures and micro-entrepreneur metric
+- [x] Demand forecasting chart (baseline on seeded history)
+- [x] Geographic clustering map (illustrative suggested delivery zones)
 - [ ] Demo Day polish, seed and reset script, backup video
 - **Post-competition**
   - [ ] Pilot with real wholesalers in selected areas
@@ -488,7 +515,7 @@ In line with Aethermind rule 7.2, we list all AI tools and outside services used
 | Gamma | Slides |
 | Github Copilot | Code Completion |
  
-**Open-source libraries and outside tools:** Next.js, React, Tailwind CSS, shadcn/ui, Radix UI, Recharts, Leaflet, OpenStreetMap tiles, next-intl, and the Kalpurush font. Backend and ML libraries (FastAPI, SQLAlchemy, PostgreSQL/PostGIS, Redis, Celery, scikit-learn, statsmodels/Prophet) will be added to this list as they are introduced.
+**Open-source libraries and outside tools:** Next.js, React, TypeScript, Tailwind CSS, Radix UI primitives, Motion, Zustand, next-intl, Lucide React, React Icons, and the Kalpurush font. The map picker is illustrative and does not use Leaflet or OpenStreetMap tiles. Backend and ML libraries (FastAPI, SQLAlchemy, PostgreSQL/PostGIS, Redis, Celery, scikit-learn, statsmodels/Prophet) will be added to this list as they are introduced.
  
 ---
  

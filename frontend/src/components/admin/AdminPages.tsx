@@ -155,26 +155,35 @@ export function ZonesPage() {
   const [draft, setDraft] = useState("");
   return <AdminPortalFrame active="zones">
     <PageHeading title="Admin · AI insights" subtitle="Suggestions only · Static illustrative grid" />
-    <div className="grid grid-2">
-      <section className="card">
+    <div className="grid grid-2 admin-zones-layout">
+      <section className="card admin-zones-map-card">
         <h2 className="card-title">Suggested zones · 500 m cells</h2>
-        <svg viewBox="0 0 320 230" role="img" aria-label="Hex grid showing suggested areas without any household addresses" className="hex-map">
-          {hexCells.map(([x, y, opacity], index) => <polygon key={index} points={`${x},${y - 24} ${x + 21},${y - 12} ${x + 21},${y + 12} ${x},${y + 24} ${x - 21},${y + 12} ${x - 21},${y - 12}`} fill={`rgba(20,78,74,${opacity})`} className="hex-cell" />)}
-          <polygon points="164,66 185,78 185,102 164,114 143,102 143,78" fill="none" stroke="#b45309" strokeWidth="5" />
-          <text x="196" y="94" fill="currentColor" fontSize="12">Zone A suggestion</text>
-        </svg>
-        <div className="row"><span>Less density</span><div className="progress" style={{ flex: 1 }}><span style={{ width: "75%" }} /></div><span>More</span></div>
+        <figure className="admin-zone-map-figure">
+          <svg viewBox="0 0 320 230" role="img" aria-label="Hex grid showing suggested areas without any household addresses" className="hex-map">
+            {hexCells.map(([x, y, opacity], index) => <polygon key={index} points={`${x},${y - 24} ${x + 21},${y - 12} ${x + 21},${y + 12} ${x},${y + 24} ${x - 21},${y + 12} ${x - 21},${y - 12}`} fill={`rgba(20,78,74,${opacity})`} className="hex-cell" />)}
+            <polygon points="164,66 185,78 185,102 164,114 143,102 143,78" className="hex-cell-suggested" />
+          </svg>
+          <figcaption className="admin-zone-map-key">
+            <span className="admin-zone-map-key-icon" aria-hidden="true">
+              <svg viewBox="0 0 32 32"><polygon points="16,2 28,9 28,23 16,30 4,23 4,9" /></svg>
+            </span>
+            <span>Zone A suggestion</span>
+          </figcaption>
+        </figure>
+        <div className="admin-zone-density">
+          <div className="row"><span>Less density</span><div className="progress" aria-hidden="true"><span style={{ width: "75%" }} /></div><span>More density</span></div>
+        </div>
         <p className="eyebrow">No addresses are used. Map is a static illustration.</p>
       </section>
-      <div className="grid">
-        {suggestedZones.map((zone) => <section className={`card ${zone.id === "A" ? "advisory" : ""}`} key={zone.id}>
+      <div className="grid admin-zones-list">
+        {suggestedZones.map((zone) => <section className={`card admin-zone-card ${zone.id === "A" ? "advisory" : ""}`} key={zone.id}>
           <p className="pill">Suggested zone {zone.id}</p><h2 className="card-title">{zone.name}</h2><p>{zone.households} households · {zone.distanceKm} km from Mirpur 10 (demo)</p><p>{zone.suggestion}</p>
           {zone.id === "A" && <div className="row"><button className="button small" onClick={() => setDraft("Draft created for zone A (demo).")}>Create draft</button><button className="button secondary small" onClick={() => setDraft("Zone A suggestion ignored (demo).")}>Ignore</button></div>}
         </section>)}
-        {draft && <p role="status" className="pill">{draft}</p>}
+        {draft && <p role="status" className="pill admin-zone-notice">{draft}</p>}
       </div>
     </div>
-    <p className="footer">Nothing is created without your approval. Only the area or a grid cell is used, never an exact address.</p>
+    <p className="footer admin-screen-note">Nothing is created without your approval. Only the area or a grid cell is used, never an exact address.</p>
   </AdminPortalFrame>;
 }
 
@@ -185,8 +194,8 @@ export function AwardPage() {
   const [picked, setPicked] = useState<string | null>(null);
   return <AdminPortalFrame active="award">
     <PageHeading title="Admin · AI insights" subtitle="Suggestions only · Static illustrative scores" />
-    <div className="grid grid-2">
-      <section className="card">
+    <div className="grid grid-2 admin-award-layout">
+      <section className="card admin-award-quote-card">
         <div className="row" style={{ justifyContent: "space-between" }}><h2 className="card-title">Sealed quote comparison · 90 bottles</h2>{quoteSubmitted && <span className="pill">New demo quote received</span>}</div>
         {quoteSubmitted && <p className="muted">The submitted quote remains sealed in the wholesaler portal; scores below are static presentation examples.</p>}
         <div className="table-wrap"><table><thead><tr><th>Wholesaler</th><th>Unit price</th><th>Delivery</th><th>On time</th><th>Quality</th><th>Score</th></tr></thead><tbody>
@@ -194,12 +203,12 @@ export function AwardPage() {
         </tbody></table></div>
         <p className="eyebrow">Static score examples for presentation only. No scoring algorithm runs.</p>
       </section>
-      <div className="grid">
-        <section className="card advisory"><h2 className="card-title">Close call: top two within 1%</h2><p>System suggests Karim Traders: stronger overall value with a reasonable delivery time.</p><div className="row" style={{ flexWrap: "wrap" }}><button className="button small" onClick={() => { setAccepted(true); setPicked("Karim Traders"); }}>Accept suggestion</button><button className="button secondary small" onClick={() => setPicked("Fresh Mart")}>Pick other · Fresh Mart</button></div>{(accepted || picked) && <p role="status" className="saving">Award selected: {picked ?? "Karim Traders"} · saved to demo audit log</p>}</section>
-        <section className="card"><h2 className="card-title">What households would pay</h2><div className="cost-line"><span>Karim · 2 × ৳800 + ৳40 + ৳10</span><strong>{taka(householdTotal(800))}</strong></div><div className="cost-line"><span>Fresh Mart · 2 × ৳805 + ৳40 + ৳10</span><strong>{taka(householdTotal(805))}</strong></div><p className="eyebrow">Product cost + delivery share + platform fee · demo</p></section>
+      <div className="grid admin-award-side">
+        <section className="card advisory admin-award-decision"><h2 className="card-title">Close call: top two within 1%</h2><p>System suggests Karim Traders: stronger overall value with a reasonable delivery time.</p><div className="row admin-award-actions"><button className="button small" onClick={() => { setAccepted(true); setPicked("Karim Traders"); }}>Accept suggestion</button><button className="button secondary small" onClick={() => setPicked("Fresh Mart")}>Pick other · Fresh Mart</button></div>{(accepted || picked) && <p role="status" className="saving">{`Award selected: ${picked ?? "Karim Traders"} · saved to demo audit log`}</p>}</section>
+        <section className="card admin-award-cost"><h2 className="card-title">What households would pay</h2><div className="cost-line"><span>Karim · 2 × ৳800 + ৳40 + ৳10</span><strong>{taka(householdTotal(800))}</strong></div><div className="cost-line"><span>Fresh Mart · 2 × ৳805 + ৳40 + ৳10</span><strong>{taka(householdTotal(805))}</strong></div><p className="eyebrow">Product cost + delivery share + platform fee · demo</p></section>
       </div>
     </div>
-    <p className="footer">The system suggests. A person approves every award, and each choice is saved in the audit log.</p>
+    <p className="footer admin-screen-note">The system suggests. A person approves every award, and each choice is saved in the audit log.</p>
   </AdminPortalFrame>;
 }
 
@@ -273,16 +282,16 @@ export function AdminCampaignsPage() {
   const saveT = useTranslations("saveActions");
   const [notice, setNotice] = useState("");
   return <AdminPortalFrame active="campaigns"><PageHeading title="Campaign management" subtitle="Create, edit, extend, or cancel · demo UI" />
-    <div className="grid grid-2">{campaigns.map((campaign) => <section className="card" key={campaign.id}><h2 className="card-title">{campaignProduct(campaign.productId).name} · {campaign.area}</h2><p>{campaign.households} households · {campaign.pledgedUnits}/{campaign.targetUnits} units · closes {campaign.closeDate}</p><div className="row" style={{ flexWrap: "wrap" }}><button className="button small secondary" onClick={() => setNotice(`${campaign.id} extended 24 hours (demo).`)}>Extend 24 h</button><button className="button small secondary" onClick={() => setNotice(`${campaign.id} edit mode opened (demo).`)}>Edit</button><button className="button small" onClick={() => setNotice(`${campaign.id} marked for cancellation review (demo).`)}>Cancel</button></div></section>)}</div>{notice && <p role="status" className="pill">{notice}</p>}
-    <section className="card" style={{ marginTop: 16 }}><h2 className="card-title">Create campaign · demo shell</h2><div className="grid grid-2"><label className="field"><span>Product</span><select className="select">{campaigns.slice(0, 3).map((item) => <option key={item.id}>{campaignProduct(item.productId).name}</option>)}</select></label><label className="field"><span>Area</span><select className="select"><option>Mirpur 10</option><option>Mohammadpur</option></select></label></div><SaveToggle size="sm" idleText={saveT("saveCampaignDraft")} savedText={saveT("campaignDraftSaved")} onSave={() => { setNotice(saveT("campaignDraftSavedNotice")); return true; }} /></section>
+    <div className="grid grid-2 admin-campaigns-grid">{campaigns.map((campaign) => <section className="card admin-campaign-card" key={campaign.id}><h2 className="card-title">{campaignProduct(campaign.productId).name} · {campaign.area}</h2><p>{campaign.households} households · {campaign.pledgedUnits}/{campaign.targetUnits} units · closes {campaign.closeDate}</p><div className="row admin-campaign-actions"><button className="button small secondary" onClick={() => setNotice(`${campaign.id} extended 24 hours (demo).`)}>Extend 24 h</button><button className="button small secondary" onClick={() => setNotice(`${campaign.id} edit mode opened (demo).`)}>Edit</button><button className="button small" onClick={() => setNotice(`${campaign.id} marked for cancellation review (demo).`)}>Cancel</button></div></section>)}</div>{notice && <p role="status" className="pill admin-campaign-notice">{notice}</p>}
+    <section className="card admin-campaign-create"><h2 className="card-title">Create campaign · demo shell</h2><div className="grid grid-2 admin-campaign-fields"><label className="field"><span>Product</span><select className="select">{campaigns.slice(0, 3).map((item) => <option key={item.id}>{campaignProduct(item.productId).name}</option>)}</select></label><label className="field"><span>Area</span><select className="select"><option>Mirpur 10</option><option>Mohammadpur</option></select></label></div><SaveToggle size="sm" idleText={saveT("saveCampaignDraft")} savedText={saveT("campaignDraftSaved")} onSave={() => { setNotice(saveT("campaignDraftSavedNotice")); return true; }} /></section>
   </AdminPortalFrame>;
 }
 
 export function AdminDisputesPage() {
   const [decision, setDecision] = useState("");
-  return <AdminPortalFrame active="disputes"><PageHeading title="Problem reports and disputes" /><section className="card">
-    <p className="pill">Open · demo report</p><h2 className="card-title">Soybean oil · damaged item (demo)</h2><p>Order SH-1042 · Household address not shown to admin here.</p><div className="card advisory"><strong>Photo attachment</strong><p>No uploaded image in this mock report.</p></div>
-    <div className="row" style={{ flexWrap: "wrap" }}><button className="button" onClick={() => setDecision("Refund ৳240 approved within automatic limit (demo).")}>Approve ৳240 refund</button><button className="button secondary" onClick={() => setDecision("Refund request sent for human review (demo).")}>Escalate</button><button className="button secondary" onClick={() => setDecision("Report closed as resolved (demo).")}>Resolve</button></div>{decision && <p role="status" className="saving">{decision}</p>}
+  return <AdminPortalFrame active="disputes"><PageHeading title="Problem reports and disputes" /><section className="card admin-dispute-card">
+    <p className="pill">Open · demo report</p><h2 className="card-title">Soybean oil · damaged item (demo)</h2><p>Order SH-1042 · Household address not shown to admin here.</p><div className="card advisory admin-dispute-attachment"><strong>Photo attachment</strong><p>No uploaded image in this mock report.</p></div>
+    <div className="row admin-dispute-actions"><button className="button" onClick={() => setDecision("Refund ৳240 approved within automatic limit (demo).")}>Approve ৳240 refund</button><button className="button secondary" onClick={() => setDecision("Refund request sent for human review (demo).")}>Escalate</button><button className="button secondary" onClick={() => setDecision("Report closed as resolved (demo).")}>Resolve</button></div>{decision && <p role="status" className="saving">{decision}</p>}
   </section></AdminPortalFrame>;
 }
 

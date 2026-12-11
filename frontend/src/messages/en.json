@@ -477,8 +477,13 @@
     "submitQuoteTitle": "Submit a sealed quotation",
     "quoteReceived": "Demo quotation submitted",
     "quoteSealedButton": "Quotation sealed",
-    "quoteRank": "Your current rank: {rank} of {total}",
-    "rankOnlyNotice": "Only your rank is shown. Other wholesalers' prices, scores, and identities stay hidden.",
+    "quoteRankRangeLabel": "Your current rank range",
+    "quoteRankRange": {
+      "top": "Top range",
+      "middle": "Middle range",
+      "bottom": "Lower range"
+    },
+    "rankOnlyNotice": "Only a broad rank range is shown. Other wholesalers' prices, scores, identities, and exact ranks stay hidden.",
     "winningBidBinding": "If awarded, your quote is binding for 12 hours. Pickup arrangements must match the submitted window.",
     "reviseQuote": "Revise demo quotation",
     "unitPriceLabel": "Unit price (৳)",

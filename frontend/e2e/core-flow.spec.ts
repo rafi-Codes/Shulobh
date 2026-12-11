@@ -531,6 +531,42 @@ test("admin portal requires its own sign-in and exposes spec-driven sections aft
   await expect(page.getByText(/Survey results are aggregate-only/)).toBeVisible();
 });
 
+test("admin zones, award review, disputes, and campaigns keep deliberate breathing space", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await signInAdmin(page);
+  const nav = page.getByRole("navigation", { name: "Admin portal navigation" });
+  const gap = async (selector: string, property: "rowGap" | "columnGap", expected: string) => {
+    const cssProperty = property === "rowGap" ? "row-gap" : "column-gap";
+    const actual = await page.locator(selector).first().evaluate(
+      (element, key) => getComputedStyle(element).getPropertyValue(key),
+      cssProperty,
+    );
+    expect(actual).toBe(expected);
+  };
+
+  await nav.getByRole("link", { name: "Suggested zones", exact: true }).click();
+  await gap(".admin-zones-layout", "rowGap", "24px");
+  await gap(".admin-zones-list", "rowGap", "18px");
+  await gap(".admin-zone-card", "rowGap", "12px");
+
+  await nav.getByRole("link", { name: "Award review", exact: true }).click();
+  await gap(".admin-award-layout", "rowGap", "24px");
+  await gap(".admin-award-quote-card", "rowGap", "18px");
+  await gap(".admin-award-side", "rowGap", "18px");
+
+  await nav.getByRole("link", { name: "Disputes", exact: true }).click();
+  await gap(".admin-dispute-card", "rowGap", "18px");
+  await gap(".admin-dispute-actions", "columnGap", "12px");
+
+  await nav.getByRole("link", { name: "Campaigns", exact: true }).click();
+  await gap(".admin-campaigns-grid", "rowGap", "18px");
+  await gap(".admin-campaign-create", "rowGap", "18px");
+  await gap(".admin-campaign-actions", "columnGap", "12px");
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});
+
 test("admin automation controls have spacing and wrap on narrow screens", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await signInAdmin(page);
@@ -1545,8 +1581,10 @@ test("wholesaler quotes enforce the ceiling and demand limit and reveal rank onl
   await page.getByLabel("Maximum quantity").fill("90");
   await page.getByRole("button", { name: "Seal and submit quotation" }).click();
   const result = page.getByRole("status");
-  await expect(result).toContainText("Your current rank:");
-  await expect(result).toContainText("of 3");
+  await expect(result).toContainText("Your current rank range");
+  await expect(result.locator(".wholesaler-rank-range-value")).toContainText(/Top range|Middle range|Lower range/);
+  await expect(result).toContainText("Only a broad rank range is shown.");
+  await expect(result).not.toContainText("of 3");
   const resultText = await result.innerText();
   expect(resultText).not.toContain("800");
   expect(resultText).not.toContain("810");

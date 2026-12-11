@@ -33,6 +33,7 @@ import { StepIndicator } from "@/components/shared/StepIndicator";
 import { SaveToggle } from "@/components/shared/SaveToggle";
 import Avatar12 from "@/components/ui/avatar-12";
 import { AccountDeleteConfirmation } from "@/components/ui/account-delete-confirmation";
+import { BackButton } from "@/components/ui/back-button";
 import Switch20 from "@/components/ui/switch-20";
 import { SignOutConfirmation } from "@/components/ui/sign-out-confirmation";
 import { VerificationStatusBadge, type VerificationDocumentStatus } from "@/components/ui/verification-status-badge";
@@ -89,7 +90,15 @@ function DeliveryDock({ activeTab }: { activeTab: DeliveryTab }) {
   );
 }
 
-function DeliveryAppShell({ activeTab, children }: { activeTab: DeliveryTab; children: ReactNode }) {
+function DeliveryAppShell({
+  activeTab,
+  showBackButton = false,
+  children,
+}: {
+  activeTab: DeliveryTab;
+  showBackButton?: boolean;
+  children: ReactNode;
+}) {
   const t = useTranslations("rider");
   const isSignedIn = useDemoStore((state) => state.signedIn);
   const role = useDemoStore((state) => state.role);
@@ -117,6 +126,7 @@ function DeliveryAppShell({ activeTab, children }: { activeTab: DeliveryTab; chi
   return (
     <AppShell showBackButton={false} showBottomNav>
       <div className="delivery-screen">
+        {showBackButton && <BackButton />}
         {verificationPending && activeTab !== "profile" ? (
           <section className="card rider-access-gate" role="status">
             {activeTab === "today" && (
@@ -449,7 +459,7 @@ export function DeliveryStopPage({ stopNumber }: { stopNumber: number }) {
   }
 
   return (
-    <DeliveryAppShell activeTab="route">
+    <DeliveryAppShell activeTab="route" showBackButton>
       <PageHeading
         title={t("stopTitle", {
           stop: formatNumber(stopNumber, locale),

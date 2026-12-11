@@ -299,7 +299,7 @@ export function HomePage() {
     />;
   });
 
-  return <AppShell mobile activeTab="home">
+  return <AppShell mobile activeTab="home" showBackButton={false}>
     <PageHeading title={t("homeTitle")} subtitle={t("homeSubtitle", { area: profileArea })} />
     <section className="card buyer-savings-summary">
       <h2 className="card-title">{t("savingsSummary")}</h2>
@@ -824,7 +824,7 @@ export function PledgeConfirmedPage() {
       setShareMessage(t("pledgeShareUnavailable"));
     }
   }
-  return <AppShell mobile activeTab="orders" showBackButton={false}>
+  return <AppShell mobile activeTab="orders" showBackButton>
     <PageHeading title={t("pledgeConfirmedTitle")} />
     {lastPledge && product
       ? <section className="card pledge-confirmed-card">
@@ -876,7 +876,7 @@ export function OrdersPage() {
   const product = campaignProduct("oil");
   if (role === "entrepreneur") {
     const businessPools = campaigns.filter((campaign) => campaign.pool === "b2b");
-    return <AppShell mobile activeTab="orders">
+    return <AppShell mobile activeTab="orders" showBackButton={false}>
       <PageHeading title={t("entrepreneurOrdersTitle")} subtitle={t("entrepreneurOrdersSubtitle")} />
       {businessPools.map((campaign) => {
         const businessProduct = campaignProduct(campaign.productId);
@@ -908,7 +908,7 @@ export function OrdersPage() {
       })}
     </AppShell>;
   }
-  return <AppShell mobile activeTab="orders">
+  return <AppShell mobile activeTab="orders" showBackButton={false}>
     <PageHeading title="Your orders" />
     <Link className="card order-summary-card" href={`/orders/${demoOrder.id}/`}>
       <div className="row" style={{ justifyContent: "space-between" }}><span className="pill">{delivered ? "Delivered" : "Out for delivery"}</span><span className="eyebrow">Order {demoOrder.id} (demo)</span></div>
@@ -981,7 +981,7 @@ export function SavingsPage() {
   const entrepreneurImpact = useDemoStore((state) => state.impact.microEntrepreneursEnabled.value);
   const data = savingsByMonth;
   if (role === "entrepreneur") {
-    return <AppShell mobile activeTab="savings">
+    return <AppShell mobile activeTab="savings" showBackButton={false}>
       <PageHeading title={t("entrepreneurSavingsTitle")} subtitle={t("entrepreneurSavingsSubtitle")} />
       <div className="grid grid-2 savings-dashboard">
         <section className="card">
@@ -1008,7 +1008,7 @@ export function SavingsPage() {
       </div>
     </AppShell>;
   }
-  return <AppShell mobile activeTab="savings">
+  return <AppShell mobile activeTab="savings" showBackButton={false}>
     <PageHeading title="Your savings" />
     <div className="grid grid-2 savings-dashboard">
       <section className="card">
@@ -1054,7 +1054,7 @@ export function ProfilePage() {
   const [editDeliveryAddressOpen, setEditDeliveryAddressOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const profileArea = profile.areaId === "mirpur-10" ? t("areas.mirpur") : t("areas.mohammadpur");
-  return <AppShell mobile activeTab="profile">
+  return <AppShell mobile activeTab="profile" showBackButton={false}>
     <PageHeading title={t(isEntrepreneur ? "entrepreneurProfileTitle" : "yourProfile")} />
     <div className="grid grid-2 profile-card-grid">
       <section className="card profile-summary-card">

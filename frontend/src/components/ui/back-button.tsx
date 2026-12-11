@@ -10,8 +10,9 @@ function getFallbackHref(pathname: string): string {
   if (path === "/campaigns") return "/home/";
   if (path.startsWith("/orders/")) return "/orders/";
   if (path === "/orders") return "/home/";
-  if (path === "/delivery/stops/3") return "/delivery/route/";
+  if (path.startsWith("/delivery/stops/")) return "/delivery/route/";
   if (path === "/delivery/route" || path === "/delivery/earnings") return "/delivery/";
+  if (path === "/delivery/profile") return "/delivery/";
   if (path === "/delivery") return "/home/";
   if (path.startsWith("/wholesaler/")) return "/wholesaler/";
   if (path.startsWith("/admin/")) return "/admin/";

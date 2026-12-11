@@ -20,7 +20,7 @@ import Switch20 from "@/components/ui/switch-20";
 import { DocumentUploadPopover } from "@/components/wholesaler/DocumentUploadPopover";
 import { WholesalerProfileEditDialog } from "@/components/wholesaler/WholesalerProfileEditDialog";
 import { formatNumber, taka } from "@/lib/formatters";
-import { scoreBids } from "@/lib/domain/bidding";
+import { getBidRankBand, scoreBids } from "@/lib/domain/bidding";
 import { demoProducts, demoWholesalers } from "@/mock/demo-scenario";
 import {
   demoLockedDemandRound,
@@ -257,10 +257,19 @@ export function WholesalerPage() {
           {submitted ? (
             <div role="status" className="card advisory wholesaler-quote-result">
               <strong>{t("quoteReceived")}</strong>
-              {rank && <p>{t("quoteRank", {
-                rank: formatNumber(rank.rank, locale),
-                total: formatNumber(rank.total, locale),
-              })}</p>}
+              {rank && (
+                <div className="wholesaler-rank-range">
+                  <span className="eyebrow">{t("quoteRankRangeLabel")}</span>
+                  <strong className={`wholesaler-rank-range-value wholesaler-rank-range-${getBidRankBand(rank.rank, rank.total)}`}>
+                    {t(`quoteRankRange.${getBidRankBand(rank.rank, rank.total)}`)}
+                  </strong>
+                  <div className="wholesaler-rank-range-meter" aria-hidden="true">
+                    {(["top", "middle", "bottom"] as const).map((band) => (
+                      <span className={getBidRankBand(rank.rank, rank.total) === band ? "is-active" : ""} key={band} />
+                    ))}
+                  </div>
+                </div>
+              )}
               <p>{t("rankOnlyNotice")}</p>
               <p>{t("winningBidBinding")}</p>
               <button className="button secondary small" type="button" onClick={reviseQuote}>{t("reviseQuote")}</button>

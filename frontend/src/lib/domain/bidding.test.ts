@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { scoreBids } from "@/lib/domain/bidding";
+import { getBidRankBand, scoreBids } from "@/lib/domain/bidding";
 
 describe("scoreBids", () => {
+  it("returns broad rank ranges instead of exact competitor positions", () => {
+    expect(getBidRankBand(1, 3)).toBe("top");
+    expect(getBidRankBand(2, 3)).toBe("middle");
+    expect(getBidRankBand(3, 3)).toBe("bottom");
+    expect(getBidRankBand(1, 1)).toBe("top");
+  });
+
   it("scores and ranks using 70/20/10 while exposing rank-only feedback", () => {
     const result = scoreBids([
       { id: "A", pricePaisa: 10000, reliabilityScore: 0.5, distanceKm: 1 },
