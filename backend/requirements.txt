@@ -12,3 +12,4 @@ hypothesis>=6.125,<7
 ruff>=0.9,<1
 black>=24.10,<26
 mypy>=1.14,<2
+bcrypt>=4.2,<5

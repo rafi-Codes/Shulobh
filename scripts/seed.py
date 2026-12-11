@@ -1,13 +1,34 @@
 from decimal import Decimal
+import bcrypt
 
 from app.db.base import Base
-from app.db.models import Area, Product, RetailReference, User, UserRole, Wholesaler
+from datetime import datetime, timedelta, timezone
+
+from app.db.models import (
+    Area,
+    Campaign,
+    CampaignStatus,
+    Pledge,
+    Payment,
+    Order,
+    Quotation,
+    Product,
+    RetailReference,
+    User,
+    UserRole,
+    Wholesaler,
+)
 from app.db.session import SessionLocal, engine
 
 
 def seed() -> None:
     Base.metadata.create_all(bind=engine)
     with SessionLocal() as db:
+        db.query(Payment).delete()
+        db.query(Order).delete()
+        db.query(Quotation).delete()
+        db.query(Pledge).delete()
+        db.query(Campaign).delete()
         db.query(RetailReference).delete()
         db.query(Product).delete()
         db.query(Wholesaler).delete()
@@ -40,11 +61,13 @@ def seed() -> None:
             db.add(RetailReference(product_id=product.id, source=source, price_paisa=price, as_of="2026-12-06"))
 
         for index in range(1, 4):
+            password_hash = bcrypt.hashpw(b"Demo@123456", bcrypt.gensalt()).decode()
             user = User(
                 phone=f"01{index}00000000",
                 email=f"wholesaler{index}@shulobh.local",
                 name=f"Demo Wholesaler {index}",
                 role=UserRole.wholesaler,
+                password_hash=password_hash,
             )
             db.add(user)
             db.flush()
@@ -68,7 +91,37 @@ def seed() -> None:
             User(phone="01811111111", name="Demo Delivery One", role=UserRole.delivery_staff),
             User(phone="01822222222", name="Demo Delivery Two", role=UserRole.delivery_staff),
             User(phone="01833333333", name="Demo Delivery Three", role=UserRole.delivery_staff),
-            User(email="admin@shulobh.local", name="Shulobh Admin", role=UserRole.admin),
+            User(
+                email="admin@shulobh.local",
+                name="Shulobh Admin",
+                role=UserRole.admin,
+                password_hash=bcrypt.hashpw(b"Demo@123456", bcrypt.gensalt()).decode(),
+            ),
+        ])
+        db.flush()
+        db.add_all([
+            Campaign(
+                area_id=areas[0].id,
+                product_id=products[0].id,
+                pool="household",
+                status=CampaignStatus.collecting,
+                moq=90,
+                ceiling_price_paisa=83000,
+                delivery_cost_paisa=20000,
+                pledge_deadline=datetime.now(timezone.utc) + timedelta(days=1),
+                confirmed_units=62,
+            ),
+            Campaign(
+                area_id=areas[1].id,
+                product_id=products[1].id,
+                pool="household",
+                status=CampaignStatus.collecting,
+                moq=100,
+                ceiling_price_paisa=61000,
+                delivery_cost_paisa=22000,
+                pledge_deadline=datetime.now(timezone.utc) + timedelta(days=2),
+                confirmed_units=54,
+            ),
         ])
         db.commit()
 

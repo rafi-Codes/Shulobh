@@ -7,6 +7,8 @@ import { ShieldCheck } from "lucide-react";
 import { AuthFrame } from "@/components/auth/AuthPages";
 import { FloatingInput } from "@/components/shared/FloatingInput";
 import { useDemoStore } from "@/store/demo-store";
+import { apiRequest, ApiError } from "@/lib/api/client";
+import { useSessionStore } from "@/store/session.store";
 
 export function AdminSignInPage() {
   const t = useTranslations("adminPortal");
@@ -14,8 +16,9 @@ export function AdminSignInPage() {
   const [userId, setUserId] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<"userIdRequired" | "passwordRequired" | "">("");
+  const setSession = useSessionStore((state) => state.setSession);
 
-  function signIn(event: React.FormEvent<HTMLFormElement>) {
+  async function signIn(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!userId.trim()) {
       setError("userIdRequired");
@@ -26,11 +29,23 @@ export function AdminSignInPage() {
       return;
     }
 
-    const state = useDemoStore.getState();
-    state.setRole("admin");
-    state.setSignedIn(true);
-    state.setAdminAuthenticated(true);
-    router.replace("/admin/");
+    try {
+      const response = await apiRequest<{
+        access_token: string;
+        role: "admin";
+      }>("/auth/password/login", {
+        method: "POST",
+        body: JSON.stringify({ email: userId, password }),
+      });
+      setSession(response.access_token, "admin");
+      const state = useDemoStore.getState();
+      state.setRole("admin");
+      state.setSignedIn(true);
+      state.setAdminAuthenticated(true);
+      router.replace("/admin/");
+    } catch (error) {
+      setError(error instanceof ApiError ? "passwordRequired" : "passwordRequired");
+    }
   }
 
   return (
@@ -64,7 +79,6 @@ export function AdminSignInPage() {
               setError("");
             }}
           />
-          <p className="demo-note">{t("demoCredentialsNote")}</p>
           {error && <p className="form-error" role="alert">{t(error)}</p>}
           <button className="button full" type="submit">{t("signInAction")}</button>
         </form>
@@ -83,12 +97,14 @@ export function AdminRouteGate({
   const t = useTranslations("adminPortal");
   const router = useRouter();
   const authenticated = useDemoStore((state) => state.adminAuthenticated);
+  const sessionRole = useSessionStore((state) => state.role);
+  const authorized = authenticated && sessionRole === "admin";
 
   useEffect(() => {
-    if (!authenticated && !isEntry) router.replace("/admin/");
-  }, [authenticated, isEntry, router]);
+    if (!authorized && !isEntry) router.replace("/admin/");
+  }, [authorized, isEntry, router]);
 
-  if (authenticated) return children;
+  if (authorized) return children;
   if (isEntry) return <AdminSignInPage />;
   return <p className="admin-route-pending" role="status">{t("redirecting")}</p>;
 }

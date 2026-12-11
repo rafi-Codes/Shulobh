@@ -510,10 +510,10 @@ test("admin portal requires its own sign-in and exposes spec-driven sections aft
 
   await page.getByRole("button", { name: "Sign in to admin" }).click();
   await expect(page.locator(".form-error")).toHaveText("Enter the admin user ID.");
-  await page.getByLabel("Admin user ID").fill("demo-admin");
+  await page.getByLabel("Admin user ID").fill("admin@shulobh.local");
   await page.getByRole("button", { name: "Sign in to admin" }).click();
   await expect(page.locator(".form-error")).toHaveText("Enter the password.");
-  await page.getByLabel("Password").fill("demo-password");
+  await page.getByLabel("Password").fill("Demo@123456");
   await page.getByRole("button", { name: "Sign in to admin" }).click();
   await expect(page.getByRole("heading", { name: "Automation inbox" })).toBeVisible();
   await expect(page.locator(".admin-portal-nav-link")).toHaveCount(10);
@@ -687,7 +687,7 @@ test("sign-in page content follows the selected locale across modes", async ({ p
   await expect(page.getByLabel("Email address")).toBeVisible();
   await expect(page.getByLabel("Password")).toBeVisible();
   await expect(page.getByRole("button", { name: "Continue as Wholesaler" })).toBeVisible();
-  await expect(page.getByText("Demo only: any valid email and non-empty password work. Credentials aren't checked.")).toBeVisible();
+  await expect(page.getByText("Use the email address and password registered to your account.")).toBeVisible();
 
   await ensureLocale("bn");
   await expect(page.locator("html")).toHaveAttribute("lang", "bn");
@@ -710,14 +710,14 @@ test("wholesaler email sign-in validates input and opens the demo portal", async
   await password.fill("demo-password");
   await submit.click();
   const validationAlert = page.locator(".wholesaler-signin-form [role=alert]");
-  await expect(validationAlert).toHaveText("Enter a valid email address.");
+  await expect(validationAlert).toContainText("Enter a valid email address.");
 
-  await email.fill("supplier@example.com");
+  await email.fill("wholesaler1@shulobh.local");
   await password.fill(" ");
   await submit.click();
-  await expect(validationAlert).toHaveText("Enter a password to continue.");
+  await expect(validationAlert).toContainText("Enter a password to continue.");
 
-  await password.fill("demo-password");
+  await password.fill("Demo@123456");
   await submit.click();
   await expect(page).toHaveURL(/\/wholesaler\/$/);
 });

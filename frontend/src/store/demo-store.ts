@@ -31,6 +31,7 @@ import {
   type DeliveryPickupShortageProductId,
 } from "@/mock/delivery";
 import { PERISHABLE_PAYMENT_WINDOW_HOURS } from "@/mock/assumptions";
+import { useSessionStore } from "@/store/session.store";
 
 export type Locale = "bn" | "en";
 export type Theme = "light" | "dark";
@@ -258,10 +259,13 @@ export const useDemoStore = create<DemoState>((set, get) => ({
     role,
     adminAuthenticated: role === "admin" ? state.adminAuthenticated : false,
   })),
-  setSignedIn: (signedIn) => set((state) => ({
-    signedIn,
-    adminAuthenticated: signedIn ? state.adminAuthenticated : false,
-  })),
+  setSignedIn: (signedIn) => {
+    if (!signedIn) useSessionStore.getState().clearSession();
+    set((state) => ({
+      signedIn,
+      adminAuthenticated: signedIn ? state.adminAuthenticated : false,
+    }));
+  },
   setAdminAuthenticated: (adminAuthenticated) => set({ adminAuthenticated }),
   setWholesalerVerified: (wholesalerVerified) => set({
     wholesalerVerified,

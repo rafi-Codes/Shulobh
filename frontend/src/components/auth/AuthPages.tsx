@@ -20,6 +20,8 @@ import { formatNumber } from "@/lib/formatters";
 import { demoAreas } from "@/mock/demo-scenario";
 import { useDemoStore } from "@/store/demo-store";
 import Alert3 from "@/components/ui/alerts-03";
+import { apiRequest, ApiError } from "@/lib/api/client";
+import { useSessionStore } from "@/store/session.store";
 
 const wholesalerEmailSchema = z.string().trim().email("Enter a valid email address.");
 
@@ -48,6 +50,7 @@ export function LoginPage() {
   const router = useRouter();
   const setSignedIn = useDemoStore((state) => state.setSignedIn);
   const setDemoRole = useDemoStore((state) => state.setRole);
+  const setSession = useSessionStore((state) => state.setSession);
   const [phone, setPhone] = useState("");
   const [otpSent, setOtpSent] = useState(false);
   const [code, setCode] = useState<string[]>(Array(6).fill(""));
@@ -58,13 +61,23 @@ export function LoginPage() {
   const [wholesalerPassword, setWholesalerPassword] = useState("");
   const [wholesalerLoginError, setWholesalerLoginError] = useState<"loginEmailInvalid" | "loginPasswordRequired" | "">("");
 
-  function signIn() {
-    if (!otpSent || code.join("") !== "123456") {
-      setNotice("loginInvalidCode");
-      return;
+  async function signIn() {
+    if (!otpSent) return;
+    try {
+      const response = await apiRequest<{
+        access_token: string;
+        role: "household" | "entrepreneur";
+      }>("/auth/otp/verify", {
+        method: "POST",
+        body: JSON.stringify({ phone, otp: code.join("") }),
+      });
+      setSession(response.access_token, response.role);
+      setDemoRole(response.role);
+      setSignedIn(true);
+      router.push("/home/");
+    } catch (error) {
+      setNotice(error instanceof ApiError ? "loginInvalidCode" : "loginInvalidCode");
     }
-    setSignedIn(true);
-    router.push("/home/");
   }
 
   function fillCode(value: string) {
@@ -109,10 +122,18 @@ export function LoginPage() {
     fillCode(digits);
   }
 
-  function resendCode() {
+  async function resendCode() {
     setCode(Array(6).fill(""));
-    setNotice("loginOtpResent");
-    codeInputs.current[0]?.focus();
+    try {
+      await apiRequest("/auth/otp/send", {
+        method: "POST",
+        body: JSON.stringify({ phone }),
+      });
+      setNotice("loginOtpResent");
+      codeInputs.current[0]?.focus();
+    } catch {
+      setNotice("loginInvalidCode");
+    }
   }
 
   function togglePasswordMode() {
@@ -135,7 +156,7 @@ export function LoginPage() {
     setWholesalerLoginError("");
   }
 
-  function submitWholesalerSignIn(event: React.FormEvent<HTMLFormElement>) {
+  async function submitWholesalerSignIn(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const email = wholesalerEmailSchema.safeParse(wholesalerEmail);
     if (!email.success) {
@@ -147,10 +168,30 @@ export function LoginPage() {
       return;
     }
 
-    setWholesalerLoginError("");
-    setDemoRole("wholesaler");
-    setSignedIn(true);
-    router.push("/wholesaler/");
+    try {
+      const response = await apiRequest<{
+        access_token: string;
+        role: "wholesaler" | "admin";
+      }>("/auth/password/login", {
+        method: "POST",
+        body: JSON.stringify({
+          email: email.data,
+          password: wholesalerPassword,
+        }),
+      });
+      setSession(response.access_token, response.role);
+      setDemoRole(response.role);
+      setSignedIn(true);
+      if (response.role === "admin") {
+        router.push("/admin/");
+      } else {
+        router.push("/wholesaler/");
+      }
+    } catch (error) {
+      setWholesalerLoginError(
+        error instanceof ApiError ? "loginPasswordRequired" : "loginPasswordRequired",
+      );
+    }
   }
 
   return (
@@ -167,7 +208,22 @@ export function LoginPage() {
               <input className="input" placeholder={t("loginMobilePlaceholder")} value={phone} onChange={(event) => setPhone(event.target.value)} aria-label={t("loginMobileNumber")} />
             </div>
           </label>
-          <button className="button full" onClick={() => { setOtpSent(true); setNotice(""); }}>
+          <button className="button full" onClick={async () => {
+            if (!phone) {
+              setNotice("loginInvalidCode");
+              return;
+            }
+            try {
+              await apiRequest("/auth/otp/send", {
+                method: "POST",
+                body: JSON.stringify({ phone }),
+              });
+              setOtpSent(true);
+              setNotice("");
+            } catch {
+              setNotice("loginInvalidCode");
+            }
+          }}>
             {t("loginSendOtp")}
           </button>
           {otpSent && <>
@@ -362,6 +418,7 @@ export function SignupPage() {
   const t = useTranslations("auth");
   const buyerT = useTranslations("buyer");
   const sharedT = useTranslations("shared");
+  const setSession = useSessionStore((state) => state.setSession);
   const [step, setStep] = useState(1);
   const [size, setSize] = useState("");
   const [areaId, setAreaId] = useState("");
@@ -420,7 +477,7 @@ export function SignupPage() {
     setAddress(buyerT("profileMapAddress", { area: areaName }));
     setFormError("");
   };
-  const beginVerification = () => {
+  const beginVerification = async () => {
     const normalizedPhone = phone.trim().replace(/[\s()-]/g, "");
     if (!areaId) {
       setFormError(t("signupAreaRequired"));
@@ -434,18 +491,40 @@ export function SignupPage() {
       setFormError(t("signupPhoneInvalid"));
       return;
     }
-    setFormError("");
-    setOtp("");
-    setStep(2);
-  };
-  const verifyMobile = () => {
-    if (otp !== "123456") {
-      setFormError(t("signupOtpInvalid"));
-      return;
+    try {
+      await apiRequest("/auth/otp/send", {
+        method: "POST",
+        body: JSON.stringify({ phone: normalizedPhone }),
+      });
+      setFormError("");
+      setOtp("");
+      setStep(2);
+    } catch {
+      setFormError(t("loginInvalidCode"));
     }
-    setFormError("");
-    setRole(accountType);
-    setStep(3);
+  };
+  const verifyMobile = async () => {
+    try {
+      const response = await apiRequest<{
+        access_token: string;
+        role: "household";
+      }>("/auth/household/signup", {
+        method: "POST",
+        body: JSON.stringify({
+          phone: phone.trim().replace(/[\s()-]/g, ""),
+          otp,
+          name: "Household member",
+          area_id: areaId === "mirpur-10" ? 1 : 2,
+          delivery_address: address,
+        }),
+      });
+      setSession(response.access_token, response.role);
+      setFormError("");
+      setRole(accountType);
+      setStep(3);
+    } catch (error) {
+      setFormError(error instanceof ApiError ? t("signupOtpInvalid") : t("signupOtpInvalid"));
+    }
   };
   const areaName = areaId === "mirpur-10"
     ? buyerT("areas.mirpur")

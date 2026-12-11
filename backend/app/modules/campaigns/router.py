@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
-from app.db.models import AuditEntry, Campaign
+from app.db.models import Area, AuditEntry, Campaign, Product
 from app.db.session import get_db
 from app.modules.campaigns.schemas import CampaignCreate, CampaignTransition
 from app.modules.campaigns.service import validate_campaign_transition
@@ -20,12 +20,19 @@ async def list_campaigns(
         query = query.filter(Campaign.area_id == area)
     if pool is not None:
         query = query.filter(Campaign.pool == pool)
-    return {
-        "items": [
+    items = []
+    for item in query.all():
+        area = db.get(Area, item.area_id)
+        product = db.get(Product, item.product_id)
+        items.append(
             {
                 "id": item.id,
                 "area_id": item.area_id,
+                "area_name": area.name if area else None,
                 "product_id": item.product_id,
+                "product_name": product.name if product else None,
+                "brand": product.brand if product else None,
+                "pack_size": product.pack_size if product else None,
                 "pool": item.pool,
                 "status": item.status.value,
                 "moq": item.moq,
@@ -33,10 +40,10 @@ async def list_campaigns(
                 "waitlisted_units": item.waitlisted_units,
                 "ceiling_price_paisa": item.ceiling_price_paisa,
                 "final_price_paisa": item.final_price_paisa,
+                "pledge_deadline": item.pledge_deadline.isoformat(),
             }
-            for item in query.all()
-        ]
-    }
+        )
+    return {"items": items}
 
 
 @router.get("/{campaign_id}")

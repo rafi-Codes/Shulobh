@@ -1,4 +1,5 @@
 import { env } from "@/lib/env";
+import { useSessionStore } from "@/store/session.store";
 
 export class ApiError extends Error {
   constructor(
@@ -38,6 +39,9 @@ export async function apiRequest<T>(
       headers: {
         Accept: "application/json",
         "Content-Type": "application/json",
+        ...(useSessionStore.getState().accessToken
+          ? { Authorization: `Bearer ${useSessionStore.getState().accessToken}` }
+          : {}),
         ...init.headers,
       },
       signal: controller.signal,
