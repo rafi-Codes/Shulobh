@@ -76,3 +76,20 @@ test("rider Today and dock-level pages hide back, while stop details show it", a
   await expect(page).toHaveURL(/\/delivery\/profile\/$/);
   await expect(page.locator(".app-back-button")).toHaveCount(0);
 });
+
+test("wholesaler dock pages, including Overview, hide the back button", async ({ page }) => {
+  await page.goto("/home/");
+  if (await page.locator("html").getAttribute("lang") !== "en") {
+    await page.locator(".locale-button").click();
+  }
+  await page.getByRole("button", { name: "Open demo actions" }).click();
+  await page.getByRole("link", { name: "Wholesaler", exact: true }).click();
+  await expect(page).toHaveURL(/\/wholesaler\/$/);
+  await expect(page.locator(".app-back-button")).toHaveCount(0);
+
+  const navigation = page.getByRole("navigation", { name: "Wholesaler portal navigation" });
+  for (const label of ["Orders", "Statements", "Insights", "Profile", "Overview"]) {
+    await navigation.getByRole("link", { name: label }).click();
+    await expect(page.locator(".app-back-button")).toHaveCount(0);
+  }
+});

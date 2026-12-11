@@ -121,7 +121,7 @@ function WholesalerPageFrame({
   children: React.ReactNode;
 }) {
   return (
-    <AppShell showBottomNav>
+    <AppShell showBackButton={false} showBottomNav>
       <div className="wholesaler-page-content">
         <PageHeading title={title} subtitle={subtitle} />
         <div className="wholesaler-page-sections">{children}</div>
