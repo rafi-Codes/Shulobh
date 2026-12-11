@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(env.NEXT_PUBLIC_SITE_URL),
   openGraph: {
     title: "Shulobh · সুলভ",
-    description: "Illustrative demo data · Aethermind 2026",
+    description: "Collective purchasing platform aggregating demand from households and small-capital entrepreneurs to secure wholesale pricing through verified suppliers and community collection points.",
     images: [assetPath("/assets/brand/logo.jpg")],
   },
   twitter: { card: "summary_large_image", images: [assetPath("/assets/brand/logo.jpg")] },

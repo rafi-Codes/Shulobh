@@ -10,5 +10,3 @@ export const demoHousehold = {
   savedThisMonth: 640,
   completedOrders: 9,
 };
-
-export const householdPrivacyNote = "Only your assigned delivery person sees your full address, and only until delivery.";

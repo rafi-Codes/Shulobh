@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, CircleUserRound, Send, Star, X } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { usePrivacyConsent } from "@/components/shared/PrivacyConsent";
 
 type ChatMessage = {
   id: number;
@@ -18,6 +19,11 @@ export function SupportChatWidget({
   onClose: () => void;
 }) {
   const t = useTranslations();
+  const {
+    field: privacyConsentField,
+    requireConsent,
+    reset: resetConsent,
+  } = usePrivacyConsent(t("privacyPurposeSupport"));
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       id: 1,
@@ -31,7 +37,10 @@ export function SupportChatWidget({
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      resetConsent();
+      return;
+    }
     const focusTimer = window.setTimeout(() => inputRef.current?.focus(), 100);
     function closeOnEscape(event: KeyboardEvent) {
       if (event.key === "Escape") onClose();
@@ -41,11 +50,12 @@ export function SupportChatWidget({
       window.clearTimeout(focusTimer);
       window.removeEventListener("keydown", closeOnEscape);
     };
-  }, [open, onClose]);
+  }, [open, onClose, resetConsent]);
 
   if (!open) return null;
 
   function sendMessage() {
+    if (!requireConsent()) return;
     const text = draft.trim();
     if (!text) return;
     setMessages((current) => [
@@ -61,6 +71,7 @@ export function SupportChatWidget({
   }
 
   function submitRating(value: number) {
+    if (!requireConsent()) return;
     setRating(value);
     setRated(true);
   }
@@ -128,6 +139,7 @@ export function SupportChatWidget({
           )}
         </div>
 
+        {privacyConsentField}
         <section className="support-chat-rating" aria-label={t("supportChatRatingLabel")}>
           {rated ? (
             <p className="support-chat-rated" role="status">

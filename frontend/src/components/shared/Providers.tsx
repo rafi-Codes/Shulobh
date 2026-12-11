@@ -5,6 +5,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import bn from "@/messages/bn.json";
 import en from "@/messages/en.json";
 import { ButtonRipples } from "@/components/shared/ButtonRipples";
+import { CookieConsentProvider } from "@/components/shared/CookieConsent";
 import { useDemoStore } from "@/store/demo-store";
 
 export function Providers({ children }: { children: ReactNode }) {
@@ -65,8 +66,10 @@ export function Providers({ children }: { children: ReactNode }) {
 
   return (
     <NextIntlClientProvider locale={locale} timeZone="Asia/Dhaka" messages={locale === "bn" ? bn : en}>
-      {children}
-      <ButtonRipples />
+      <CookieConsentProvider>
+        {children}
+        <ButtonRipples />
+      </CookieConsentProvider>
     </NextIntlClientProvider>
   );
 }

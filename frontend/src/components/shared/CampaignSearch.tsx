@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { Clock3, Flame, PackageSearch, Search, X } from "lucide-react";
 import { products } from "@/mock/products";
 import { useDemoStore } from "@/store/demo-store";
+import { usePrivacyConsent } from "@/components/shared/PrivacyConsent";
 
 const RECENT_SEARCHES_KEY = "shulobh-recent-searches";
 const MAX_RECENT_SEARCHES = 5;
@@ -34,6 +35,7 @@ function persistRecentSearches(searches: string[]): void {
 
 export function CampaignSearch() {
   const t = useTranslations();
+  const privacyConsent = usePrivacyConsent(t("privacyPurposeSearch"));
   const router = useRouter();
   const locale = useDemoStore((state) => state.locale);
   const campaignQuery = useDemoStore((state) => state.campaignQuery);
@@ -75,12 +77,20 @@ export function CampaignSearch() {
 
   function submitSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!privacyConsent.requireConsent()) {
+      setIsOpen(true);
+      return;
+    }
     rememberSearch(campaignQuery);
     setIsOpen(false);
     router.push("/home/");
   }
 
   function selectSuggestion(value: string) {
+    if (!privacyConsent.requireConsent()) {
+      setIsOpen(true);
+      return;
+    }
     setCampaignQuery(value);
     rememberSearch(value);
     setIsOpen(false);
@@ -187,6 +197,7 @@ export function CampaignSearch() {
             </section>
           )}
           {!showRecent && !showTrending && <p className="search-suggestion-empty">{t("noSearchSuggestions")}</p>}
+          {privacyConsent.field}
         </div>
       )}
     </form>

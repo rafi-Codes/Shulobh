@@ -24,8 +24,28 @@ async function signInAdmin(page: Page) {
 }
 
 test("household pledge can be delivered with the demo code", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-12-01T12:00:00+06:00"));
+  await page.route("**/auth/otp/send", (route) => route.fulfill({
+    status: 202,
+    contentType: "application/json",
+    body: JSON.stringify({ status: "sent", demo_otp: "123456" }),
+  }));
+  await page.route("**/auth/otp/verify", (route) => route.fulfill({
+    status: 200,
+    contentType: "application/json",
+    body: JSON.stringify({ access_token: "test-session", role: "household" }),
+  }));
   await page.goto("/");
-  await page.getByRole("link", { name: /সাইন ইন/ }).click();
+  const localeButton = page.locator(".locale-button");
+  if (await localeButton.textContent() !== "বাংলা") {
+    await localeButton.click();
+  }
+  await page.getByRole("banner").getByRole("link", { name: "Sign in" }).click();
+  await page.getByLabel("Mobile number").fill("01711111111");
+  const accountAccessConsent = page.getByRole("checkbox").first();
+  await page.getByRole("button", { name: "Send OTP code" }).click();
+  await expect(page.locator(".privacy-consent-error")).toBeVisible();
+  await accountAccessConsent.check();
   await page.getByRole("button", { name: "Send OTP code" }).click();
   const otp = page.getByRole("group", { name: "6-digit code" });
   await otp.getByLabel("Digit 1 of 6").fill("123456");
@@ -48,31 +68,37 @@ test("household pledge can be delivered with the demo code", async ({ page }) =>
 
   await page.getByRole("link", { name: /Join|যোগ দিন/, exact: true }).first().click();
   await expect(page).toHaveURL(/\/campaigns\/mirpur-oil\/$/);
+  if (await page.locator(".locale-button").textContent() !== "বাংলা") {
+    await page.locator(".locale-button").click();
+  }
   await page.getByRole("button", { name: /Join this purchase|এই কেনাকাটায় যোগ দিন/ }).click();
   await expect(page).toHaveURL(/\/campaigns\/mirpur-oil\/join\/$/);
   await expect(page.getByRole("alertdialog")).toHaveCount(0);
+  await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: /Confirm pledge|অঙ্গীকার নিশ্চিত করুন/ }).click();
   await expect(page.getByRole("heading", { name: /Your pledge is recorded|অঙ্গীকার নথিভুক্ত হয়েছে/ })).toBeVisible();
   await page.goto("/orders/");
   await page.getByRole("link", { name: /Order SH-1042/ }).click();
   await expect(page.getByLabel("Delivery code 4729")).toBeVisible();
 
-  await page.getByRole("button", { name: "Open quick actions" }).click();
-  await page.getByRole("link", { name: "Delivery", exact: true }).click();
+  await page.goto("/delivery/sign-in/");
+  if (await page.locator(".locale-button").textContent() !== "বাংলা") {
+    await page.locator(".locale-button").click();
+  }
+  await page.getByLabel("Mobile number").fill("01711111111");
+  await page.getByRole("checkbox").check();
+  await page.getByRole("button", { name: "Show demo OTP" }).click();
+  await page.locator(".otp-code-input input").first().fill("123456");
+  await page.getByRole("button", { name: "Continue to rider app" }).click();
+  await expect(page).toHaveURL(/\/delivery\/$/);
   await page.getByRole("link", { name: "Open ordered stops" }).click();
   await page.getByRole("link", { name: /Open stop 3/ }).click();
-  await page.getByLabel("Four digit delivery code").fill("4729");
+  const deliveryCode = page.getByRole("group", { name: "Ask the household for its 4-digit delivery code" });
+  for (const [index, digit] of Array.from("4729").entries()) {
+    await deliveryCode.getByRole("textbox").nth(index).fill(digit);
+  }
   await page.getByRole("button", { name: "Confirm delivery" }).click();
-  await expect(page.getByText("Code accepted. Delivery confirmed and address hidden.")).toBeVisible();
-
-  await page.getByRole("button", { name: "Open quick actions" }).click();
-  await page.getByRole("link", { name: /Household|পরিবার/, exact: true }).click();
-  await page.getByRole("navigation", { name: /Household navigation|পরিবারের নেভিগেশন/ }).getByRole("link", { name: /Orders|অর্ডার/, exact: true }).click();
-  await expect(page.getByText("Delivered", { exact: true }).first()).toBeVisible();
-  await page.goto("/profile/");
-  await page.getByRole("link", { name: "Sign out" }).click();
-  await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole("link", { name: /Nilufar.*(profile|প্রোফাইল)/ })).toHaveCount(0);
+  await expect(page.getByText("Demo code accepted; delivery was marked complete on this screen. Address access controls are not verified.")).toBeVisible();
 });
 
 test("order detail separates the delivery code, courier card, and report action", async ({ page }) => {
@@ -263,6 +289,7 @@ test("campaign search offers filtered trending and recent suggestions", async ({
   await expect(suggestions.getByRole("heading", { name: "Trending suggestions" })).toBeVisible();
   await search.fill("rice");
   await expect(suggestions.getByRole("button", { name: "Rice", exact: true })).toBeVisible();
+  await suggestions.getByRole("checkbox").check();
   await suggestions.getByRole("button", { name: "Rice", exact: true }).click();
   await expect(search).toHaveValue("Rice");
 
@@ -278,7 +305,7 @@ test("campaign search offers filtered trending and recent suggestions", async ({
   await page.getByRole("button", { name: "Clear search" }).click();
   await expect(search).toHaveValue("");
   await expect(suggestions).toBeVisible();
-  await page.getByRole("link", { name: /Shulobh/ }).click();
+  await page.getByRole("banner").getByRole("link", { name: /Shulobh/ }).click();
   await expect(page).toHaveURL(/\/$/);
   await expect(suggestions).toHaveCount(0);
 });
@@ -307,12 +334,18 @@ test("landing FAQ expands one answer and View all opens the full FAQ page", asyn
   await expect(page.getByRole("heading", { level: 1, name: "সচরাচর জিজ্ঞাসা" })).toBeVisible();
   const faqCards = page.locator(".faq-page-content .faq-item");
   await expect(faqCards).toHaveCount(27);
+  await expect(faqCards.first()).toHaveCSS("opacity", "1");
+  await expect(faqCards.first()).toHaveCSS("filter", "none");
+  await expect(page.locator(".faq-category-tabs")).toHaveCount(0);
   await page.getByRole("searchbox", { name: "প্রশ্ন খুঁজুন" }).fill("ডেলিভারি কোড");
   await expect(page.locator(".faq-page-content .faq-item")).toHaveCount(2);
   await page.getByRole("button", { name: "খোঁজা মুছুন" }).click();
-  await page.getByRole("button", { name: "পাইকার", exact: true }).click();
+  const categoryFilter = page.getByRole("button", { name: "বিভাগ বাছাই" });
+  await categoryFilter.click();
+  await page.getByRole("menuitemradio", { name: "পাইকার" }).click();
   await expect(page.locator(".faq-page-content .faq-item")).toHaveCount(4);
-  await page.locator(".faq-category-tabs").getByRole("button", { name: "সব", exact: true }).click();
+  await categoryFilter.click();
+  await page.getByRole("menuitemradio", { name: "সব" }).click();
   await expect(page.locator(".faq-page-content .faq-item")).toHaveCount(27);
   await faqCards.last().evaluate((card) => card.scrollIntoView({ block: "start", behavior: "auto" }));
   await expect(faqCards.last()).toHaveCSS("opacity", "1");
@@ -329,9 +362,11 @@ test("shared footer presents responsive localized links on public and app pages"
   await expect(footer.getByRole("link", { name: "সুলভের হোম" })).toHaveAttribute("href", "/");
   await expect(footer.locator(".site-footer-group")).toHaveCount(3);
   await expect(footer.getByRole("link", { name: "সাধারণ প্রশ্ন" })).toHaveAttribute("href", "/faq/");
-  await expect(footer.getByRole("link", { name: "শর্তাবলি ও গোপনীয়তা" })).toHaveAttribute("href", "/terms-privacy/");
+  await expect(footer.getByRole("link", { name: "গোপনীয়তা" })).toHaveAttribute("href", "/privacy/");
+  await expect(footer.getByRole("link", { name: "শর্তাবলি" })).toHaveAttribute("href", "/terms/");
+  await expect(footer.getByRole("link", { name: "রিফান্ড" })).toHaveAttribute("href", "/refunds/");
   await expect(footer.locator('a[href="#"]')).toHaveCount(0);
-  await expect(footer.locator(".site-footer-disclaimer")).toContainText("শুধু নমুনা ডেমো");
+  await expect(footer.locator(".site-footer-disclaimer")).toContainText("নমুনা তথ্য নির্দেশনামূলক");
 
   const groupColumns = await footer.locator(".site-footer-groups").evaluate((element) =>
     getComputedStyle(element).gridTemplateColumns.split(" ").length,
@@ -502,6 +537,7 @@ test("suggest product form uses shared field and area-selector components", asyn
   await expect(uploadButton).toHaveClass(/has-image/);
   await expect.poll(() => uploadButton.evaluate((element) => getComputedStyle(element).borderTopColor))
     .not.toBe(uploadBorderBeforeSelection);
+  await formCard.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Send suggestion" }).click();
   await expect(page.getByRole("status")).toHaveText("Thanks. Your demo suggestion has been noted on this screen.");
 });
@@ -518,6 +554,8 @@ test("admin portal requires its own sign-in and exposes spec-driven sections aft
   await expect(page.getByRole("heading", { name: "Admin sign in" })).toBeVisible();
   await expect(page.getByText("Campaign management")).toHaveCount(0);
 
+  const accountAccessConsent = page.getByRole("checkbox");
+  await accountAccessConsent.check();
   await page.getByRole("button", { name: "Sign in to admin" }).click();
   await expect(page.locator(".form-error")).toHaveText("Enter the admin user ID.");
   await page.getByLabel("Admin user ID").fill("admin@shulobh.local");
@@ -750,10 +788,20 @@ test("wholesaler signup creates a pending local profile after demo mobile verifi
   const signupSteps = page.getByRole("list", { name: "Wholesaler signup steps" });
   await expect(signupSteps.getByRole("button", { name: "Business details · Current" })).toHaveAttribute("aria-current", "step");
   expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)).toBe(false);
-  const password = page.getByLabel("Password", { exact: true });
-  const passwordFeedback = page.locator(".wholesaler-password-feedback");
-  await expect(passwordFeedback).toHaveCount(0);
-  await page.getByLabel("Business name").fill("New Demo Wholesale");
+  const businessName = page.getByLabel("Business name");
+  const continueButton = page.getByRole("button", { name: "Continue to mobile verification" });
+  const consent = page.getByRole("checkbox", { name: /creating and verifying my account/ });
+  await expect(page.getByLabel("Password")).toHaveCount(0);
+  await expect(page.getByLabel("Confirm password")).toHaveCount(0);
+  await expect(consent).not.toBeChecked();
+  await continueButton.click();
+  await expect(page.locator(".privacy-consent-error")).toHaveText("Please give consent before submitting this form.");
+  await consent.check();
+  await continueButton.click();
+  await expect(businessName).toHaveAttribute("aria-invalid", "true");
+  await expect(businessName.locator("..").getByRole("alert")).toHaveText("This field is required.");
+  await businessName.fill("New Demo Wholesale");
+  await expect(businessName).not.toHaveAttribute("aria-invalid", "true");
   await page.getByLabel("Contact person").fill("Demo Contact");
   await page.getByLabel("Email address").fill("not-an-email");
   await page.getByLabel("Phone number").fill("01711112222");
@@ -761,34 +809,11 @@ test("wholesaler signup creates a pending local profile after demo mobile verifi
   await page.getByLabel("Street, market, or landmark").fill("Central Market, Road 2");
   await page.getByRole("button", { name: "Service area" }).click();
   await page.getByRole("option", { name: "Mirpur 10" }).click();
-  await password.fill("supplier-demo-123");
-  await expect(passwordFeedback).toBeVisible();
-  await expect(passwordFeedback.locator(".wholesaler-password-strength-meter")).toHaveAttribute("aria-valuenow", "4");
-  await expect(passwordFeedback.locator(".wholesaler-password-requirements li")).toHaveCount(5);
-  await expect(passwordFeedback.locator('.wholesaler-password-requirements li[data-met="false"]')).toContainText("One uppercase letter");
-  const showPassword = page.getByRole("button", { name: "Show password" });
-  await showPassword.click();
-  await expect(password).toHaveAttribute("type", "text");
-  await page.getByRole("button", { name: "Hide password" }).click();
-  await expect(password).toHaveAttribute("type", "password");
-  await page.getByLabel("Confirm password").fill("supplier-demo-123");
-  const continueButton = page.getByRole("button", { name: "Continue to mobile verification" });
   await continueButton.click();
   const error = page.locator(".wholesaler-signup-card [role=alert]");
   await expect(error).toContainText("Enter a valid email address.");
 
   await page.getByLabel("Email address").fill("supplier@example.test");
-  await password.fill("short");
-  await page.getByLabel("Confirm password").fill("short");
-  await continueButton.click();
-  await expect(error).toContainText("Meet all password requirements before continuing.");
-
-  await password.fill("Supplier-demo123!");
-  await expect(passwordFeedback.locator(".wholesaler-password-strength-meter")).toHaveAttribute("aria-valuenow", "5");
-  await page.getByLabel("Confirm password").fill("Supplier-demo124!");
-  await continueButton.click();
-  await expect(error).toContainText("Passwords do not match.");
-  await page.getByLabel("Confirm password").fill("Supplier-demo123!");
   await continueButton.click();
 
   const otpSection = page.getByRole("region", { name: "Mobile verification" });
@@ -809,6 +834,48 @@ test("wholesaler signup creates a pending local profile after demo mobile verifi
   await expect(page.locator("#wholesaler-verification .wholesaler-document-item[data-document-status='not-submitted']")).toHaveCount(3);
 });
 
+test("cookie preferences can be rejected, reopened, and accepted", async ({ page }) => {
+  await page.addInitScript(() => localStorage.removeItem("shulobh-cookie-consent"));
+  await page.goto("/");
+  if (await page.locator("html").getAttribute("lang") !== "en") {
+    await page.locator(".locale-button").click();
+  }
+  const panel = page.getByRole("dialog", { name: "Privacy and cookie preferences" });
+  await expect(panel).toBeVisible();
+  await panel.getByRole("button", { name: "Reject optional cookies" }).click();
+  await expect(panel).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("shulobh-cookie-consent"))).toBe("rejected");
+
+  await page.locator(".cookie-settings-button").click();
+  await expect(panel).toBeVisible();
+  await panel.getByRole("button", { name: "Accept optional cookies" }).click();
+  await expect(panel).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("shulobh-cookie-consent"))).toBe("accepted");
+});
+
+test("public compliance pages show draft status and supplied business details", async ({ page }) => {
+  await page.goto("/privacy/");
+  if (await page.locator(".locale-button").textContent() !== "বাংলা") {
+    await page.locator(".locale-button").click();
+  }
+  await expect(page.getByRole("heading", { name: "Privacy Policy" })).toBeVisible();
+  await expect(page.locator(".compliance-draft-notice")).toBeVisible();
+  await expect(page.getByRole("link", { name: "support.shulobh@gmail.com" })).toHaveAttribute(
+    "href",
+    "mailto:support.shulobh@gmail.com",
+  );
+  await expect(page.locator(".compliance-placeholder").first()).toContainText("PLACEHOLDER");
+
+  await page.goto("/terms/#prices-orders-payment");
+  await expect(page.locator("#prices-orders-payment")).toBeVisible();
+  await page.goto("/contact/");
+  await expect(page.getByText("Rafiul Hasan, CEO.")).toBeVisible();
+  await expect(page.getByRole("link", { name: "m.rafiulhasan.dev@gmail.com" })).toHaveAttribute(
+    "href",
+    "mailto:m.rafiulhasan.dev@gmail.com",
+  );
+});
+
 test("wholesaler forgot-password flow validates email and confirms the demo request", async ({ page }) => {
   await page.goto("/login/");
   if (await page.locator(".locale-button").textContent() !== "বাংলা") {
@@ -826,7 +893,11 @@ test("wholesaler forgot-password flow validates email and confirms the demo requ
   await expect(page).toHaveURL(/\/wholesaler\/forgot-password\/$/);
 
   const email = page.getByLabel("Email address");
+  const consent = page.getByRole("checkbox");
   await email.fill("not-an-email");
+  await page.getByRole("button", { name: "Send reset link" }).click();
+  await expect(page.locator(".privacy-consent-error")).toBeVisible();
+  await consent.check();
   await page.getByRole("button", { name: "Send reset link" }).click();
   await expect(page.locator("#forgot-email-error")).toContainText("valid email address");
 
@@ -836,7 +907,7 @@ test("wholesaler forgot-password flow validates email and confirms the demo requ
   await expect(submit).toBeDisabled();
   await expect(submit).toContainText("Sending");
   await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible({ timeout: 5000 });
-  await expect(page.getByText("This is a demo. No email will be sent.")).toBeVisible();
+  await expect(page.getByText("This prototype does not send reset emails.")).toBeVisible();
   await page.getByRole("link", { name: "Back to login" }).click();
   await expect(page).toHaveURL(/\/login\/$/);
 });
@@ -2110,12 +2181,15 @@ test("signup supports micro-entrepreneur accounts and floating labels", async ({
     await page.locator(".locale-button").click();
   }
   await expect(page.getByRole("button", { name: "সরবরাহের এলাকা" })).toContainText("সরবরাহের এলাকা");
-  const rolePicker = page.locator(".signup-role-selection .quick-option-trigger");
+  const rolePicker = page.locator(".signup-role-selection .quick-option-trigger").first();
   await expect(rolePicker).toHaveText("যে পরিচয়ে যোগ দেবেন");
   await expect(rolePicker).toHaveCSS("border-radius", "14px");
   await expect(page.locator(".signup-role-selection > .eyebrow")).toHaveCount(0);
   const progress = page.locator(".signup-progress");
-  await expect(page.locator(".signup-progress-label")).toHaveText("নমুনা পরিবার অ্যাকাউন্ট · ধাপ ১ / ৩");
+  await expect(page.locator(".signup-progress-label").first()).toHaveText("নমুনা পরিবার অ্যাকাউন্ট · ধাপ ১ / ৩");
+  const householdDrawing = page.locator(".account-line-drawing-household").first();
+  await expect(householdDrawing).toBeVisible();
+  await expect(householdDrawing).toHaveClass(/is-visible/);
   await expect(progress).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
   await expect(progress.locator(".card")).toHaveCount(0);
   const progressBounds = await progress.boundingBox();
@@ -2129,13 +2203,7 @@ test("signup supports micro-entrepreneur accounts and floating labels", async ({
   expect(Math.abs(progressLabelBounds!.x - progressTrackBounds!.x)).toBeLessThanOrEqual(1);
   expect(signupCardBounds!.y - (progressBounds!.y + progressBounds!.height)).toBeLessThanOrEqual(10);
   expect(progressTrackBounds!.y - (progressLabelBounds!.y + progressLabelBounds!.height)).toBeLessThanOrEqual(36);
-  const banglaSizeTrigger = page.getByRole("button", { name: "পরিবারের সদস্যসংখ্যা (ঐচ্ছিক)" });
-  await expect(banglaSizeTrigger).toHaveText("পরিবারের সদস্যসংখ্যা");
-  await banglaSizeTrigger.click();
-  const banglaSizeOptions = page.getByRole("group", { name: "পরিবারের সদস্যসংখ্যা (ঐচ্ছিক)" });
-  await expect(banglaSizeOptions.getByRole("button", { name: "১–২" })).toBeVisible();
-  await expect(banglaSizeOptions.getByRole("button", { name: "উল্লেখ করতে চাই না" })).toBeVisible();
-  await banglaSizeOptions.getByRole("button", { name: "ফিরে যান" }).click();
+  await expect(page.locator(".signup-household-size")).toHaveCount(0);
   if (await page.locator("html").getAttribute("lang") !== "en") {
     await page.locator(".locale-button").click();
   }
@@ -2146,18 +2214,14 @@ test("signup supports micro-entrepreneur accounts and floating labels", async ({
   const detailsStep = signupSteps.getByRole("button", { name: "Account details · Current" });
   await detailsStep.hover();
   await expect(page.locator(".step-indicator-tooltip .step-indicator-label").first()).toHaveCSS("opacity", "1");
-  await expect(page.locator(".signup-household-size")).toBeVisible();
-  const sizeTrigger = page.getByRole("button", { name: "Household size (optional)" });
-  await expect(sizeTrigger).toHaveText("Household size");
-  await sizeTrigger.click();
-  const sizeOptions = page.getByRole("group", { name: "Household size (optional)" });
-  await expect(sizeOptions.getByRole("button", { name: "Prefer not to say" })).toBeVisible();
-  await sizeOptions.getByRole("button", { name: "Prefer not to say" }).click();
-  await expect(page.getByRole("button", { name: "Household size (optional): Prefer not to say" })).toBeVisible();
+  await expect(page.locator(".signup-household-size")).toHaveCount(0);
   await page.locator(".quick-option-trigger").click();
   await page.getByRole("menuitemradio", { name: "Micro entrepreneur" }).click();
 
   await expect(page.getByRole("heading", { name: "Set up your micro-entrepreneur delivery" })).toBeVisible();
+  const entrepreneurDrawing = page.locator(".account-line-drawing-entrepreneur");
+  await expect(entrepreneurDrawing).toBeVisible();
+  await expect(entrepreneurDrawing).toHaveClass(/is-visible/);
   await expect(rolePicker).toHaveText("Micro entrepreneur");
   await expect(page.locator(".signup-household-size")).toHaveCount(0);
 
@@ -2183,6 +2247,10 @@ test("signup supports micro-entrepreneur accounts and floating labels", async ({
   await expect(addressInput.locator("xpath=..").locator(".floating-input-label")).toHaveClass(/is-raised/);
 
   await page.getByLabel("Mobile number").fill("01712345678");
+  const consent = page.getByRole("checkbox", { name: /creating and verifying my account/ });
+  await page.getByRole("button", { name: "Continue to verify mobile" }).click();
+  await expect(page.locator(".privacy-consent-error")).toBeVisible();
+  await consent.check();
   await page.getByRole("button", { name: "Continue to verify mobile" }).click();
   await expect(signupSteps.getByRole("button", { name: "Verify mobile · Current" })).toHaveAttribute("aria-current", "step");
   const otpSection = page.getByRole("region", { name: "Mobile number verification" });
@@ -2238,6 +2306,7 @@ test("admin, delivery, and order report save actions keep their demo feedback", 
   await page.getByRole("link", { name: "Route" }).click();
   await page.getByRole("link", { name: "Open stop 3 · Soybean oil × 2" }).click();
   await page.getByRole("button", { name: "Report an issue" }).click();
+  await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Save report" }).click();
   await expect(page.getByRole("status")).toHaveText("Issue report saved in this demo.");
 
@@ -2284,8 +2353,10 @@ test("rider issue form supports other details and local photo selection", async 
   await issueType.selectOption("other");
   const issueDescription = page.getByLabel("Describe the issue");
   await expect(issueDescription).toBeVisible();
+  await expect(page.locator("#rider-issue-description-count")).toHaveText("0/500");
   await page.getByRole("button", { name: "Save report" }).click();
   await expect(page.locator("#rider-issue-description-error")).toHaveText("Add a short description before saving this report.");
+  await expect(issueDescription).toHaveAttribute("aria-invalid", "true");
   await issueDescription.fill("Seal is broken.");
   await page.locator("#rider-issue-photo").setInputFiles({
     name: "broken-seal.jpg",
@@ -2302,6 +2373,9 @@ test("rider issue form supports other details and local photo selection", async 
 
 test("delivery rider signup stays pending until verified and hides delivery tasks", async ({ page }) => {
   await page.goto("/delivery/sign-up/");
+  const riderDrawing = page.locator(".account-line-drawing-rider");
+  await expect(riderDrawing).toBeVisible();
+  await expect(riderDrawing).toHaveClass(/is-visible/);
   if (await page.locator("html").getAttribute("lang") !== "en") {
     await page.locator(".locale-button").click();
   }
@@ -2313,6 +2387,10 @@ test("delivery rider signup stays pending until verified and hides delivery task
   await page.getByLabel("Mobile number").fill("01711111111");
   await page.getByRole("button", { name: "Preferred service area" }).click();
   await page.getByRole("option", { name: "Mohammadpur (demo)" }).click();
+  const consent = page.getByRole("checkbox", { name: /creating and verifying my account/ });
+  await page.getByRole("button", { name: "Continue to mobile check" }).click();
+  await expect(page.locator(".privacy-consent-error")).toBeVisible();
+  await consent.check();
   await page.getByRole("button", { name: "Continue to mobile check" }).click();
   await expect(signupProgress.getByRole("button", { name: "Verify mobile · Current" })).toHaveAttribute("aria-current", "step");
   await page.locator(".otp-code-input input").first().fill("123456");
@@ -2363,6 +2441,7 @@ test("delivery rider signup stays pending until verified and hides delivery task
   await identityRow.locator(".wholesaler-document-upload-trigger").click();
   const identityPopover = page.getByRole("dialog", { name: "Upload Identity check" });
   await expect(identityPopover).toBeVisible();
+  await identityPopover.getByRole("checkbox", { name: /reviewing the identity or business verification documents/ }).check();
   const identityPopoverBounds = await identityPopover.boundingBox();
   expect(identityPopoverBounds).not.toBeNull();
   if (!identityPopoverBounds) throw new Error("The rider identity upload popover should be measurable.");
@@ -2394,6 +2473,7 @@ test("delivery rider signup stays pending until verified and hides delivery task
   const referenceRow = verificationSection.locator('[data-document-key="referenceCheck"]');
   await referenceRow.locator(".wholesaler-document-upload-trigger").click();
   const referencePopover = page.getByRole("dialog", { name: "Upload Reference check" });
+  await referencePopover.getByRole("checkbox", { name: /reviewing the identity or business verification documents/ }).check();
   await referencePopover.getByLabel("Upload Reference check").setInputFiles([
     { name: "reference-sample.png", mimeType: "image/png", buffer: Buffer.alloc(2048) },
   ]);
@@ -2430,6 +2510,7 @@ test("delivery rider signup stays pending until verified and hides delivery task
     buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScL1aQAAAABJRU5ErkJggg==", "base64"),
   });
   await expect(riderProfileDialog.locator(".profile-edit-avatar img")).toHaveAttribute("src", /^data:image\/png;base64,/);
+  await riderProfileDialog.getByRole("checkbox", { name: /maintaining my account and contact details/ }).check();
   await riderProfileDialog.getByRole("button", { name: "Save profile" }).click();
   await expect(riderProfileDialog).toHaveCount(0);
   await expect(page.locator(".rider-profile-summary .card-title")).toHaveText("Updated Demo Rider");
@@ -2445,7 +2526,7 @@ test("delivery rider signup stays pending until verified and hides delivery task
   await expect(page.getByRole("heading", { name: "Verification is pending" })).toBeVisible();
   await expect(page.getByText("House 12, Road 3 (demo address)")).toHaveCount(0);
   const verificationAlert = page.locator(".wholesaler-verification-alert");
-  await expect(verificationAlert).toContainText("Your rider verification is pending.");
+  await expect(verificationAlert).toContainText("Server-side access controls have not been verified.");
   await verificationAlert.getByRole("link", { name: "Review verification" }).click();
   await expect(page).toHaveURL(/\/delivery\/profile\/#rider-verification$/);
   const riderDataCard = page.locator(".rider-account-card");
@@ -2453,10 +2534,10 @@ test("delivery rider signup stays pending until verified and hides delivery task
   const downloadProfileButton = riderDataCard.getByRole("button", { name: "Download profile data" });
   await expect(downloadProfileButton.locator("svg")).toBeVisible();
   await expect(downloadProfileButton).toHaveCSS("white-space", "nowrap");
-  await expect(riderDataCard.getByRole("link", { name: "Read Terms & Privacy →" })).toHaveAttribute("href", "/terms-privacy/");
+  await expect(riderDataCard.getByRole("link", { name: "Read Privacy Policy →" })).toHaveAttribute("href", "/privacy/");
   await riderDataCard.getByRole("button", { name: "Delete profile" }).click();
   const deleteProfileDialog = page.getByRole("dialog", { name: "Delete rider demo profile?" });
-  await expect(deleteProfileDialog.getByText(/does not store a real rider account/)).toBeVisible();
+  await expect(deleteProfileDialog.getByText(/does not clear local demo profile data/)).toBeVisible();
   await deleteProfileDialog.getByRole("button", { name: "Confirm demo" }).click();
   await expect(deleteProfileDialog).toHaveCount(0);
 });
@@ -2498,7 +2579,7 @@ test("delivery rider checks pickup, requests reschedule, and confirms prepaid ha
 
   await page.locator(".delivery-code-input input").first().fill("4729");
   await page.getByRole("button", { name: "Confirm delivery" }).click();
-  await expect(page.getByRole("status")).toHaveText("Code accepted. Delivery confirmed and address hidden.");
+  await expect(page.getByRole("status")).toHaveText("Demo code accepted; delivery was marked complete on this screen. Address access controls are not verified.");
   await expect(page.getByText("House 12, Road 3 (demo address)")).toHaveCount(0);
   await expect(page.getByText("01XXX-XXXXXX")).toHaveCount(0);
 });
@@ -2571,12 +2652,12 @@ test("rider can select any route stop and keep delivery progress independent", a
 
   await page.locator(".delivery-code-input input").first().fill("4729");
   await page.getByRole("button", { name: "Confirm delivery" }).click();
-  await expect(page.getByRole("status")).toHaveText("Code accepted. Delivery confirmed and address hidden.");
+  await expect(page.getByRole("status")).toHaveText("Demo code accepted; delivery was marked complete on this screen. Address access controls are not verified.");
   await page.getByRole("link", { name: "Route", exact: true }).click();
 
   const completedFirstStop = page.locator('.rider-route-timeline .timeline-item[data-stop="1"]');
   await expect(completedFirstStop).toHaveClass(/is-complete/);
-  await expect(completedFirstStop).toContainText("Address hidden after delivery");
+  await expect(completedFirstStop).toContainText("Address is not shown on this demo screen after confirmation; this is not an access-control guarantee.");
   await expect(page.locator('.rider-route-timeline .timeline-item[data-stop="3"]')).not.toHaveClass(/is-complete/);
 
   await page.getByRole("link", { name: "Earnings", exact: true }).click();

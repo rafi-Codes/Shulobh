@@ -17,7 +17,7 @@ function getFallbackHref(pathname: string): string {
   if (path.startsWith("/wholesaler/")) return "/wholesaler/";
   if (path.startsWith("/admin/")) return "/admin/";
   if (path === "/notifications") return "/home/";
-  if (path === "/terms-privacy") return "/profile/";
+  if (path === "/terms-privacy") return "/";
   if (path === "/suggest") return "/home/";
   if (path === "/faq") return "/";
   if (path === "/home" || path === "/profile" || path === "/savings") return "/";

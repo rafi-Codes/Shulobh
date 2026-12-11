@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
-import { ArrowRight, Building2, Check, CheckCircle2, Eye, EyeOff, ShieldCheck, X } from "lucide-react";
+import { ArrowRight, Building2, CheckCircle2, ShieldCheck } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { FaCircleCheck, FaPhone } from "react-icons/fa6";
 import { z } from "zod";
@@ -17,6 +17,7 @@ import { demoAreas, type DemoAreaId } from "@/mock/demo-scenario";
 import { useDemoStore } from "@/store/demo-store";
 import Alert3 from "@/components/ui/alerts-03";
 import { WholesalerLineDrawing } from "@/components/shared/WholesalerLineDrawing";
+import { usePrivacyConsent } from "@/components/shared/PrivacyConsent";
 
 const emailSchema = z.string().trim().email();
 const isValidBangladeshPhone = (value: string) => /^(?:01\d{9}|\+?8801\d{9})$/.test(value);
@@ -29,8 +30,6 @@ type SignupErrorKey =
   | "signupShopNumberRequired"
   | "signupAddressRequired"
   | "signupAreaRequired"
-  | "signupPasswordRequirements"
-  | "signupPasswordsMismatch"
   | "signupOtpInvalid";
 
 export function WholesalerSignUpPage() {
@@ -38,6 +37,8 @@ export function WholesalerSignUpPage() {
   const authT = useTranslations("auth");
   const buyerT = useTranslations("buyer");
   const sharedT = useTranslations("shared");
+  const consentT = useTranslations();
+  const privacyConsent = usePrivacyConsent(consentT("privacyPurposeAccountCreation"));
   const locale = useDemoStore((state) => state.locale);
   const updateProfile = useDemoStore((state) => state.updateWholesalerProfile);
   const setVerified = useDemoStore((state) => state.setWholesalerVerified);
@@ -52,9 +53,6 @@ export function WholesalerSignUpPage() {
   const [streetAddress, setStreetAddress] = useState("");
   const [areaId, setAreaId] = useState<DemoAreaId | "">("");
   const [serviceMapPoint, setServiceMapPoint] = useState<MapPoint | null>(null);
-  const [password, setPassword] = useState("");
-  const [passwordConfirmation, setPasswordConfirmation] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
   const [code, setCode] = useState("");
   const [error, setError] = useState<SignupErrorKey | "">("");
   const currentStepIndex = step - 1;
@@ -72,31 +70,6 @@ export function WholesalerSignUpPage() {
     : areaId === "mohammadpur"
       ? t("mohammadpur")
       : t("serviceAreaLabel");
-  const passwordRequirements = [
-    { id: "length", label: t("signupPasswordRequirementLength"), met: password.length >= 8 },
-    { id: "uppercase", label: t("signupPasswordRequirementUppercase"), met: /[A-Z]/.test(password) },
-    { id: "lowercase", label: t("signupPasswordRequirementLowercase"), met: /[a-z]/.test(password) },
-    { id: "number", label: t("signupPasswordRequirementNumber"), met: /[0-9]/.test(password) },
-    {
-      id: "special",
-      label: t("signupPasswordRequirementSpecial"),
-      met: Array.from(password).some((character) => {
-        const code = character.charCodeAt(0);
-        return code >= 33 && code <= 126 && !/[A-Za-z0-9]/.test(character);
-      }),
-    },
-  ] as const;
-  const passwordStrength = passwordRequirements.filter(({ met }) => met).length;
-  const passwordStrengthLabel = passwordStrength <= 1
-    ? t("signupPasswordStrengthWeak")
-    : passwordStrength === 2
-      ? t("signupPasswordStrengthFair")
-      : passwordStrength === 3
-        ? t("signupPasswordStrengthGood")
-        : passwordStrength === 4
-          ? t("signupPasswordStrengthStrong")
-          : t("signupPasswordStrengthVeryStrong");
-
   function chooseArea(value: string) {
     if (value !== "mirpur-10" && value !== "mohammadpur") {
       throw new RangeError(`Unsupported wholesaler service area: ${value}`);
@@ -115,6 +88,7 @@ export function WholesalerSignUpPage() {
 
   function continueToVerification(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!privacyConsent.requireConsent()) return;
     if (businessName.trim().length < 2) {
       setError("signupBusinessNameRequired");
       return;
@@ -144,21 +118,13 @@ export function WholesalerSignUpPage() {
       setError("signupAreaRequired");
       return;
     }
-    if (passwordRequirements.some(({ met }) => !met)) {
-      setError("signupPasswordRequirements");
-      return;
-    }
-    if (password !== passwordConfirmation) {
-      setError("signupPasswordsMismatch");
-      return;
-    }
-
     setError("");
     setCode("");
     setStep(2);
   }
 
   function submitApplication() {
+    if (!privacyConsent.requireConsent()) return;
     if (code !== "123456") {
       setError("signupOtpInvalid");
       return;
@@ -184,8 +150,6 @@ export function WholesalerSignUpPage() {
     setVerified(false);
     setRole("wholesaler");
     setSignedIn(true);
-    setPassword("");
-    setPasswordConfirmation("");
     setError("");
     setStep(3);
   }
@@ -316,81 +280,11 @@ export function WholesalerSignUpPage() {
                 disabled={!areaId}
                 onSelect={selectMapPoint}
               />
-              <div className="wholesaler-password-input">
-                <FloatingInput
-                  label={t("signupPassword")}
-                  id="wholesaler-signup-password"
-                  name="new-password"
-                  type={showPassword ? "text" : "password"}
-                  autoComplete="new-password"
-                  minLength={8}
-                  required
-                  value={password}
-                  aria-invalid={error === "signupPasswordRequirements"}
-                  aria-describedby={password ? "wholesaler-password-feedback" : undefined}
-                  onChange={(event) => { setPassword(event.currentTarget.value); setError(""); }}
-                />
-                <button
-                  className="wholesaler-password-visibility"
-                  type="button"
-                  aria-label={t(showPassword ? "signupHidePassword" : "signupShowPassword")}
-                  aria-pressed={showPassword}
-                  aria-controls="wholesaler-signup-password"
-                  onClick={() => setShowPassword((visible) => !visible)}
-                >
-                  {showPassword
-                    ? <EyeOff size={18} aria-hidden="true" />
-                    : <Eye size={18} aria-hidden="true" />}
-                </button>
-              </div>
-              {password && (
-                <div className="wholesaler-password-feedback" id="wholesaler-password-feedback">
-                  <div className="wholesaler-password-strength-heading">
-                    <span>{t("signupPasswordStrengthLabel")}</span>
-                    <strong>{passwordStrengthLabel}</strong>
-                  </div>
-                  <div
-                    className="wholesaler-password-strength-meter"
-                    role="meter"
-                    aria-label={t("signupPasswordStrengthLabel")}
-                    aria-valuemin={0}
-                    aria-valuemax={5}
-                    aria-valuenow={passwordStrength}
-                    aria-valuetext={passwordStrengthLabel}
-                  >
-                    <span
-                      className="wholesaler-password-strength-fill"
-                      data-strength={passwordStrength}
-                      style={{ width: `${Math.max(passwordStrength, 1) * 20}%` }}
-                    />
-                  </div>
-                  <ul className="wholesaler-password-requirements" aria-label={t("signupPasswordRequirementsLabel")}>
-                    {passwordRequirements.map(({ id, label, met }) => (
-                      <li key={id} data-met={met}>
-                        {met
-                          ? <Check size={15} aria-hidden="true" />
-                          : <X size={15} aria-hidden="true" />}
-                        <span>{label}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-              <FloatingInput
-                label={t("signupConfirmPassword")}
-                name="confirm-password"
-                type="password"
-                autoComplete="new-password"
-                minLength={8}
-                required
-                value={passwordConfirmation}
-                onChange={(event) => { setPasswordConfirmation(event.currentTarget.value); setError(""); }}
-              />
-              <p className="wholesaler-signup-demo-note muted">{t("signupPasswordNote")}</p>
               <div className="card advisory wholesaler-signup-verification-note">
                 <ShieldCheck size={18} aria-hidden="true" />
                 <span>{t("signupVerificationNote")}</span>
               </div>
+              {privacyConsent.field}
               {error && (
                 <Alert3
                   title={t("signupValidationTitle")}
@@ -420,6 +314,7 @@ export function WholesalerSignUpPage() {
               <OtpInput label={t("signupOtpLabel")} value={code} onChange={(value) => { setCode(value); setError(""); }} />
               <p className="signup-demo-code">{t("signupOtpHelp")}</p>
             </section>
+            {privacyConsent.field}
             {error && (
               <Alert3
                 title={t("signupValidationTitle")}

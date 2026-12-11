@@ -2,6 +2,14 @@ import { notFound, redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { LandingPage } from "@/components/landing/LandingPage";
 import { FaqPage } from "@/components/landing/FaqSection";
+import {
+  AboutShulobhPage,
+  ContactShulobhPage,
+  PrivacyPolicyPage,
+  PricingPage,
+  RefundCancellationPage,
+  TermsAndConditionsPage,
+} from "@/components/public/CompliancePages";
 import { HexBackground } from "@/components/shared/HexBackground";
 import { LoginPage, SignupPage, WholesalerForgotPasswordPage } from "@/components/auth/AuthPages";
 import { WholesalerSignUpPage } from "@/components/auth/WholesalerSignUpPage";
@@ -55,7 +63,7 @@ export type Screen =
   | "landing" | "faq" | "login" | "signup" | "delivery-sign-in" | "delivery-sign-up" | "wholesaler-sign-up" | "wholesaler-forgot-password"
   | "campaign-detail" | "campaigns" | "home" | "join" | "notifications"
   | "order-detail" | "orders" | "pledge-confirmed" | "profile" | "savings"
-  | "suggest" | "terms-privacy" | "delivery-earnings" | "delivery-home" | "delivery-profile"
+  | "suggest" | "terms-privacy" | "privacy" | "terms" | "refunds" | "about" | "contact" | "pricing" | "delivery-earnings" | "delivery-home" | "delivery-profile"
   | "delivery-route" | "delivery-stop" | "admin-campaigns" | "admin-catalog"
   | "admin-disputes" | "admin-inbox" | "admin-impact" | "admin-verifications"
   | "reference-prices" | "award"
@@ -100,6 +108,13 @@ const routeGroups: RouteGroup[] = [
     routes: [
       { path: "/", screen: "landing", role: "public", render: () => <LandingPage heroBackground={<HexBackground />} /> },
       { path: "/faq", screen: "faq", role: "public", render: () => <FaqPage /> },
+      { path: "/privacy", screen: "privacy", role: "public", render: () => <PrivacyPolicyPage /> },
+      { path: "/terms", screen: "terms", role: "public", render: () => <TermsAndConditionsPage /> },
+      { path: "/refunds", screen: "refunds", role: "public", render: () => <RefundCancellationPage /> },
+      { path: "/about", screen: "about", role: "public", render: () => <AboutShulobhPage /> },
+      { path: "/contact", screen: "contact", role: "public", render: () => <ContactShulobhPage /> },
+      { path: "/pricing", screen: "pricing", role: "public", render: () => <PricingPage /> },
+      { path: "/terms-privacy", screen: "terms-privacy", role: "public", render: () => <TermsPrivacyPage /> },
       { path: "/login", screen: "login", role: "public", render: () => <LoginPage /> },
       { path: "/signup", screen: "signup", role: "public", render: () => <SignupPage /> },
       { path: "/delivery/sign-in", screen: "delivery-sign-in", role: "public", render: () => <DeliverySignInPage /> },
@@ -119,7 +134,6 @@ const routeGroups: RouteGroup[] = [
       { path: "/orders/SH-1042", screen: "order-detail", role: "buyer", render: () => <OrderDetailPage /> },
       { path: "/savings", screen: "savings", role: "buyer", render: () => <SavingsPage /> },
       { path: "/profile", screen: "profile", role: "buyer", render: () => <ProfilePage /> },
-      { path: "/terms-privacy", screen: "terms-privacy", role: "buyer", render: () => <TermsPrivacyPage /> },
       { path: "/suggest", screen: "suggest", role: "buyer", render: () => <SuggestPage /> },
     ],
   },
@@ -162,6 +176,8 @@ const routeGroups: RouteGroup[] = [
   },
 ];
 export const routeTable = routeGroups.flatMap(({ routes }) => routes);
+
+export const dynamicParams = false;
 
 export function generateStaticParams() {
   return routeTable.map(({ path }) => ({ slug: path === "/" ? [] : path.slice(1).split("/") }));

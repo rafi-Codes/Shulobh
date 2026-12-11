@@ -10,6 +10,7 @@ import type { HouseholdProfile } from "@/store/demo-store";
 import { SaveToggle } from "@/components/shared/SaveToggle";
 import { SplitButton, type SplitButtonOption } from "@/components/shared/SplitButton";
 import { useDemoStore } from "@/store/demo-store";
+import { usePrivacyConsent } from "@/components/shared/PrivacyConsent";
 
 type ProfileEditDialogProps = {
   isOpen: boolean;
@@ -25,6 +26,8 @@ const ALLOWED_AVATAR_TYPES = ["image/jpeg", "image/png", "image/webp"];
 export function ProfileEditDialog({ isOpen, isEntrepreneur, profile, onClose, onSave }: ProfileEditDialogProps) {
   const t = useTranslations("buyer");
   const authT = useTranslations("auth");
+  const sharedT = useTranslations();
+  const privacyConsent = usePrivacyConsent(sharedT("privacyPurposeProfile"));
   const locale = useDemoStore((state) => state.locale);
   const [draft, setDraft] = useState(profile);
   const [error, setError] = useState("");
@@ -70,6 +73,7 @@ export function ProfileEditDialog({ isOpen, isEntrepreneur, profile, onClose, on
   };
 
   const handleSave = (): boolean => {
+    if (!privacyConsent.requireConsent()) return false;
     const name = draft.name.trim();
     const phone = draft.phone.trim();
     const normalizedPhone = phone.replace(/[\s()-]/g, "");
@@ -83,6 +87,7 @@ export function ProfileEditDialog({ isOpen, isEntrepreneur, profile, onClose, on
       return false;
     }
     onSave({ ...draft, name, phone });
+    privacyConsent.reset();
     return true;
   };
   const submitViaSaveButton = (event: FormEvent<HTMLFormElement>) => {
@@ -191,6 +196,7 @@ export function ProfileEditDialog({ isOpen, isEntrepreneur, profile, onClose, on
             </div>
 
             {error && <p className="profile-edit-error" role="alert">{error}</p>}
+            {privacyConsent.field}
 
             <footer className="profile-edit-footer">
               <button className="button secondary" type="button" onClick={onClose}>{t("cancelProfileEdit")}</button>

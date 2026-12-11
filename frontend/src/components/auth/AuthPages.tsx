@@ -4,18 +4,20 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { z } from "zod";
-import { ArrowLeft, ArrowRight, CheckCircle2, Home, LoaderCircle, Mail, ShieldCheck, Store, Truck, UserPlus } from "lucide-react";
+import { AlertTriangle, ArrowLeft, ArrowRight, CheckCircle2, Home, LoaderCircle, Mail, Store, Truck, UserPlus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { FaCircleCheck, FaHouseUser, FaPhone } from "react-icons/fa6";
 import { AnimatedMapPicker, type MapPoint } from "@/components/shared/AnimatedMapPicker";
+import { AccountLineDrawing } from "@/components/shared/AccountLineDrawing";
 import { FloatingInput } from "@/components/shared/FloatingInput";
 import { OtpInput } from "@/components/shared/InputComponents";
 import { Logo } from "@/components/shared/Logo";
 import { QuickOptionPicker, type QuickOption } from "@/components/shared/QuickOptionPicker";
 import { SearchableAreaDropdown, type SearchableAreaOption } from "@/components/shared/SearchableAreaDropdown";
-import { SplitButton, type SplitButtonOption } from "@/components/shared/SplitButton";
 import { StepIndicator, type StepIndicatorStep } from "@/components/shared/StepIndicator";
 import { ThemeControls } from "@/components/shared/ThemeControls";
+import { SiteFooter } from "@/components/shared/SiteFooter";
+import { usePrivacyConsent, PrivacyConsentForm } from "@/components/shared/PrivacyConsent";
 import { formatNumber } from "@/lib/formatters";
 import { demoAreas } from "@/mock/demo-scenario";
 import { useDemoStore } from "@/store/demo-store";
@@ -29,21 +31,27 @@ export function AuthFrame({ children, className }: { children: React.ReactNode; 
   const t = useTranslations("auth");
 
   return (
-    <main className={`mobile-wrap${className ? ` ${className}` : ""}`} style={{ paddingTop: 16 }}>
-      <div className="row" style={{ justifyContent: "space-between" }}>
-        <Link href="/" aria-label={t("authBackToShulobh")}><ArrowLeft /></Link>
-        <ThemeControls />
-      </div>
-      <div className="auth-brand">
-        <Logo size={150} stacked className="auth-logo" alt={t("authLogoAlt")} />
-      </div>
-      {children}
-    </main>
+    <>
+      <main className={`mobile-wrap${className ? ` ${className}` : ""}`} style={{ paddingTop: 16 }}>
+        <div className="row" style={{ justifyContent: "space-between" }}>
+          <Link href="/" aria-label={t("authBackToShulobh")}><ArrowLeft /></Link>
+          <ThemeControls />
+        </div>
+        <div className="auth-brand">
+          <Logo size={150} stacked className="auth-logo" alt={t("authLogoAlt")} />
+        </div>
+        {children}
+      </main>
+      <SiteFooter />
+    </>
   );
 }
 
 export function LoginPage() {
   const t = useTranslations("auth");
+  const sharedT = useTranslations();
+  const otpConsent = usePrivacyConsent(sharedT("privacyPurposeAccountAccess"));
+  const passwordConsent = usePrivacyConsent(sharedT("privacyPurposeAccountAccess"));
   const riderT = useTranslations("rider");
   const wholesalerT = useTranslations("wholesaler");
   const locale = useDemoStore((state) => state.locale);
@@ -62,6 +70,7 @@ export function LoginPage() {
   const [wholesalerLoginError, setWholesalerLoginError] = useState<"loginEmailInvalid" | "loginPasswordRequired" | "">("");
 
   async function signIn() {
+    if (!otpConsent.requireConsent()) return;
     if (!otpSent) return;
     try {
       const response = await apiRequest<{
@@ -123,6 +132,7 @@ export function LoginPage() {
   }
 
   async function resendCode() {
+    if (!otpConsent.requireConsent()) return;
     setCode(Array(6).fill(""));
     try {
       await apiRequest("/auth/otp/send", {
@@ -137,6 +147,8 @@ export function LoginPage() {
   }
 
   function togglePasswordMode() {
+    otpConsent.reset();
+    passwordConsent.reset();
     setPasswordMode(!passwordMode);
     setOtpSent(false);
     setCode(Array(6).fill(""));
@@ -147,6 +159,8 @@ export function LoginPage() {
   }
 
   function openWholesalerPasswordMode() {
+    otpConsent.reset();
+    passwordConsent.reset();
     setPasswordMode(true);
     setOtpSent(false);
     setCode(Array(6).fill(""));
@@ -158,6 +172,7 @@ export function LoginPage() {
 
   async function submitWholesalerSignIn(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!passwordConsent.requireConsent()) return;
     const email = wholesalerEmailSchema.safeParse(wholesalerEmail);
     if (!email.success) {
       setWholesalerLoginError("loginEmailInvalid");
@@ -208,7 +223,9 @@ export function LoginPage() {
               <input className="input" placeholder={t("loginMobilePlaceholder")} value={phone} onChange={(event) => setPhone(event.target.value)} aria-label={t("loginMobileNumber")} />
             </div>
           </label>
+          {otpConsent.field}
           <button className="button full" onClick={async () => {
+            if (!otpConsent.requireConsent()) return;
             if (!phone) {
               setNotice("loginInvalidCode");
               return;
@@ -287,6 +304,7 @@ export function LoginPage() {
               }}
             />
             <p className="wholesaler-signin-demo-note muted">{t("loginDemoCredentialsNote")}</p>
+            {passwordConsent.field}
             {wholesalerLoginError && (
               <Alert3
                 title={t("loginValidationTitle")}
@@ -346,6 +364,7 @@ export function LoginPage() {
 }
 
 export function WholesalerForgotPasswordPage() {
+  const consentT = useTranslations();
   const [email, setEmail] = useState("");
   const [emailError, setEmailError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -376,16 +395,19 @@ export function WholesalerForgotPasswordPage() {
           <div className="forgot-password-success" role="status">
             <CheckCircle2 size={48} aria-hidden="true" />
             <h1>Check your email</h1>
-            <p>If a wholesaler account exists for <strong>{submittedEmail}</strong>, reset instructions are on their way.</p>
-            <p className="muted">No email will be sent.</p>
+            <p>The reset request for <strong>{submittedEmail}</strong> was not sent to an email provider. This prototype does not send reset emails.</p>
             <Link className="button secondary full forgot-back-link" href="/login/"><ArrowLeft size={18} aria-hidden="true" /> Back to login</Link>
           </div>
         ) : (
           <>
             <p className="eyebrow">Wholesaler account</p>
             <h1>Forgot password?</h1>
-            <p className="muted">Enter the email linked to your wholesaler account and we&apos;ll send reset instructions.</p>
-            <form onSubmit={requestReset} noValidate>
+            <p className="muted">Enter the email linked to your wholesaler account. This prototype does not send reset emails.</p>
+            <PrivacyConsentForm
+              purpose={consentT("privacyPurposeAccountAccess")}
+              onSubmit={requestReset}
+              noValidate
+            >
               <label className="field">
                 <span>Email address</span>
                 <div className="forgot-email-field">
@@ -405,7 +427,7 @@ export function WholesalerForgotPasswordPage() {
               <button className="button full" type="submit" disabled={loading} aria-busy={loading}>
                 {loading ? <><LoaderCircle className="loading-spinner" size={18} aria-hidden="true" /> Sending...</> : "Send reset link"}
               </button>
-            </form>
+            </PrivacyConsentForm>
             <Link className="button secondary full forgot-back-link" href="/login/"><ArrowLeft size={18} aria-hidden="true" /> Back to login</Link>
           </>
         )}
@@ -418,9 +440,10 @@ export function SignupPage() {
   const t = useTranslations("auth");
   const buyerT = useTranslations("buyer");
   const sharedT = useTranslations("shared");
+  const consentT = useTranslations();
+  const privacyConsent = usePrivacyConsent(consentT("privacyPurposeAccountCreation"));
   const setSession = useSessionStore((state) => state.setSession);
   const [step, setStep] = useState(1);
-  const [size, setSize] = useState("");
   const [areaId, setAreaId] = useState("");
   const [address, setAddress] = useState("");
   const [phone, setPhone] = useState("");
@@ -441,12 +464,6 @@ export function SignupPage() {
     id: area.id,
     label: t(area.id === "mirpur-10" ? "signupMirpurDemo" : "signupMohammadpurDemo"),
   }));
-  const householdSizeOptions: readonly SplitButtonOption[] = [
-    { id: "1-2", label: `${formatNumber(1, locale)}–${formatNumber(2, locale)}` },
-    { id: "3-4", label: `${formatNumber(3, locale)}–${formatNumber(4, locale)}` },
-    { id: "5-plus", label: `${formatNumber(5, locale)}+` },
-    { id: "not-specified", label: t("signupHouseholdSizePreferNot") },
-  ];
   const signupSteps: readonly StepIndicatorStep[] = [
     { id: "details", label: t("signupStepDetails"), icon: FaHouseUser },
     { id: "verify", label: t("signupStepVerify"), icon: FaPhone },
@@ -478,6 +495,7 @@ export function SignupPage() {
     setFormError("");
   };
   const beginVerification = async () => {
+    if (!privacyConsent.requireConsent()) return;
     const normalizedPhone = phone.trim().replace(/[\s()-]/g, "");
     if (!areaId) {
       setFormError(t("signupAreaRequired"));
@@ -504,6 +522,7 @@ export function SignupPage() {
     }
   };
   const verifyMobile = async () => {
+    if (!privacyConsent.requireConsent()) return;
     try {
       const response = await apiRequest<{
         access_token: string;
@@ -571,7 +590,10 @@ export function SignupPage() {
           <p className="muted">{t(accountType === "household" ? "signupHouseholdReady" : "signupEntrepreneurReady")}</p>
           <Link className="button full" href="/home/" onClick={() => useDemoStore.getState().setSignedIn(true)}>{t("signupContinue")} <ArrowRight size={18} /></Link>
         </> : step === 1 ? <>
-          <h1>{t(accountType === "household" ? "signupHouseholdTitle" : "signupEntrepreneurTitle")}</h1>
+          <div className="account-signup-heading">
+            <AccountLineDrawing role={accountType} />
+            <h1>{t(accountType === "household" ? "signupHouseholdTitle" : "signupEntrepreneurTitle")}</h1>
+          </div>
           <div className="signup-role-selection">
             <QuickOptionPicker
               ariaLabel={t("signupRoleLabel")}
@@ -628,17 +650,7 @@ export function SignupPage() {
               setFormError("");
             }}
           />
-          <div className="card advisory signup-privacy-note"><ShieldCheck size={18} /> <span>Only your assigned delivery person sees your full address, and only until delivery.</span></div>
-          {accountType === "household" && <div className="signup-household-size">
-            <SplitButton
-              ariaLabel={t("signupHouseholdSize")}
-              prompt={t("signupHouseholdSizePrompt")}
-              backLabel={t("signupHouseholdSizeBack")}
-              options={householdSizeOptions}
-              value={size}
-              onValueChange={setSize}
-            />
-          </div>}
+          <div className="card advisory signup-privacy-note"><AlertTriangle size={18} aria-hidden="true" /> <span>{t("signupPrivacyWarning")}</span></div>
           {formError && (
             <Alert3
               title={formError}
@@ -646,6 +658,7 @@ export function SignupPage() {
               onDismiss={() => setFormError("")}
             />
           )}
+          {privacyConsent.field}
           <button className="button full signup-finish-button" type="button" onClick={beginVerification}>{t("signupContinueVerification")} <ArrowRight size={18} /></button>
         </> : <>
           <h1>{t("signupVerifyTitle")}</h1>
@@ -666,6 +679,7 @@ export function SignupPage() {
               onDismiss={() => setFormError("")}
             />
           )}
+          {privacyConsent.field}
           <div className="signup-otp-actions">
             <button className="text-link" type="button" onClick={() => { setOtp(""); setFormError(""); }}>{t("signupResetOtp")}</button>
             <button className="button" type="button" onClick={verifyMobile}>{t("signupVerifyButton")} <ArrowRight size={18} /></button>

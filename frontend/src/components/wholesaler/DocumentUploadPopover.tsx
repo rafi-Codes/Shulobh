@@ -6,6 +6,7 @@ import { createPortal } from "react-dom";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useDemoStore } from "@/store/demo-store";
+import { usePrivacyConsent } from "@/components/shared/PrivacyConsent";
 
 type PopoverPosition = {
   top: number;
@@ -61,6 +62,12 @@ export function DocumentUploadPopover({
   onUploadCancelled,
 }: DocumentUploadPopoverProps) {
   const t = useTranslations("wholesaler");
+  const consentT = useTranslations();
+  const {
+    field: privacyConsentField,
+    requireConsent,
+    reset: resetConsent,
+  } = usePrivacyConsent(consentT("privacyPurposeVerification"));
   const locale = useDemoStore((state) => state.locale);
   const [isOpen, setIsOpen] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
@@ -151,6 +158,7 @@ export function DocumentUploadPopover({
 
   const addFiles = (fileList: FileList | null) => {
     if (!fileList?.length) return;
+    if (!requireConsent()) return;
     const items = Array.from(fileList, (file): UploadItem => ({
       id: crypto.randomUUID(),
       name: file.name,
@@ -181,9 +189,10 @@ export function DocumentUploadPopover({
     const completionTimer = window.setTimeout(() => {
       closePopover();
       onUploadComplete();
+      resetConsent();
     }, 600);
     return () => window.clearTimeout(completionTimer);
-  }, [closePopover, hasUploadingFiles, onUploadComplete, uploads]);
+  }, [closePopover, hasUploadingFiles, onUploadComplete, resetConsent, uploads]);
 
   const formatFileSize = (bytes: number) => {
     if (bytes < 1024) return `${numberFormat.format(bytes)} B`;
@@ -246,6 +255,7 @@ export function DocumentUploadPopover({
                   </button>
                 </div>
 
+                {privacyConsentField}
                 <input
                   ref={inputRef}
                   className="sr-only"
@@ -260,7 +270,10 @@ export function DocumentUploadPopover({
                 <button
                   className={`wholesaler-upload-dropzone${isDragging ? " is-dragging" : ""}`}
                   type="button"
-                  onClick={() => inputRef.current?.click()}
+                  onClick={() => {
+                    if (!requireConsent()) return;
+                    inputRef.current?.click();
+                  }}
                   onDragEnter={(event) => {
                     event.preventDefault();
                     setIsDragging(true);

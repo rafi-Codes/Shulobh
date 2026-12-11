@@ -26,3 +26,9 @@ __pycache__/
 !.env.example
 !frontend/.env.example
 !backend/.env.example
+
+# Project documentation
+*.md
+!/README.md
+Shulobh Docs/
+COMPLIANCE_CHECKLIST.md

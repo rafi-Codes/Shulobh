@@ -25,6 +25,9 @@ export interface Footer3Props {
   disclaimer?: string;
   legalNavigationLabel: string;
   legalLinks?: { label: string; href: string }[];
+  businessAddress?: string;
+  cookieSettingsLabel?: string;
+  onOpenCookieSettings?: () => void;
   className?: string;
 }
 
@@ -40,6 +43,9 @@ export function Footer3({
   disclaimer,
   legalNavigationLabel,
   legalLinks = [],
+  businessAddress,
+  cookieSettingsLabel,
+  onOpenCookieSettings,
   className,
 }: Footer3Props) {
   return (
@@ -56,6 +62,7 @@ export function Footer3({
               {brandName && <span className="site-footer-brand-name">{brandName}</span>}
             </div>
             {description && <p className="site-footer-description">{description}</p>}
+            {businessAddress && <address className="site-footer-business-address">{businessAddress}</address>}
             {socialLinks.length > 0 && (
               <nav className="site-footer-socials" aria-label={navigationLabel}>
                 {socialLinks.map((link) => (
@@ -100,6 +107,9 @@ export function Footer3({
               {legalLinks.map((link) => (
                 <Link key={`${link.href}-${link.label}`} href={link.href}>{link.label}</Link>
               ))}
+              {cookieSettingsLabel && onOpenCookieSettings && (
+                <button type="button" onClick={onOpenCookieSettings}>{cookieSettingsLabel}</button>
+              )}
             </nav>
           )}
         </div>

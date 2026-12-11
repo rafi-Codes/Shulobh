@@ -4,7 +4,7 @@ import Link from "next/link";
 import { createPortal } from "react-dom";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
-import { CircleHelp, Languages, MessageCircle, Route, X, Zap } from "lucide-react";
+import { CircleHelp, Languages, Mail, MessageCircle, Route, X, Zap } from "lucide-react";
 import Tooltip03 from "@/components/ui/tooltip-03";
 import { useDemoStore } from "@/store/demo-store";
 import { SupportChatWidget } from "@/components/shared/SupportChatWidget";
@@ -89,6 +89,15 @@ export function DemoMenu({ hasBottomNav = false }: { hasBottomNav?: boolean }) {
           >
             <CircleHelp size={21} aria-hidden="true" />
             <span className="demo-fab-tooltip" aria-hidden="true">{t("faq")}</span>
+          </Link>
+          <Link
+            className="demo-fab-action demo-fab-contact"
+            href="/contact/"
+            aria-label={t("contactTitle")}
+            onClick={() => setOpen(false)}
+          >
+            <Mail size={21} aria-hidden="true" />
+            <span className="demo-fab-tooltip" aria-hidden="true">{t("contactTitle")}</span>
           </Link>
           <button
             className="demo-fab-action demo-fab-support"

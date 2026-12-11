@@ -12,6 +12,7 @@ import { SearchableAreaDropdown, type SearchableAreaOption } from "@/components/
 import { getAvatarInitial } from "@/lib/formatters";
 import { demoAreas } from "@/mock/demo-scenario";
 import type { DeliveryRiderProfile } from "@/store/demo-store";
+import { usePrivacyConsent } from "@/components/shared/PrivacyConsent";
 
 const profileSchema = z.object({
   name: z.string().trim().min(1),
@@ -40,6 +41,8 @@ export function RiderProfileEditDialog({
   const t = useTranslations("rider");
   const buyerT = useTranslations("buyer");
   const authT = useTranslations("auth");
+  const sharedT = useTranslations();
+  const privacyConsent = usePrivacyConsent(sharedT("privacyPurposeProfile"));
   const descriptionId = useId();
   const avatarInput = useRef<HTMLInputElement>(null);
   const [draft, setDraft] = useState(profile);
@@ -91,6 +94,7 @@ export function RiderProfileEditDialog({
   }
 
   function saveProfile(): boolean {
+    if (!privacyConsent.requireConsent()) return false;
     const result = profileSchema.safeParse({
       ...draft,
       phone: draft.phone.trim().replace(/[\s()-]/g, ""),
@@ -100,6 +104,7 @@ export function RiderProfileEditDialog({
       return false;
     }
     onSave(result.data);
+    privacyConsent.reset();
     return true;
   }
 
@@ -186,6 +191,7 @@ export function RiderProfileEditDialog({
             </div>
 
             {error && <p className="profile-edit-error" role="alert">{error}</p>}
+            {privacyConsent.field}
 
             <footer className="profile-edit-footer">
               <button className="button secondary" type="button" onClick={onClose}>{buyerT("cancelProfileEdit")}</button>

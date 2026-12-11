@@ -10,6 +10,7 @@ import { FloatingInput } from "@/components/shared/FloatingInput";
 import { SearchableAreaDropdown, type SearchableAreaOption } from "@/components/shared/SearchableAreaDropdown";
 import { SaveToggle } from "@/components/shared/SaveToggle";
 import type { WholesalerProfile } from "@/mock/wholesaler";
+import { usePrivacyConsent } from "@/components/shared/PrivacyConsent";
 
 const profileSchema = z.object({
   businessName: z.string().trim().min(2),
@@ -41,6 +42,8 @@ export function WholesalerProfileEditDialog({
   const t = useTranslations("wholesaler");
   const authT = useTranslations("auth");
   const buyerT = useTranslations("buyer");
+  const sharedT = useTranslations();
+  const privacyConsent = usePrivacyConsent(sharedT("privacyPurposeProfile"));
   const [draft, setDraft] = useState(profile);
   const [error, setError] = useState(false);
   const areaOptions: readonly SearchableAreaOption[] = [
@@ -77,6 +80,7 @@ export function WholesalerProfileEditDialog({
   }
 
   function saveProfile(): boolean {
+    if (!privacyConsent.requireConsent()) return false;
     const result = profileSchema.safeParse({
       ...draft,
       phone: draft.phone.replace(/[\s()-]/g, ""),
@@ -87,6 +91,7 @@ export function WholesalerProfileEditDialog({
     }
 
     onSave(result.data);
+    privacyConsent.reset();
     return true;
   }
 
@@ -219,6 +224,7 @@ export function WholesalerProfileEditDialog({
             </div>
 
             {error && <p className="profile-edit-error" role="alert">{t("profileValidationError")}</p>}
+            {privacyConsent.field}
 
             <footer className="profile-edit-footer">
               <button className="button secondary" type="button" onClick={onClose}>{t("cancelEdit")}</button>

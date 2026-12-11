@@ -10,6 +10,7 @@ import {
   Home,
   PackageCheck,
   Search,
+  SlidersHorizontal,
   ShieldCheck,
   Store,
   Truck,
@@ -402,6 +403,80 @@ function FaqAccordion({ items, locale }: { items: FaqItem[]; locale: Locale }) {
   );
 }
 
+function FaqFilterDisclosure({
+  category,
+  locale,
+  onChange,
+}: {
+  category: FaqCategory;
+  locale: Locale;
+  onChange: (category: FaqCategory) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const active = faqCategoryOptions.find(({ id }) => id === category) ?? faqCategoryOptions[0];
+  const ActiveIcon = active.Icon;
+
+  useEffect(() => {
+    if (!open) return;
+    function closeOutside(event: MouseEvent) {
+      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
+    }
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key === "Escape") setOpen(false);
+    }
+    document.addEventListener("mousedown", closeOutside);
+    window.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("mousedown", closeOutside);
+      window.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [open]);
+
+  return (
+    <div ref={rootRef} className={`faq-filter-disclosure${open ? " is-open" : ""}`}>
+      {open && (
+        <div className="faq-filter-menu" role="menu" aria-label={locale === "bn" ? "প্রশ্নের বিভাগ" : "FAQ categories"}>
+          {faqCategoryOptions.map(({ id, label, Icon }) => {
+            const selected = id === category;
+            return (
+              <button
+                type="button"
+                role="menuitemradio"
+                aria-checked={selected}
+                key={id}
+                className={`faq-filter-option${selected ? " is-selected" : ""}`}
+                onClick={() => {
+                  onChange(id);
+                  setOpen(false);
+                }}
+              >
+                <Icon size={18} aria-hidden="true" />
+                <span>{label[locale]}</span>
+                <span className="faq-filter-check" aria-hidden="true">{selected ? "✓" : ""}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+      <div className="faq-filter-trigger-row">
+        <button
+          type="button"
+          className="faq-filter-button"
+          aria-label={locale === "bn" ? "বিভাগ বাছাই" : "Choose category"}
+          aria-expanded={open}
+          onClick={() => setOpen((current) => !current)}
+        >
+          <SlidersHorizontal size={21} aria-hidden="true" />
+        </button>
+        <span className="faq-filter-active" aria-hidden="true">
+          <ActiveIcon size={18} />
+        </span>
+      </div>
+    </div>
+  );
+}
+
 export function LandingFaqSection({
   locale,
   journeyScrollComplete,
@@ -484,21 +559,11 @@ export function FaqPage() {
               </button>
             )}
           </label>
-        </div>
-
-        <div className="faq-category-tabs" role="group" aria-label={locale === "bn" ? "প্রশ্নের বিভাগ" : "FAQ categories"}>
-          {faqCategoryOptions.map(({ id, label, Icon }) => (
-            <button
-              type="button"
-              key={id}
-              className={`faq-category-tab${category === id ? " is-selected" : ""}`}
-              aria-pressed={category === id}
-              onClick={() => setCategory(id)}
-            >
-              <Icon size={16} aria-hidden="true" />
-              <span>{label[locale]}</span>
-            </button>
-          ))}
+          <FaqFilterDisclosure
+            category={category}
+            locale={locale}
+            onChange={setCategory}
+          />
         </div>
 
         <div className="faq-results-heading" role="status" aria-live="polite">

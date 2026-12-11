@@ -9,9 +9,11 @@ import { FloatingInput } from "@/components/shared/FloatingInput";
 import { useDemoStore } from "@/store/demo-store";
 import { apiRequest, ApiError } from "@/lib/api/client";
 import { useSessionStore } from "@/store/session.store";
+import { PrivacyConsentForm } from "@/components/shared/PrivacyConsent";
 
 export function AdminSignInPage() {
   const t = useTranslations("adminPortal");
+  const consentT = useTranslations();
   const router = useRouter();
   const [userId, setUserId] = useState("");
   const [password, setPassword] = useState("");
@@ -54,7 +56,12 @@ export function AdminSignInPage() {
         <p className="eyebrow admin-auth-eyebrow"><ShieldCheck size={17} aria-hidden="true" />{t("signInEyebrow")}</p>
         <h1>{t("signInTitle")}</h1>
         <p className="muted">{t("signInDescription")}</p>
-        <form className="admin-auth-form" onSubmit={signIn} noValidate>
+        <PrivacyConsentForm
+          className="admin-auth-form"
+          purpose={consentT("privacyPurposeAccountAccess")}
+          onSubmit={signIn}
+          noValidate
+        >
           <FloatingInput
             label={t("userIdLabel")}
             name="username"
@@ -81,7 +88,7 @@ export function AdminSignInPage() {
           />
           {error && <p className="form-error" role="alert">{t(error)}</p>}
           <button className="button full" type="submit">{t("signInAction")}</button>
-        </form>
+        </PrivacyConsentForm>
       </section>
     </AuthFrame>
   );

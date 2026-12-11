@@ -7,6 +7,7 @@ import { ArrowRight, CheckCircle2, ShieldCheck, Truck } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { FaHouseUser, FaPhone } from "react-icons/fa6";
 import { AuthFrame } from "@/components/auth/AuthPages";
+import { AccountLineDrawing } from "@/components/shared/AccountLineDrawing";
 import { FloatingInput } from "@/components/shared/FloatingInput";
 import { OtpInput } from "@/components/shared/InputComponents";
 import { SearchableAreaDropdown, type SearchableAreaOption } from "@/components/shared/SearchableAreaDropdown";
@@ -14,12 +15,15 @@ import { StepIndicator, type StepIndicatorStep } from "@/components/shared/StepI
 import { formatNumber } from "@/lib/formatters";
 import { demoAreas, type DemoAreaId } from "@/mock/demo-scenario";
 import { useDemoStore } from "@/store/demo-store";
+import { usePrivacyConsent } from "@/components/shared/PrivacyConsent";
 
 const isValidBangladeshPhone = (value: string) =>
   /^(?:01\d{9}|\+?8801\d{9})$/.test(value.trim().replace(/[\s()-]/g, ""));
 
 export function DeliverySignInPage() {
   const t = useTranslations("rider");
+  const consentT = useTranslations();
+  const privacyConsent = usePrivacyConsent(consentT("privacyPurposeAccountAccess"));
   const router = useRouter();
   const [phone, setPhone] = useState("");
   const [code, setCode] = useState("");
@@ -27,6 +31,7 @@ export function DeliverySignInPage() {
   const [error, setError] = useState("");
 
   function requestCode() {
+    if (!privacyConsent.requireConsent()) return;
     if (!isValidBangladeshPhone(phone)) {
       setError(t("phoneInvalid"));
       return;
@@ -37,6 +42,7 @@ export function DeliverySignInPage() {
   }
 
   function verifyCode() {
+    if (!privacyConsent.requireConsent()) return;
     if (code !== "123456") {
       setError(t("otpInvalid"));
       return;
@@ -71,6 +77,7 @@ export function DeliverySignInPage() {
             />
           </div>
         </label>
+        {privacyConsent.field}
         <button className="button full rider-signin-submit" type="button" onClick={requestCode}>
           {codeRequested ? t("resendCode") : t("requestCode")}
         </button>
@@ -95,6 +102,8 @@ export function DeliverySignInPage() {
 export function DeliverySignUpPage() {
   const t = useTranslations("rider");
   const sharedT = useTranslations("shared");
+  const consentT = useTranslations();
+  const privacyConsent = usePrivacyConsent(consentT("privacyPurposeAccountCreation"));
   const [step, setStep] = useState<"details" | "otp" | "submitted">("details");
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
@@ -114,6 +123,7 @@ export function DeliverySignUpPage() {
   }));
 
   function continueToVerification() {
+    if (!privacyConsent.requireConsent()) return;
     if (!name.trim()) {
       setError(t("nameRequired"));
       return;
@@ -131,6 +141,7 @@ export function DeliverySignUpPage() {
   }
 
   function submitApplication() {
+    if (!privacyConsent.requireConsent()) return;
     if (code !== "123456") {
       setError(t("otpInvalid"));
       return;
@@ -180,6 +191,7 @@ export function DeliverySignUpPage() {
                   setStep("details");
                   setCode("");
                   setError("");
+                  privacyConsent.reset();
                 }
               }}
             />
@@ -200,12 +212,19 @@ export function DeliverySignUpPage() {
           </div>
         ) : (
           <>
-            <h1>{t(step === "details" ? "signUpTitle" : "verifyPhoneTitle")}</h1>
-            <p className="muted">
-              {step === "details" ? t("signUpDescription") : t("verifyPhoneDescription", { phone })}
-            </p>
+            {step === "otp" && (
+              <>
+                <h1>{t("verifyPhoneTitle")}</h1>
+                <p className="muted">{t("verifyPhoneDescription", { phone })}</p>
+              </>
+            )}
             {step === "details" ? (
               <>
+                <div className="account-signup-heading">
+                  <AccountLineDrawing role="rider" />
+                  <h1>{t("signUpTitle")}</h1>
+                  <p className="muted">{t("signUpDescription")}</p>
+                </div>
                 <FloatingInput
                   label={t("nameLabel")}
                   autoComplete="name"
@@ -242,6 +261,7 @@ export function DeliverySignUpPage() {
                   <ShieldCheck size={18} aria-hidden="true" />
                   <span>{t("verificationReviewNote")}</span>
                 </div>
+                {privacyConsent.field}
                 <button className="button full" type="button" onClick={continueToVerification}>
                   {t("continueToVerification")} <ArrowRight size={18} aria-hidden="true" />
                 </button>
@@ -251,8 +271,9 @@ export function DeliverySignUpPage() {
                 <p className="rider-signup-summary"><strong>{name.trim()}</strong><span>{phone} · {areaLabel}</span></p>
                 <p className="pill">{t("demoOtpNotice")}</p>
                 <OtpInput label={t("otpLabel")} value={code} onChange={(value) => { setCode(value); setError(""); }} />
+                {privacyConsent.field}
                 <div className="rider-auth-actions">
-                  <button className="button secondary" type="button" onClick={() => { setStep("details"); setCode(""); setError(""); }}>
+                  <button className="button secondary" type="button" onClick={() => { setStep("details"); setCode(""); setError(""); privacyConsent.reset(); }}>
                     {t("editDetails")}
                   </button>
                   <button className="button" type="button" onClick={submitApplication}>

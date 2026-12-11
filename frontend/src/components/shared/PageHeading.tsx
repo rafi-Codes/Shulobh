@@ -27,10 +27,10 @@ const banglaTitles: Record<string, string> = {
   "Frequently asked questions": "সচরাচর জিজ্ঞাসা",
 };
 
-export function PageHeading({ title, subtitle }: { title: string; subtitle?: string }) {
+export function PageHeading({ title, subtitle, className }: { title: string; subtitle?: string; className?: string }) {
   const t = useTranslations();
   const locale = useDemoStore((state) => state.locale);
-  return <div className="screen-header">
+  return <div className={`screen-header${className ? ` ${className}` : ""}`}>
     <div>
       <p className="eyebrow" style={{ color: "inherit", margin: 0 }}>{t("illustrative")}</p>
       <h1 style={{ margin: 0, fontSize: 22 }}>{locale === "bn" ? banglaTitles[title] ?? title : title}</h1>

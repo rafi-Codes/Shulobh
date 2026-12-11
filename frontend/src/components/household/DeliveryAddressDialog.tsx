@@ -9,6 +9,7 @@ import type { HouseholdProfile } from "@/store/demo-store";
 import { SearchableAreaDropdown, type SearchableAreaOption } from "@/components/shared/SearchableAreaDropdown";
 import { SaveToggle } from "@/components/shared/SaveToggle";
 import { AnimatedMapPicker, type MapPoint } from "@/components/shared/AnimatedMapPicker";
+import { usePrivacyConsent } from "@/components/shared/PrivacyConsent";
 
 type DeliveryAddressChanges = Pick<HouseholdProfile, "areaId" | "deliveryAddress" | "deliveryMapPoint">;
 
@@ -22,6 +23,8 @@ type DeliveryAddressDialogProps = {
 export function DeliveryAddressDialog({ isOpen, profile, onClose, onSave }: DeliveryAddressDialogProps) {
   const t = useTranslations("buyer");
   const authT = useTranslations("auth");
+  const sharedT = useTranslations();
+  const privacyConsent = usePrivacyConsent(sharedT("privacyPurposeDeliveryAddress"));
   const areaOptions: readonly SearchableAreaOption[] = demoAreas.map((area) => ({
     id: area.id,
     label: t("profileAreaOption", {
@@ -55,12 +58,14 @@ export function DeliveryAddressDialog({ isOpen, profile, onClose, onSave }: Deli
   };
 
   const handleSave = (): boolean => {
+    if (!privacyConsent.requireConsent()) return false;
     const deliveryAddress = draft.deliveryAddress.trim();
     if (!deliveryAddress) {
       setError(t("profileAddressRequired"));
       return false;
     }
     onSave({ ...draft, deliveryAddress });
+    privacyConsent.reset();
     return true;
   };
   const submitViaSaveButton = (event: FormEvent<HTMLFormElement>) => {
@@ -132,6 +137,7 @@ export function DeliveryAddressDialog({ isOpen, profile, onClose, onSave }: Deli
             </div>
 
             {error && <p className="profile-edit-error" role="alert">{error}</p>}
+            {privacyConsent.field}
 
             <footer className="profile-edit-footer">
               <button className="button secondary" type="button" onClick={onClose}>{t("cancelProfileEdit")}</button>

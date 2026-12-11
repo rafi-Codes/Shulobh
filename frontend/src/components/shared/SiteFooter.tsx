@@ -1,6 +1,7 @@
 import { useDemoStore, type Locale } from "@/store/demo-store";
 import { Footer3, type Footer3LinkGroup } from "@/components/ui/footer-3";
 import { Logo } from "@/components/shared/Logo";
+import { useCookieConsent } from "@/components/shared/CookieConsent";
 
 const footerCopy: Record<Locale, {
   home: string;
@@ -11,10 +12,17 @@ const footerCopy: Record<Locale, {
   terms: string;
   copyright: string;
   disclaimer: string;
+  address: string;
+  privacy: string;
+  refund: string;
+  about: string;
+  contact: string;
+  pricing: string;
+  cookieSettings: string;
 }> = {
   en: {
     home: "Shulobh home",
-    description: "Explore community group purchases of everyday essentials in this illustrative demo.",
+    description: "Collective purchasing platform aggregating demand from households and small-capital entrepreneurs to secure wholesale pricing through verified suppliers and community collection points.",
     navigation: "Footer links",
     legalNavigation: "Legal information",
     groups: [
@@ -43,13 +51,20 @@ const footerCopy: Record<Locale, {
         ],
       },
     ],
-    terms: "Terms & privacy",
-    copyright: "© 2026 Shulobh · Aethermind.",
-    disclaimer: "Illustrative demo only. People, addresses, prices, orders and testimonials are not real; no real transactions are processed.",
+    terms: "Terms",
+    copyright: "Shulobh",
+    disclaimer: "Some screens and sample data are illustrative. Live payment processing, SMS delivery, and dispatch are not currently configured.",
+    address: "Business address: Aftabnagar, Badda, Dhaka",
+    privacy: "Privacy",
+    refund: "Refunds",
+    about: "About",
+    contact: "Contact",
+    pricing: "Pricing",
+    cookieSettings: "Cookie settings",
   },
   bn: {
     home: "সুলভের হোম",
-    description: "নিত্যপ্রয়োজনীয় পণ্যের সম্মিলিত কেনাকাটা দেখার একটি উদাহরণভিত্তিক ডেমো।",
+    description: "পরিবার ও ক্ষুদ্র পুঁজির উদ্যোক্তাদের চাহিদা একত্র করে যাচাইকৃত সরবরাহকারী ও কমিউনিটি সংগ্রহকেন্দ্রের মাধ্যমে পাইকারি দামে পণ্য কেনার সম্মিলিত প্ল্যাটফর্ম।",
     navigation: "ফুটারের লিংক",
     legalNavigation: "আইনি তথ্য",
     groups: [
@@ -78,15 +93,23 @@ const footerCopy: Record<Locale, {
         ],
       },
     ],
-    terms: "শর্তাবলি ও গোপনীয়তা",
-    copyright: "© ২০২৬ সুলভ · এথারমাইন্ড।",
-    disclaimer: "শুধু নমুনা ডেমো। ব্যক্তি, ঠিকানা, দাম, অর্ডার ও মতামত বাস্তব নয়; কোনো বাস্তব লেনদেন হয় না।",
+    terms: "শর্তাবলি",
+    copyright: "Shulobh",
+    disclaimer: "কিছু স্ক্রিন ও নমুনা তথ্য নির্দেশনামূলক। লাইভ পেমেন্ট, এসএমএস ও ডেলিভারি ব্যবস্থা বর্তমানে কনফিগার করা নেই।",
+    address: "ব্যবসার ঠিকানা: আফতাবনগর, বাড্ডা, ঢাকা",
+    privacy: "গোপনীয়তা",
+    refund: "রিফান্ড",
+    about: "পরিচিতি",
+    contact: "যোগাযোগ",
+    pricing: "মূল্য",
+    cookieSettings: "কুকি সেটিংস",
   },
 };
 
 export function SiteFooter() {
   const locale = useDemoStore((state) => state.locale);
   const copy = footerCopy[locale];
+  const { openSettings } = useCookieConsent();
 
   return (
     <Footer3
@@ -94,12 +117,22 @@ export function SiteFooter() {
       brandName="Shulobh"
       homeLabel={copy.home}
       description={copy.description}
+      businessAddress={copy.address}
       navigationLabel={copy.navigation}
       linkGroups={copy.groups}
       copyright={copy.copyright}
       disclaimer={copy.disclaimer}
       legalNavigationLabel={copy.legalNavigation}
-      legalLinks={[{ label: copy.terms, href: "/terms-privacy/" }]}
+      legalLinks={[
+        { label: copy.privacy, href: "/privacy/" },
+        { label: copy.terms, href: "/terms/" },
+        { label: copy.refund, href: "/refunds/" },
+        { label: copy.about, href: "/about/" },
+        { label: copy.contact, href: "/contact/" },
+        { label: copy.pricing, href: "/pricing/" },
+      ]}
+      cookieSettingsLabel={copy.cookieSettings}
+      onOpenCookieSettings={openSettings}
     />
   );
 }

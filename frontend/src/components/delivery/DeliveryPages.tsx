@@ -25,6 +25,8 @@ import {
 } from "lucide-react";
 import { FaAddressCard, FaCircleCheck, FaTruck, FaUsers } from "react-icons/fa6";
 import { useDemoStore } from "@/store/demo-store";
+import { Checkbox } from "@/components/ui/checkbox-02";
+import { Label } from "@/components/base-ui/label";
 import { AppShell } from "@/components/shared/AppShell";
 import { PageHeading } from "@/components/shared/PageHeading";
 import { DeliveryCodeInput } from "@/components/shared/InputComponents";
@@ -36,6 +38,7 @@ import { AccountDeleteConfirmation } from "@/components/ui/account-delete-confir
 import { BackButton } from "@/components/ui/back-button";
 import Switch20 from "@/components/ui/switch-20";
 import { SignOutConfirmation } from "@/components/ui/sign-out-confirmation";
+import Textarea8 from "@/components/ui/textarea-08";
 import { VerificationStatusBadge, type VerificationDocumentStatus } from "@/components/ui/verification-status-badge";
 import { DocumentUploadPopover } from "@/components/wholesaler/DocumentUploadPopover";
 import {
@@ -52,6 +55,7 @@ import { QuantityStepper } from "@/components/shared/InputComponents";
 import {
   deliveryRiderVerificationDocumentKeys,
 } from "@/store/demo-store";
+import { usePrivacyConsent } from "@/components/shared/PrivacyConsent";
 
 type DeliveryTab = "today" | "route" | "earnings" | "profile";
 
@@ -220,14 +224,22 @@ export function DeliveryHomePage() {
         {!pickedUp && (
           <div className="rider-pickup-checklist">
             <p className="eyebrow">{t("pickupChecklistTitle")}</p>
-            <label className="rider-pickup-check">
-              <input type="checkbox" checked={pickupChecks.seal} onChange={(event) => setPickupCheck("seal", event.currentTarget.checked)} />
-              <span>{t("checkSeals")}</span>
-            </label>
-            <label className="rider-pickup-check">
-              <input type="checkbox" checked={pickupChecks.expiry} onChange={(event) => setPickupCheck("expiry", event.currentTarget.checked)} />
-              <span>{t("checkExpiry")}</span>
-            </label>
+            <div className="rider-pickup-check">
+              <Checkbox
+                id="rider-pickup-seal"
+                checked={pickupChecks.seal}
+                onCheckedChange={(checked) => setPickupCheck("seal", checked)}
+              />
+              <Label htmlFor="rider-pickup-seal">{t("checkSeals")}</Label>
+            </div>
+            <div className="rider-pickup-check">
+              <Checkbox
+                id="rider-pickup-expiry"
+                checked={pickupChecks.expiry}
+                onCheckedChange={(checked) => setPickupCheck("expiry", checked)}
+              />
+              <Label htmlFor="rider-pickup-expiry">{t("checkExpiry")}</Label>
+            </div>
           </div>
         )}
         {pickedUp && <p className="pill" role="status">{t("pickupConfirmed")}</p>}
@@ -389,6 +401,8 @@ export function DeliveryRoutePage() {
 export function DeliveryStopPage({ stopNumber }: { stopNumber: number }) {
   const t = useTranslations("rider");
   const saveT = useTranslations("saveActions");
+  const consentT = useTranslations();
+  const privacyConsent = usePrivacyConsent(consentT("privacyPurposeIssue"));
   const [code, setCode] = useState("");
   const [message, setMessage] = useState("");
   const [issue, setIssue] = useState(false);
@@ -541,32 +555,28 @@ export function DeliveryStopPage({ stopNumber }: { stopNumber: number }) {
             </div>
           </label>
           {issueType === "other" && (
-            <label className="field rider-issue-description-field">
-              <span>{t("issueDescriptionLabel")}</span>
-              <textarea
-                className="input rider-issue-description"
+            <div className="field rider-issue-description-field">
+              <Textarea8
+                id="rider-issue-description"
+                label={t("issueDescriptionLabel")}
                 value={issueDescription}
                 maxLength={500}
                 required
-                aria-invalid={issueDescriptionError}
-                aria-describedby={issueDescriptionError ? "rider-issue-description-error" : "rider-issue-description-count"}
+                describedBy="rider-issue-description-count"
+                errorId="rider-issue-description-error"
+                errorClassName="rider-issue-description-error"
+                className="input rider-issue-description"
+                error={issueDescriptionError ? t("issueDescriptionRequired") : undefined}
+                helperText={formatNumber(issueDescription.length, locale) + "/500"}
+                helperTextId="rider-issue-description-count"
+                helperTextClassName="rider-issue-description-meta"
                 placeholder={t("issueDescriptionPlaceholder")}
                 onChange={(event) => {
                   setIssueDescription(event.currentTarget.value);
                   setIssueDescriptionError(false);
                 }}
               />
-              <span className="rider-issue-description-meta">
-                <span id="rider-issue-description-count">
-                {formatNumber(issueDescription.length, locale)}/500
-                </span>
-              </span>
-              {issueDescriptionError && (
-                <p id="rider-issue-description-error" className="form-error rider-issue-description-error" role="alert">
-                  {t("issueDescriptionRequired")}
-                </p>
-              )}
-            </label>
+            </div>
           )}
           <div className="field rider-issue-photo-field">
             <span>{t("issuePhotoLabel")}</span>
@@ -609,11 +619,13 @@ export function DeliveryStopPage({ stopNumber }: { stopNumber: number }) {
               </span>
             </div>
           )}
+          {privacyConsent.field}
           <SaveToggle
             size="sm"
             idleText={saveT("saveDeliveryReport")}
             savedText={saveT("deliveryReportSaved")}
             onSave={() => {
+              if (!privacyConsent.requireConsent()) return false;
               if (issueType === "other" && !issueDescription.trim()) {
                 setIssueDescriptionError(true);
                 return false;
@@ -622,6 +634,7 @@ export function DeliveryStopPage({ stopNumber }: { stopNumber: number }) {
             }}
             onStatusChange={(status) => {
               if (status === "saved") {
+                privacyConsent.reset();
                 setIssue(false);
                 setPhotoName("");
                 setIssueDescription("");
@@ -903,7 +916,7 @@ export function DeliveryProfilePage() {
         <div className="rider-account-copy">
           <h2 className="card-title">{t("profileDataTitle")}</h2>
           <p className="profile-data-policy">{t("profileDataPolicy")}</p>
-          <Link className="text-link" href="/terms-privacy/">{t("termsPrivacyLink")}</Link>
+          <Link className="text-link" href="/privacy/">{t("termsPrivacyLink")}</Link>
         </div>
         <div className="profile-data-actions">
           <button className="button secondary small" type="button" onClick={() => {

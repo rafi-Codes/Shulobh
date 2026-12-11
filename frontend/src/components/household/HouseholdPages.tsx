@@ -20,9 +20,10 @@ import { DeliveryAddressDialog } from "@/components/household/DeliveryAddressDia
 import Breadcrumb1 from "@/components/ui/breadcrumb-01";
 import { CostBreakdown, GroupPurchaseCard, PaymentTypeBadge, PoolProgress, PriceCompare } from "@/components/shared/CommerceComponents";
 import { QuantityStepper } from "@/components/shared/InputComponents";
+import { PrivacyConsentForm, usePrivacyConsent } from "@/components/shared/PrivacyConsent";
 import { EmptyState, SavingsBadge, StatusTimeline } from "@/components/shared/FeedbackComponents";
 import { campaigns, campaignProduct, type Campaign } from "@/mock/campaigns";
-import { demoHousehold, householdPrivacyNote } from "@/mock/households";
+import { demoHousehold } from "@/mock/households";
 import { demoOrder, orderTimeline } from "@/mock/orders";
 import { retailReference, savingsByMonth } from "@/mock/savings";
 import { formatNumber, getAvatarInitial, taka } from "@/lib/formatters";
@@ -657,7 +658,7 @@ export function CampaignDetailPage({ id }: { id: string }) {
         >
           <h2 id="perishable-join-title">{t("perishableJoinAlertTitle")}</h2>
           <p id="perishable-join-description">{t("perishableJoinAlertDescription")}</p>
-          <Link className="text-link" href="/terms-privacy/#delivery-system-policy">
+          <Link className="text-link" href="/terms/#prices-orders-payment">
             {t("deliveryPolicyLink")}
           </Link>
           <div className="row perishable-join-dialog-actions">
@@ -677,6 +678,7 @@ export function CampaignDetailPage({ id }: { id: string }) {
 export function JoinPage({ id }: { id: string }) {
   const t = useTranslations("buyer");
   const appT = useTranslations();
+  const privacyConsent = usePrivacyConsent(appT("privacyPurposeOrder"));
   const router = useRouter();
   const locale = useDemoStore((state) => state.locale);
   const quantity = useDemoStore((state) => state.quantity);
@@ -765,7 +767,7 @@ export function JoinPage({ id }: { id: string }) {
           <h2 className="card-title">{t("deliveryTitle")}</h2>
           <p className="pledge-address"><MapPin size={17} aria-hidden="true" /><span>{t("deliveryAddressMasked", { area: localizedArea })}</span></p>
           <p>{t("expectedDelivery", { date: formatDate(campaign.expectedDeliveryDate, locale) })}</p>
-          <p className="muted">{t("deliveryPrivacy")}</p>
+          <p className="muted">{t("addressAccessDemoWarning")}</p>
         </section>
       </div>
       <div className="pledge-content-column">
@@ -788,11 +790,13 @@ export function JoinPage({ id }: { id: string }) {
           <p className="muted pledge-cancel-note">{t("cancelUntilDeadline")}</p>
         </section>
       </div>
+      {privacyConsent.field}
       <button
         className="button full pledge-confirm-button"
         type="button"
         disabled={!canConfirm}
         onClick={() => {
+          if (!privacyConsent.requireConsent()) return;
           recordPledge(campaign.id, campaign.pool, quantity, pledge, product.perishable);
           router.push("/pledge-confirmed/");
         }}
@@ -1045,6 +1049,7 @@ export function SavingsPage() {
 
 export function ProfilePage() {
   const t = useTranslations("buyer");
+  const appT = useTranslations();
   const notificationsT = useTranslations("notifications");
   const router = useRouter();
   const locale = useDemoStore((state) => state.locale);
@@ -1107,7 +1112,7 @@ export function ProfilePage() {
         <h2 className="card-title">{t(isEntrepreneur ? "businessDeliveryAddress" : "profileDeliveryAddress")}</h2>
         <p className="profile-area-value">{profile.deliveryAddress}</p>
         <p className="profile-area-location">{profileArea}</p>
-        <p className="muted profile-area-note">{isEntrepreneur ? t("businessAddressPrivacyNote") : householdPrivacyNote}</p>
+        <p className="muted profile-area-note">{t("addressAccessDemoWarning")}</p>
         <button className="button secondary small" type="button" onClick={() => setEditDeliveryAddressOpen(true)}>{t("changeDeliveryAddress")}</button>
       </section>
       <section className="card"><h2 className="card-title">Language</h2><div className="row"><button className={`button small ${locale === "bn" ? "" : "secondary"}`} onClick={() => setLocale("bn")}>বাংলা</button><button className={`button small ${locale === "en" ? "" : "secondary"}`} onClick={() => setLocale("en")}>English</button></div><h2 className="card-title" style={{ marginTop: 20 }}>Theme</h2><div className="row">{(["light", "dark"] as const).map((item) => <button key={item} className={`button small ${theme === item ? "" : "secondary"}`} onClick={() => setTheme(item)}>{item === "light" ? "Light" : "Dark"}</button>)}</div></section>
@@ -1131,7 +1136,7 @@ export function ProfilePage() {
         <h2 className="card-title">Your data</h2>
         <div className="profile-data-copy">
           <p className="profile-data-policy">{t(isEntrepreneur ? "entrepreneurDataPolicy" : "householdDataPolicy")}</p>
-          <Link className="text-link" href="/terms-privacy/">Read Terms &amp; Privacy →</Link>
+          <Link className="text-link" href="/privacy/">{appT("privacyTitle")}</Link>
         </div>
         <div className="profile-data-actions">
           <button className="button secondary small"><Download size={16} aria-hidden="true" />Download my data</button>
@@ -1172,25 +1177,18 @@ export function ProfilePage() {
 }
 
 export function TermsPrivacyPage() {
-  const t = useTranslations("buyer");
+  const t = useTranslations();
   return <AppShell mobile>
-    <PageHeading title="Terms & Privacy" subtitle="How Shulobh works with your orders and personal information." />
-    <div className="grid grid-2 terms-privacy-content">
+    <PageHeading title={t("termsTitle")} subtitle={t("termsSubtitle")} />
+    <div className="compliance-page">
       <section className="card">
-        <h2 className="card-title">Terms of use</h2>
-        <p>Shulobh helps households place group orders for everyday goods. Review the items, quantity, price, delivery share, and platform fee before confirming an order.</p>
-        <p>Delivery windows are estimates. The confirmed order details are used to coordinate your purchase and delivery.</p>
-      </section>
-      <section className="card">
-        <h2 className="card-title">Privacy and data</h2>
-        <p>We use account and contact details, delivery addresses, and order information to manage purchases and deliveries.</p>
-        <p>Your full address is visible only to your assigned delivery person while completing your delivery.</p>
-        <p>We do not share your personal data outside the Shulobh app.</p>
-      </section>
-      <section className="card delivery-system-policy" id="delivery-system-policy">
-        <h2 className="card-title">{t("deliveryPolicyTitle")}</h2>
-        <p>{t("deliveryPolicyPayment")}</p>
-        <p>{t("deliveryPolicyHandover")}</p>
+        <p>Terms, privacy, refund, and pricing information are now published on separate draft pages. Review the marked business inputs and obtain legal review before launch.</p>
+        <nav className="compliance-page-links" aria-label="Policies and company information">
+          <Link href="/privacy/">{t("privacyTitle")}</Link>
+          <Link href="/terms/">{t("termsTitle")}</Link>
+          <Link href="/refunds/">{t("refundTitle")}</Link>
+          <Link href="/pricing/">{t("pricingTitle")}</Link>
+        </nav>
       </section>
     </div>
   </AppShell>;
@@ -1203,6 +1201,7 @@ export function SuggestPage() {
   const [productImageError, setProductImageError] = useState("");
   const productImageInput = useRef<HTMLInputElement>(null);
   const authT = useTranslations("auth");
+  const consentT = useTranslations();
   const maxProductImageSize = 2 * 1024 * 1024;
   const allowedProductImageTypes = ["image/jpeg", "image/png", "image/webp"];
   const areaOptions: readonly SearchableAreaOption[] = [
@@ -1234,7 +1233,11 @@ export function SuggestPage() {
 
   return <AppShell mobile activeTab="home"><PageHeading title="Suggest a product" /><section className="card suggest-product-card">
     {sent ? <p role="status">Thanks. Your demo suggestion has been noted on this screen.</p> : (
-      <form className="suggest-product-form" onSubmit={(event) => { event.preventDefault(); setSent(true); }}>
+      <PrivacyConsentForm
+        className="suggest-product-form"
+        purpose={consentT("privacyPurposeSuggestion")}
+        onSubmit={(event) => { event.preventDefault(); setSent(true); }}
+      >
         <div className="profile-edit-fields">
           <FloatingInput label="Product name" name="productName" autoComplete="off" />
           <FloatingInput label="Pack size" name="packSize" autoComplete="off" />
@@ -1281,7 +1284,7 @@ export function SuggestPage() {
           </div>
         </div>
         <button className="button full" type="submit">Send suggestion</button>
-      </form>
+      </PrivacyConsentForm>
     )}
   </section></AppShell>;
 }

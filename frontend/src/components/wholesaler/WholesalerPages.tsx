@@ -27,6 +27,7 @@ import {
   wholesalerDocumentKeys,
 } from "@/mock/wholesaler";
 import { useDemoStore } from "@/store/demo-store";
+import { usePrivacyConsent } from "@/components/shared/PrivacyConsent";
 
 const lockedDemandProduct = (() => {
   const product = demoProducts.find(({ sku }) => sku === demoLockedDemandRound.productSku);
@@ -133,6 +134,8 @@ function WholesalerPageFrame({
 
 export function WholesalerPage() {
   const t = useTranslations("wholesaler");
+  const consentT = useTranslations();
+  const privacyConsent = usePrivacyConsent(consentT("privacyPurposeQuote"));
   const locale = useDemoStore((state) => state.locale);
   const wholesalerVerified = useDemoStore((state) => state.wholesalerVerified);
   const setQuoteSubmitted = useDemoStore((state) => state.setQuoteSubmitted);
@@ -151,6 +154,7 @@ export function WholesalerPage() {
   >("");
 
   function submitQuote() {
+    if (!privacyConsent.requireConsent()) return false;
     const form = quoteFormRef.current;
     if (!form) throw new Error("The wholesaler quotation form is unavailable.");
     const formData = new FormData(form);
@@ -204,6 +208,7 @@ export function WholesalerPage() {
   }
 
   function reviseQuote() {
+    privacyConsent.reset();
     setRank(null);
     setSubmitted(false);
     setQuoteSubmitted(false);
@@ -323,6 +328,7 @@ export function WholesalerPage() {
                 <p>{t("withdrawalWarning")}</p>
               </div>
               {error && <p role="alert" className="wholesaler-form-error">{t(error)}</p>}
+              {privacyConsent.field}
               <SaveToggle
                 ref={quoteSaveButtonRef}
                 type="button"
@@ -590,7 +596,7 @@ export function WholesalerProfilePage() {
           <h2 className="card-title">{t("accountDataTitle")}</h2>
           <div className="profile-data-copy">
             <p className="profile-data-policy">{t("accountDataPolicy")}</p>
-            <Link className="text-link" href="/terms-privacy/">{t("termsPrivacyLink")}</Link>
+            <Link className="text-link" href="/privacy/">{t("termsPrivacyLink")}</Link>
           </div>
           <div className="profile-data-actions">
             <button className="button secondary small" type="button" onClick={downloadProfileData}>

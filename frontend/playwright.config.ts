@@ -4,6 +4,13 @@ export default defineConfig({
   testDir: "./e2e",
   use: {
     baseURL: "http://localhost:3100",
+    storageState: {
+      cookies: [],
+      origins: [{
+        origin: "http://localhost:3100",
+        localStorage: [{ name: "shulobh-cookie-consent", value: "rejected" }],
+      }],
+    },
     ...devices["Desktop Chrome"],
   },
   webServer: {
