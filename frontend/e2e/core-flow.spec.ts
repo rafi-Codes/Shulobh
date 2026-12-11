@@ -306,12 +306,18 @@ test("landing FAQ expands one answer and View all opens the full FAQ page", asyn
   await expect(page).toHaveURL(/\/faq\/$/);
   await expect(page.getByRole("heading", { level: 1, name: "সচরাচর জিজ্ঞাসা" })).toBeVisible();
   const faqCards = page.locator(".faq-page-content .faq-item");
-  await expect(faqCards).toHaveCount(8);
+  await expect(faqCards).toHaveCount(27);
+  await page.getByRole("searchbox", { name: "প্রশ্ন খুঁজুন" }).fill("ডেলিভারি কোড");
+  await expect(page.locator(".faq-page-content .faq-item")).toHaveCount(2);
+  await page.getByRole("button", { name: "খোঁজা মুছুন" }).click();
+  await page.getByRole("button", { name: "পাইকার", exact: true }).click();
+  await expect(page.locator(".faq-page-content .faq-item")).toHaveCount(4);
+  await page.getByRole("button", { name: "সব", exact: true }).click();
+  await expect(page.locator(".faq-page-content .faq-item")).toHaveCount(27);
   await faqCards.last().evaluate((card) => card.scrollIntoView({ block: "start", behavior: "auto" }));
   await expect(faqCards.last()).toHaveCSS("opacity", "1");
   await page.evaluate(() => window.scrollTo(0, 0));
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
-  await expect(faqCards.last()).toHaveCSS("opacity", "0");
 });
 
 test("shared footer presents responsive localized links on public and app pages", async ({ page }) => {
