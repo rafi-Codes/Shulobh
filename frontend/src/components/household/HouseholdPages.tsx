@@ -230,6 +230,7 @@ export function HomePage() {
   const [carouselHovered, setCarouselHovered] = useState(false);
   const [carouselFocused, setCarouselFocused] = useState(false);
   const [autoAdvanceAllowed, setAutoAdvanceAllowed] = useState(false);
+  const [surveyResponse, setSurveyResponse] = useState<"yes" | "no" | null>(null);
   const search = campaignQuery.trim().toLocaleLowerCase();
   const poolCampaigns = campaigns.filter((campaign) => campaign.pool === roleToPool(role));
   const visibleCampaigns = poolCampaigns.filter((campaign) => {
@@ -343,6 +344,14 @@ export function HomePage() {
       {delivered
         ? <article className="pending-action-row">
             <div><strong>{t("optionalSurveyTitle")}</strong><p>{t("optionalSurveyDescription")}</p></div>
+            {surveyResponse ? (
+              <p className="pill" role="status">{t("surveyThanks")}</p>
+            ) : (
+              <div className="row">
+                <button className="button small" type="button" onClick={() => setSurveyResponse("yes")}>{t("surveyPositive")}</button>
+                <button className="button secondary small" type="button" onClick={() => setSurveyResponse("no")}>{t("surveyNegative")}</button>
+              </div>
+            )}
           </article>
         : <article className="pending-action-row">
             <Truck size={22} aria-hidden="true" />

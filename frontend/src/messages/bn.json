@@ -282,6 +282,9 @@
     "reviewRevisedPrice": "মূল্য পর্যালোচনা",
     "optionalSurveyTitle": "ঐচ্ছিক সরবরাহ জরিপ",
     "optionalSurveyDescription": "আপনার প্রথম সরবরাহ সম্পন্ন হয়েছে। একবারে উত্তর দিন; এটি আপনার অ্যাকাউন্টের সঙ্গে যুক্ত নয়।",
+    "surveyPositive": "সরবরাহ উপকারী ছিল",
+    "surveyNegative": "সরবরাহ উপকারী ছিল না",
+    "surveyThanks": "ধন্যবাদ। এই উত্তরটি কেবল সমষ্টিগতভাবে রাখা হবে।",
     "noPendingActions": "আপনার কোনো করণীয় নেই।",
     "areas": {
       "mirpur": "মিরপুর ১০",

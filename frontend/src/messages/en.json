@@ -282,6 +282,9 @@
     "reviewRevisedPrice": "Review price",
     "optionalSurveyTitle": "Optional delivery survey",
     "optionalSurveyDescription": "Your first delivery is complete. Share a one-tap response; it is not linked to your account.",
+    "surveyPositive": "Delivery was helpful",
+    "surveyNegative": "Delivery was not helpful",
+    "surveyThanks": "Thanks. This response is aggregate-only.",
     "noPendingActions": "You have no pending actions.",
     "areas": {
       "mirpur": "Mirpur 10",

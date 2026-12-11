@@ -27,6 +27,7 @@ import { products, type Product } from "@/mock/products";
 import { formatNumber, taka } from "@/lib/formatters";
 import { useDemoStore } from "@/store/demo-store";
 import { SaveToggle } from "@/components/shared/SaveToggle";
+import { evaluateMerge } from "@/lib/domain/merge";
 
 type AdminPageKey =
   | "inbox" | "verifications" | "campaigns" | "reference-prices" | "disputes"
@@ -153,6 +154,14 @@ const hexCells = [
 
 export function ZonesPage() {
   const [draft, setDraft] = useState("");
+  const [distanceKm, setDistanceKm] = useState("2");
+  const [addedDelivery, setAddedDelivery] = useState("2500");
+  const [buyerSavings, setBuyerSavings] = useState("10000");
+  const merge = evaluateMerge({
+    distanceKm: Number(distanceKm),
+    addedDelivery: Number(addedDelivery),
+    buyerSavings: Number(buyerSavings),
+  });
   return <AdminPortalFrame active="zones">
     <PageHeading title="Admin · AI insights" subtitle="Suggestions only · Static illustrative grid" />
     <div className="grid grid-2 admin-zones-layout">
@@ -176,6 +185,29 @@ export function ZonesPage() {
         <p className="eyebrow">No addresses are used. Map is a static illustration.</p>
       </section>
       <div className="grid admin-zones-list">
+        <section className="card advisory">
+          <p className="pill">Below-target merge simulator · demo</p>
+          <h2 className="card-title">3 km / 30% rule</h2>
+          <div className="row" style={{ flexWrap: "wrap" }}>
+            <label>Distance km
+              <input className="input" type="number" min="0" step="0.1" value={distanceKm} onChange={(event) => setDistanceKm(event.target.value)} />
+            </label>
+            <label>Added delivery (paisa)
+              <input className="input" type="number" min="0" step="1" value={addedDelivery} onChange={(event) => setAddedDelivery(event.target.value)} />
+            </label>
+            <label>Buyer savings (paisa)
+              <input className="input" type="number" min="1" step="1" value={buyerSavings} onChange={(event) => setBuyerSavings(event.target.value)} />
+            </label>
+          </div>
+          <p role="status" className="saving">
+            {merge.decision === "merge"
+              ? "Merge allowed"
+              : merge.decision === "extend_once"
+                ? "Extend once by 24 hours"
+                : "Cancel with zero charge"}
+          </p>
+          <p className="demo-note">Illustrative only. No campaign state is changed.</p>
+        </section>
         {suggestedZones.map((zone) => <section className={`card admin-zone-card ${zone.id === "A" ? "advisory" : ""}`} key={zone.id}>
           <p className="pill">Suggested zone {zone.id}</p><h2 className="card-title">{zone.name}</h2><p>{zone.households} households · {zone.distanceKm} km from Mirpur 10 (demo)</p><p>{zone.suggestion}</p>
           {zone.id === "A" && <div className="row"><button className="button small" onClick={() => setDraft("Draft created for zone A (demo).")}>Create draft</button><button className="button secondary small" onClick={() => setDraft("Zone A suggestion ignored (demo).")}>Ignore</button></div>}
