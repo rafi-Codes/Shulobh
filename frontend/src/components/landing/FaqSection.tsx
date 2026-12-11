@@ -18,7 +18,6 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { AnimatePresence, motion, MotionConfig } from "motion/react";
 import { AppShell } from "@/components/shared/AppShell";
 import { PageHeading } from "@/components/shared/PageHeading";
 import { type Locale, useDemoStore } from "@/store/demo-store";
@@ -403,77 +402,6 @@ function FaqAccordion({ items, locale }: { items: FaqItem[]; locale: Locale }) {
   );
 }
 
-function FaqCategoryFilter({
-  category,
-  locale,
-  onChange,
-}: {
-  category: FaqCategory;
-  locale: Locale;
-  onChange: (category: FaqCategory) => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const active = faqCategoryOptions.find(({ id }) => id === category) ?? faqCategoryOptions[0];
-  const ActiveIcon = active.Icon;
-
-  return (
-    <div className="faq-category-filter">
-      <MotionConfig transition={{ type: "spring", stiffness: 240, damping: 22, duration: 0.7 }}>
-        <AnimatePresence mode="popLayout" initial={false}>
-          {open ? (
-            <motion.div
-              key="open"
-              layoutId="faq-category-filter"
-              initial={{ opacity: 0, scale: 0.98, y: 8 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.98, transition: { duration: 0 } }}
-              className="faq-category-menu"
-            >
-              {faqCategoryOptions.map(({ id, label, Icon }, index) => {
-                const selected = id === category;
-                return (
-                  <motion.button
-                    type="button"
-                    key={id}
-                    initial={{ opacity: 0, x: 16 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ type: "spring", stiffness: 240, damping: 20, delay: (3 + index) * 0.035 }}
-                    className={`faq-category-option${selected ? " is-selected" : ""}`}
-                    onClick={() => {
-                      onChange(id);
-                      window.setTimeout(() => setOpen(false), 180);
-                    }}
-                  >
-                    <Icon size={18} aria-hidden="true" />
-                    <span>{label[locale]}</span>
-                    <span className="faq-category-check" aria-hidden="true">
-                      {selected ? "✓" : ""}
-                    </span>
-                  </motion.button>
-                );
-              })}
-            </motion.div>
-          ) : (
-            <motion.button
-              key="closed"
-              layoutId="faq-category-filter"
-              type="button"
-              className="faq-category-trigger"
-              aria-haspopup="menu"
-              aria-expanded="false"
-              onClick={() => setOpen(true)}
-            >
-              <ActiveIcon size={20} aria-hidden="true" />
-              <span>{active.label[locale]}</span>
-              <ChevronDown size={16} aria-hidden="true" />
-            </motion.button>
-          )}
-        </AnimatePresence>
-      </MotionConfig>
-    </div>
-  );
-}
-
 export function LandingFaqSection({
   locale,
   journeyScrollComplete,
@@ -512,7 +440,6 @@ export function FaqPage() {
   const sectionRef = useRef<HTMLElement>(null);
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<FaqCategory>("all");
-  useFaqScrollReveal(sectionRef);
 
   const filteredFaqItems = useMemo(() => {
     const normalizedQuery = query.trim().toLocaleLowerCase();
@@ -557,7 +484,6 @@ export function FaqPage() {
               </button>
             )}
           </label>
-          <FaqCategoryFilter category={category} locale={locale} onChange={setCategory} />
         </div>
 
         <div className="faq-category-tabs" role="group" aria-label={locale === "bn" ? "প্রশ্নের বিভাগ" : "FAQ categories"}>

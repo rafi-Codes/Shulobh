@@ -312,7 +312,7 @@ test("landing FAQ expands one answer and View all opens the full FAQ page", asyn
   await page.getByRole("button", { name: "খোঁজা মুছুন" }).click();
   await page.getByRole("button", { name: "পাইকার", exact: true }).click();
   await expect(page.locator(".faq-page-content .faq-item")).toHaveCount(4);
-  await page.getByRole("button", { name: "সব", exact: true }).click();
+  await page.locator(".faq-category-tabs").getByRole("button", { name: "সব", exact: true }).click();
   await expect(page.locator(".faq-page-content .faq-item")).toHaveCount(27);
   await faqCards.last().evaluate((card) => card.scrollIntoView({ block: "start", behavior: "auto" }));
   await expect(faqCards.last()).toHaveCSS("opacity", "1");
