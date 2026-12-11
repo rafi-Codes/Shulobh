@@ -15,6 +15,8 @@ import { StepIndicator, type StepIndicatorStep } from "@/components/shared/StepI
 import { formatNumber } from "@/lib/formatters";
 import { demoAreas, type DemoAreaId } from "@/mock/demo-scenario";
 import { useDemoStore } from "@/store/demo-store";
+import Alert3 from "@/components/ui/alerts-03";
+import { WholesalerLineDrawing } from "@/components/shared/WholesalerLineDrawing";
 
 const emailSchema = z.string().trim().email();
 const isValidBangladeshPhone = (value: string) => /^(?:01\d{9}|\+?8801\d{9})$/.test(value);
@@ -231,6 +233,7 @@ export function WholesalerSignUpPage() {
           <>
             <div className="wholesaler-signup-heading">
               <p className="eyebrow">{t("signupDemoLabel")}</p>
+              <WholesalerLineDrawing />
               <h1>{t("signupTitle")}</h1>
               <p className="muted">{t("signupDescription")}</p>
             </div>
@@ -388,7 +391,14 @@ export function WholesalerSignUpPage() {
                 <ShieldCheck size={18} aria-hidden="true" />
                 <span>{t("signupVerificationNote")}</span>
               </div>
-              {error && <p className="form-error" role="alert">{t(error)}</p>}
+              {error && (
+                <Alert3
+                  title={t("signupValidationTitle")}
+                  description={t(error)}
+                  kind="error"
+                  onDismiss={() => setError("")}
+                />
+              )}
               <button className="button full" type="submit">
                 {t("signupContinueToVerify")} <ArrowRight size={18} aria-hidden="true" />
               </button>
@@ -410,7 +420,14 @@ export function WholesalerSignUpPage() {
               <OtpInput label={t("signupOtpLabel")} value={code} onChange={(value) => { setCode(value); setError(""); }} />
               <p className="signup-demo-code">{t("signupOtpHelp")}</p>
             </section>
-            {error && <p className="form-error" role="alert">{t(error)}</p>}
+            {error && (
+              <Alert3
+                title={t("signupValidationTitle")}
+                description={t(error)}
+                kind="error"
+                onDismiss={() => setError("")}
+              />
+            )}
             <div className="rider-auth-actions">
               <button className="button secondary" type="button" onClick={() => { setStep(1); setCode(""); setError(""); }}>
                 {t("signupEditDetails")}

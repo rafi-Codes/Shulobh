@@ -6,6 +6,7 @@ import { formatTaka } from "@/lib/money";
 import { useDemoStore } from "@/store/demo-store";
 import { FaAward, FaCircleCheck, FaGavel, FaLock, FaPeopleGroup, FaTruckFast } from "react-icons/fa6";
 import { StepIndicator, type StepIndicatorStep } from "@/components/shared/StepIndicator";
+import Alert3 from "@/components/ui/alerts-03";
 
 export type StatusStage = "collecting" | "lockIn" | "bidding" | "awarded" | "outForDelivery" | "delivered";
 const statusStages: readonly StatusStage[] = [
@@ -133,12 +134,13 @@ export function Toast({
 }) {
   const t = useTranslations("shared");
   return (
-    <div className={`toast shared-toast shared-toast-${kind}`} role={kind === "error" ? "alert" : "status"}>
-      <span>{message}</span>
-      <button type="button" className="icon-button" aria-label={t("dismiss")} onClick={onDismiss}>
-        ×
-      </button>
-    </div>
+    <Alert3
+      className="toast shared-toast"
+      title={message}
+      kind={kind === "error" ? "error" : "info"}
+      onDismiss={onDismiss}
+      dismissLabel={t("dismiss")}
+    />
   );
 }
 

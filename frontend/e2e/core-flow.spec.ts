@@ -736,6 +736,7 @@ test("wholesaler signup creates a pending local profile after demo mobile verifi
   await expect(page).toHaveURL(/\/wholesaler\/sign-up\/$/);
   await expect(page.getByRole("heading", { name: "পাইকারি অ্যাকাউন্ট তৈরি করুন" })).toBeVisible();
   await expect(page.getByLabel("ব্যবসার নাম")).toBeVisible();
+  await expect(page.locator(".wholesaler-line-drawing")).toBeVisible();
   await page.locator(".locale-button").click();
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
 
@@ -767,19 +768,19 @@ test("wholesaler signup creates a pending local profile after demo mobile verifi
   const continueButton = page.getByRole("button", { name: "Continue to mobile verification" });
   await continueButton.click();
   const error = page.locator(".wholesaler-signup-card [role=alert]");
-  await expect(error).toHaveText("Enter a valid email address.");
+  await expect(error).toContainText("Enter a valid email address.");
 
   await page.getByLabel("Email address").fill("supplier@example.test");
   await password.fill("short");
   await page.getByLabel("Confirm password").fill("short");
   await continueButton.click();
-  await expect(error).toHaveText("Meet all password requirements before continuing.");
+  await expect(error).toContainText("Meet all password requirements before continuing.");
 
   await password.fill("Supplier-demo123!");
   await expect(passwordFeedback.locator(".wholesaler-password-strength-meter")).toHaveAttribute("aria-valuenow", "5");
   await page.getByLabel("Confirm password").fill("Supplier-demo124!");
   await continueButton.click();
-  await expect(error).toHaveText("Passwords do not match.");
+  await expect(error).toContainText("Passwords do not match.");
   await page.getByLabel("Confirm password").fill("Supplier-demo123!");
   await continueButton.click();
 
@@ -788,7 +789,7 @@ test("wholesaler signup creates a pending local profile after demo mobile verifi
   await expect(otpSection).toContainText("Demo only: no SMS is sent. Enter 123456.");
   await otpSection.locator(".otp-code-input input").first().fill("000000");
   await page.getByRole("button", { name: "Verify and create demo account" }).click();
-  await expect(error).toHaveText("That demo code is incorrect. Enter 123456.");
+  await expect(error).toContainText("That demo code is incorrect. Enter 123456.");
   await otpSection.locator(".otp-code-input input").first().fill("123456");
   await page.getByRole("button", { name: "Verify and create demo account" }).click();
 
@@ -2100,6 +2101,7 @@ test("auth branding stacks the wordmark below the logo in both themes", async ({
 
 test("signup supports micro-entrepreneur accounts and floating labels", async ({ page }) => {
   await page.goto("/signup/");
+  await expect(page.getByText(/রাইডার হিসেবে আবেদন|Apply as a delivery rider/i)).toHaveCount(0);
   if (await page.locator("html").getAttribute("lang") !== "bn") {
     await page.locator(".locale-button").click();
   }

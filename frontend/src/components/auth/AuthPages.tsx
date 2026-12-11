@@ -19,6 +19,7 @@ import { ThemeControls } from "@/components/shared/ThemeControls";
 import { formatNumber } from "@/lib/formatters";
 import { demoAreas } from "@/mock/demo-scenario";
 import { useDemoStore } from "@/store/demo-store";
+import Alert3 from "@/components/ui/alerts-03";
 
 const wholesalerEmailSchema = z.string().trim().email("Enter a valid email address.");
 
@@ -230,14 +231,27 @@ export function LoginPage() {
               }}
             />
             <p className="wholesaler-signin-demo-note muted">{t("loginDemoCredentialsNote")}</p>
-            {wholesalerLoginError && <p className="form-error" role="alert">{t(wholesalerLoginError)}</p>}
+            {wholesalerLoginError && (
+              <Alert3
+                title={t("loginValidationTitle")}
+                description={t(wholesalerLoginError)}
+                kind="error"
+                onDismiss={() => setWholesalerLoginError("")}
+              />
+            )}
             <Link className="text-link forgot-password-link" href="/wholesaler/forgot-password/">{t("loginForgotPassword")}</Link>
             <button className="button full" type="submit">
               {t("loginContinueToRole", { role: t("loginWholesaler") })}
             </button>
           </form>
         )}
-        {notice && <p role="status" className="muted">{t(notice)}</p>}
+        {notice && (
+          <Alert3
+            title={t(notice)}
+            kind={notice === "loginInvalidCode" ? "error" : "success"}
+            onDismiss={() => setNotice("")}
+          />
+        )}
         {passwordMode ? (
           <button className="text-link" style={{ marginTop: 16, background: "none", border: 0, padding: 0 }} type="button" onClick={togglePasswordMode}>
             {t("loginUseHouseholdDemo")}
@@ -346,7 +360,6 @@ export function WholesalerForgotPasswordPage() {
 
 export function SignupPage() {
   const t = useTranslations("auth");
-  const riderT = useTranslations("rider");
   const buyerT = useTranslations("buyer");
   const sharedT = useTranslations("shared");
   const [step, setStep] = useState(1);
@@ -547,7 +560,13 @@ export function SignupPage() {
               onValueChange={setSize}
             />
           </div>}
-          {formError && <p className="form-error" role="alert">{formError}</p>}
+          {formError && (
+            <Alert3
+              title={formError}
+              kind="error"
+              onDismiss={() => setFormError("")}
+            />
+          )}
           <button className="button full signup-finish-button" type="button" onClick={beginVerification}>{t("signupContinueVerification")} <ArrowRight size={18} /></button>
         </> : <>
           <h1>{t("signupVerifyTitle")}</h1>
@@ -561,17 +580,19 @@ export function SignupPage() {
         <section className="signup-otp-section" aria-label={t("signupOtpSectionLabel")}>
           <OtpInput label={t("signupOtpCodeLabel")} value={otp} onChange={(value) => { setOtp(value); setFormError(""); }} />
           <p className="signup-demo-code">{t("signupOtpHelp")}</p>
-          {formError && <p className="form-error" role="alert">{formError}</p>}
+          {formError && (
+            <Alert3
+              title={formError}
+              kind="error"
+              onDismiss={() => setFormError("")}
+            />
+          )}
           <div className="signup-otp-actions">
             <button className="text-link" type="button" onClick={() => { setOtp(""); setFormError(""); }}>{t("signupResetOtp")}</button>
             <button className="button" type="button" onClick={verifyMobile}>{t("signupVerifyButton")} <ArrowRight size={18} /></button>
           </div>
         </section>
       )}
-      <p className="auth-entry-card">
-        <Truck size={18} aria-hidden="true" />
-        <span>{riderT("signupEntryPrompt")} <Link href="/delivery/sign-up/">{riderT("signUpLink")}</Link></span>
-      </p>
     </AuthFrame>
   );
 }

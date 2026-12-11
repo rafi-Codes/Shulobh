@@ -708,6 +708,50 @@ img { display: block; max-width: 100%; }
 .wholesaler-signup-heading > h1,
 .wholesaler-signup-heading > p { margin: 0; }
 .wholesaler-signup-heading > h1 { font-size: clamp(22px, 5.5vw, 26px); line-height: 1.35; }
+.wholesaler-line-drawing {
+  display: grid;
+  width: 100%;
+  max-width: 230px;
+  justify-self: center;
+  margin: 2px auto 4px;
+  color: var(--brand);
+}
+.wholesaler-line-drawing svg { width: 100%; height: auto; }
+.wholesaler-line-drawing path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.wholesaler-line-drawing-store path {
+  stroke-dasharray: 520;
+  stroke-dashoffset: 520;
+  animation: wholesaler-line-draw 1.8s cubic-bezier(.22, 1, .36, 1) forwards;
+}
+.wholesaler-line-drawing-store path:nth-child(2n) { animation-delay: 80ms; }
+.wholesaler-line-drawing-store path:nth-child(3n) { animation-delay: 160ms; }
+.wholesaler-line-drawing-box {
+  color: var(--warm);
+  stroke-dasharray: 180;
+  stroke-dashoffset: 180;
+  animation: wholesaler-line-draw 900ms 900ms ease-out forwards;
+}
+@keyframes wholesaler-line-draw {
+  to { stroke-dashoffset: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ui-alert-toast,
+  .wholesaler-line-drawing-store path,
+  .wholesaler-line-drawing-box {
+    animation: none;
+  }
+  .wholesaler-line-drawing-store path,
+  .wholesaler-line-drawing-box {
+    stroke-dashoffset: 0;
+  }
+}
 .wholesaler-signup-form { position: relative; display: grid; gap: 16px; }
 .wholesaler-signup-form .floating-input-wrap { margin-bottom: 0; }
 .wholesaler-password-input { position: relative; min-width: 0; }
@@ -843,6 +887,61 @@ img { display: block; max-width: 100%; }
 .shared-toast { display: flex; align-items: center; gap: 12px; color: var(--color-on-brand); }
 .shared-toast .icon-button { border-color: currentColor; background: transparent; color: inherit; }
 .shared-toast-error { background: var(--danger); color: var(--color-on-danger); }
+.ui-alert-toast {
+  display: grid;
+  width: min(420px, calc(100vw - 32px));
+  min-height: 72px;
+  grid-template-columns: 24px minmax(0, 1fr) 36px;
+  align-items: center;
+  gap: 12px;
+  margin: 12px 0 0;
+  padding: 14px 12px 14px 16px;
+  border: 1px solid color-mix(in srgb, var(--brand) 28%, var(--surface-border));
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-floating);
+  animation: ui-alert-enter 180ms ease-out both;
+}
+.ui-alert-toast.toast {
+  position: fixed;
+  z-index: 100;
+  right: 16px;
+  bottom: 18px;
+  margin: 0;
+  border: 0;
+  background: var(--brand);
+  color: var(--color-on-brand);
+}
+.ui-alert-toast-error {
+  border-color: color-mix(in srgb, var(--danger) 42%, var(--surface-border));
+}
+.ui-alert-toast-error .ui-alert-icon { color: var(--danger); }
+.ui-alert-toast-success .ui-alert-icon { color: var(--success); }
+.ui-alert-toast-info .ui-alert-icon { color: var(--brand); }
+.ui-alert-toast.toast.ui-alert-toast-error { background: var(--danger); color: var(--color-on-danger); }
+.ui-alert-icon { width: 22px; height: 22px; }
+.ui-alert-copy { display: grid; min-width: 0; gap: 3px; }
+.ui-alert-title { font-size: 14px; font-weight: 850; line-height: 1.35; }
+.ui-alert-description { color: var(--text-muted); font-size: 13px; line-height: 1.45; }
+.toast .ui-alert-description { color: inherit; opacity: .88; }
+.ui-alert-dismiss {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.ui-alert-dismiss:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
+@keyframes ui-alert-enter {
+  from { opacity: 0; transform: translateY(8px) scale(.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
 .shared-error-boundary { display: grid; gap: 8px; }
 .shared-error-boundary > * { margin-top: 0; margin-bottom: 0; }
 .stats-value { margin: 4px 0; font-size: clamp(24px, 4vw, 36px); font-weight: 900; }
