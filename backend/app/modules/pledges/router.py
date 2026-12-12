@@ -120,9 +120,7 @@ async def update_pledge(
         )
     user_id = int(str(session["user_id"]))
     user = db.get(User, user_id)
-    if pledge.household_id != user_id and (
-        user is None or user.role.value != "admin"
-    ):
+    if pledge.household_id != user_id and (user is None or user.role.value != "admin"):
         raise PermissionDeniedError(
             "PLEDGE_PERMISSION_DENIED",
             "You cannot modify this pledge.",
@@ -148,9 +146,7 @@ async def delete_pledge(
         )
     user_id = int(str(session["user_id"]))
     user = db.get(User, user_id)
-    if pledge.household_id != user_id and (
-        user is None or user.role.value != "admin"
-    ):
+    if pledge.household_id != user_id and (user is None or user.role.value != "admin"):
         raise PermissionDeniedError(
             "PLEDGE_PERMISSION_DENIED",
             "You cannot cancel this pledge.",

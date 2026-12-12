@@ -26,8 +26,7 @@ async def create_order(
     if actor is None:
         raise PermissionDeniedError("UNAUTHENTICATED", "Sign in required.", {})
     if pledge is not None and (
-        actor.role.value not in {"admin"}
-        and pledge.household_id != actor.id
+        actor.role.value not in {"admin"} and pledge.household_id != actor.id
     ):
         raise PermissionDeniedError(
             "ORDER_PERMISSION_DENIED",

@@ -25,9 +25,7 @@ async def submit_quotation(
             "Only wholesalers may submit quotations.",
             {},
         )
-    wholesaler = db.query(Wholesaler).filter(
-        Wholesaler.user_id == actor.id
-    ).first()
+    wholesaler = db.query(Wholesaler).filter(Wholesaler.user_id == actor.id).first()
     if wholesaler is None:
         raise ValidationError(
             "WHOLESALER_PROFILE_NOT_FOUND",
@@ -139,9 +137,7 @@ async def quotation_rank(
             {"quotation_id": quotation_id},
         )
     if actor.role.value != "admin":
-        wholesaler = db.query(Wholesaler).filter(
-            Wholesaler.user_id == actor.id
-        ).first()
+        wholesaler = db.query(Wholesaler).filter(Wholesaler.user_id == actor.id).first()
         if wholesaler is None or quotation.wholesaler_id != wholesaler.id:
             raise PermissionDeniedError(
                 "QUOTATION_PERMISSION_DENIED",

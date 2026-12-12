@@ -64,9 +64,7 @@ class Settings(BaseSettings):
             if self.sms_mode == "rapidapi" and not (
                 self.sms_provider_api_key and self.sms_provider_from
             ):
-                raise ValueError(
-                    "RapidAPI SMS Verify key and host are required."
-                )
+                raise ValueError("RapidAPI SMS Verify key and host are required.")
             if self.payment_mode == "live" and not (
                 self.payment_provider_api_key and self.payment_webhook_secret
             ):

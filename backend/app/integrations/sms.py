@@ -27,7 +27,9 @@ def send_rapidapi_verify_sms(phone: str) -> dict[str, object]:
     else:
         normalized = normalized.removeprefix("+")
 
-    url = f"https://{settings.sms_provider_from}{settings.rapidapi_sms_verify_send_path}"
+    url = (
+        f"https://{settings.sms_provider_from}{settings.rapidapi_sms_verify_send_path}"
+    )
     headers = {
         "x-rapidapi-host": settings.sms_provider_from,
         "x-rapidapi-key": settings.sms_provider_api_key,
@@ -39,9 +41,7 @@ def send_rapidapi_verify_sms(phone: str) -> dict[str, object]:
     except httpx.HTTPError as error:
         raise RuntimeError("RapidAPI SMS delivery request failed.") from error
     if response.status_code >= 400:
-        raise RuntimeError(
-            f"RapidAPI SMS delivery failed ({response.status_code})."
-        )
+        raise RuntimeError(f"RapidAPI SMS delivery failed ({response.status_code}).")
     try:
         data = response.json()
     except ValueError as error:

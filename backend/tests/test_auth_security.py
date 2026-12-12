@@ -91,9 +91,7 @@ def test_rapidapi_send_uses_provider_generated_otp(monkeypatch) -> None:
         lambda _phone, _message: {"provider_code": "654321"},
     )
 
-    response = asyncio.run(
-        auth_router.send_otp(OtpSendRequest(phone="01700000004"))
-    )
+    response = asyncio.run(auth_router.send_otp(OtpSendRequest(phone="01700000004")))
 
     assert response == {"status": "sent", "demo_otp": None}
     assert store.get("01700000004")["otp"] == "654321"
@@ -204,12 +202,8 @@ def test_wholesaler_and_delivery_signups_persist_roles() -> None:
 
         assert wholesaler_response.role == "wholesaler"
         assert delivery_response.role == "delivery_staff"
-        wholesaler = db.query(User).filter(
-            User.phone == "01700000021"
-        ).one()
-        delivery = db.query(User).filter(
-            User.phone == "01700000022"
-        ).one()
+        wholesaler = db.query(User).filter(User.phone == "01700000021").one()
+        delivery = db.query(User).filter(User.phone == "01700000022").one()
         assert wholesaler.role.value == "wholesaler"
         assert delivery.role.value == "delivery_staff"
 
