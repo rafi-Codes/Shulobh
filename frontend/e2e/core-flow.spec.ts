@@ -10,16 +10,44 @@ async function openWholesalerPortal(page: Page) {
   await expect(page.getByRole("heading", { name: "Wholesaler portal" })).toBeVisible();
 }
 
+async function mockDemoPasswordLogin(page: Page) {
+  await page.route("**/auth/password/login", async (route) => {
+    const credentials = route.request().postDataJSON() as { email?: string; password?: string };
+    const account = [
+      { email: "admin@shulobh.local", password: "Demo@123456", role: "admin" },
+      { email: "wholesaler1@shulobh.local", password: "Demo@123456", role: "wholesaler" },
+    ].find((candidate) =>
+      candidate.email === credentials.email && candidate.password === credentials.password,
+    );
+    if (account) {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ access_token: `test-${account.role}-session`, role: account.role }),
+      });
+      return;
+    }
+    await route.fulfill({
+      status: 401,
+      contentType: "application/json",
+      body: JSON.stringify({
+        code: "INVALID_CREDENTIALS",
+        message: "Email or password is incorrect.",
+        details: {},
+      }),
+    });
+  });
+}
+
 async function signInAdmin(page: Page) {
+  await mockDemoPasswordLogin(page);
   await page.goto("/admin/");
   const localeButton = page.locator(".locale-button");
   if (await localeButton.textContent() !== "বাংলা") await localeButton.click();
-  const userId = page.getByLabel("Admin user ID");
-  if (await userId.count() > 0) {
-    await userId.fill("demo-admin");
-    await page.getByLabel("Password").fill("demo-password");
-    await page.getByRole("button", { name: "Sign in to admin" }).click();
-  }
+  await page.getByLabel("Admin email address").fill("admin@shulobh.local");
+  await page.getByLabel("Password").fill("Demo@123456");
+  await page.getByRole("checkbox").check();
+  await page.getByRole("button", { name: "Sign in to admin" }).click();
   await expect(page.getByRole("heading", { name: "Automation inbox" })).toBeVisible();
 }
 
@@ -543,11 +571,16 @@ test("suggest product form uses shared field and area-selector components", asyn
 });
 
 test("admin portal requires its own sign-in and exposes spec-driven sections after access", async ({ page }) => {
+  await mockDemoPasswordLogin(page);
   await page.goto("/login/");
   const localeButton = page.locator(".locale-button");
   if (await localeButton.textContent() !== "বাংলা") await localeButton.click();
   await expect(page.locator(".auth-entry-card").getByRole("link", { name: /admin/i })).toHaveCount(0);
 
+  await page.goto("/admin/");
+  await expect(page).toHaveURL(/\/admin\/$/);
+  if (await localeButton.textContent() !== "বাংলা") await localeButton.click();
+  await expect(page.getByRole("heading", { name: "Admin sign in" })).toBeVisible();
   await page.goto("/admin/campaigns/");
   await expect(page).toHaveURL(/\/admin\/$/);
   if (await localeButton.textContent() !== "বাংলা") await localeButton.click();
@@ -557,10 +590,14 @@ test("admin portal requires its own sign-in and exposes spec-driven sections aft
   const accountAccessConsent = page.getByRole("checkbox");
   await accountAccessConsent.check();
   await page.getByRole("button", { name: "Sign in to admin" }).click();
-  await expect(page.locator(".form-error")).toHaveText("Enter the admin user ID.");
-  await page.getByLabel("Admin user ID").fill("admin@shulobh.local");
+  await expect(page.locator(".form-error")).toHaveText("Enter the admin email address.");
+  await page.getByLabel("Admin email address").fill("not-an-admin@shulobh.local");
   await page.getByRole("button", { name: "Sign in to admin" }).click();
   await expect(page.locator(".form-error")).toHaveText("Enter the password.");
+  await page.getByLabel("Password").fill("WrongPassword123");
+  await page.getByRole("button", { name: "Sign in to admin" }).click();
+  await expect(page.locator(".form-error")).toHaveText("The admin email or password is incorrect.");
+  await page.getByLabel("Admin email address").fill("admin@shulobh.local");
   await page.getByLabel("Password").fill("Demo@123456");
   await page.getByRole("button", { name: "Sign in to admin" }).click();
   await expect(page.getByRole("heading", { name: "Automation inbox" })).toBeVisible();
@@ -636,12 +673,15 @@ test("admin automation controls have spacing and wrap on narrow screens", async 
 
 test("guided tour dialog stays inside a short mobile viewport", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 220 });
-  await page.goto("/home/");
+  await page.goto("/");
+  const localeButton = page.locator(".locale-button");
+  if (await localeButton.textContent() !== "বাংলা") await localeButton.click();
   await page.getByRole("button", { name: "Open quick actions" }).click();
   await page.getByRole("button", { name: "Guided tour" }).click();
 
-  const dialog = page.getByRole("dialog", { name: "Pledge" });
+  const dialog = page.getByRole("dialog", { name: "See how group buying works" });
   await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole("link", { name: "Explore how it works" })).toHaveAttribute("href", "/faq/");
   const bounds = await dialog.boundingBox();
   expect(bounds).not.toBeNull();
   expect(bounds!.x).toBeGreaterThanOrEqual(0);
@@ -649,21 +689,99 @@ test("guided tour dialog stays inside a short mobile viewport", async ({ page })
   expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(390);
   expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(220);
   await dialog.getByRole("button", { name: "Next" }).click();
-  await expect(page.getByRole("heading", { name: "Campaign fills" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Create your buyer account" })).toBeVisible();
 });
 
+test("visitor guided tour explains the signup and sign-in paths", async ({ page }) => {
+  await page.goto("/");
+  const localeButton = page.locator(".locale-button");
+  if (await localeButton.textContent() !== "বাংলা") await localeButton.click();
+  await page.getByRole("button", { name: "Open quick actions" }).click();
+  await page.getByRole("button", { name: "Guided tour" }).click();
+
+  const visitorSteps = [
+    { title: "See how group buying works", href: "/faq/" },
+    { title: "Create your buyer account", href: "/signup/" },
+    { title: "Join as a wholesaler", href: "/wholesaler/sign-up/" },
+    { title: "Join as a delivery rider", href: "/delivery/sign-up/" },
+    { title: "Admin accounts are managed internally", href: "/admin/" },
+    { title: "Already have an account?", href: "/login/" },
+  ];
+  for (const [index, step] of visitorSteps.entries()) {
+    const dialog = page.getByRole("dialog", { name: step.title });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole("link")).toHaveAttribute("href", step.href);
+    if (index < visitorSteps.length - 1) {
+      await dialog.getByRole("button", { name: "Next" }).click();
+    }
+  }
+});
+
+const guidedTourRoleScenarios = [
+  { audience: "household", sessionRole: "household", apiRole: "household", title: "Find a campaign near you", href: "/campaigns/" },
+  { audience: "entrepreneur", sessionRole: "entrepreneur", apiRole: "micro_entrepreneur", title: "Plan your next bulk purchase", href: "/campaigns/" },
+  { audience: "wholesaler", sessionRole: "wholesaler", apiRole: "wholesaler", title: "Get your profile verified", href: "/wholesaler/profile/#wholesaler-verification" },
+  { audience: "delivery rider", sessionRole: "delivery_staff", apiRole: "delivery_staff", title: "Start with a careful pickup", href: "/delivery/" },
+  { audience: "admin", sessionRole: "admin", apiRole: "admin", title: "Review new business and rider accounts", href: "/admin/verifications/" },
+] as const;
+
+for (const scenario of guidedTourRoleScenarios) {
+  test(`guided tour opens the ${scenario.audience} workflow`, async ({ page }) => {
+    await page.addInitScript(({ sessionRole }) => {
+      localStorage.setItem("shulobh-access-token", "guided-tour-test-token");
+      localStorage.setItem("shulobh-session-role", sessionRole);
+      localStorage.setItem("shulobh-signed-in", "true");
+    }, { sessionRole: scenario.sessionRole });
+    await page.route("**/auth/me", (route) => route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        id: 1,
+        name: "Guided Tour Tester",
+        phone: "01711111111",
+        email: "tour@example.test",
+        role: scenario.apiRole,
+        area_id: 1,
+        delivery_address: null,
+        map_x: null,
+        map_y: null,
+      }),
+    }));
+
+    const sessionResponse = page.waitForResponse((response) => response.url().includes("/auth/me") && response.ok());
+    await page.goto("/");
+    await sessionResponse;
+    const localeButton = page.locator(".locale-button");
+    if (await localeButton.textContent() !== "বাংলা") await localeButton.click();
+    await page.getByRole("button", { name: "Open quick actions" }).click();
+    await page.getByRole("button", { name: "Guided tour" }).click();
+
+    const dialog = page.getByRole("dialog", { name: scenario.title });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole("link")).toHaveAttribute("href", scenario.href);
+  });
+}
+
 test("switching to portal sign-in clears the household OTP notice and inputs", async ({ page }) => {
+  await page.route("**/auth/otp/send", (route) =>
+    route.fulfill({ status: 200, json: { delivery_mode: "demo" } }),
+  );
+  await page.route("**/privacy/consents", (route) =>
+    route.fulfill({ status: 201, body: "" }),
+  );
   await page.goto("/login/");
   if (await page.locator(".locale-button").textContent() !== "বাংলা") {
     await page.locator(".locale-button").click();
   }
+  await page.getByLabel("Mobile number").fill("01712345678");
+  await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Send OTP code" }).click();
   const otp = page.getByRole("group", { name: "6-digit code" });
   await expect(otp).toBeVisible();
   await otp.getByLabel("Digit 1 of 6").fill("123456");
   await page.getByRole("button", { name: "Resend code" }).click();
   await expect(otp.getByLabel("Digit 1 of 6")).toHaveValue("");
-  await expect(page.getByRole("status")).toContainText("resent");
+  await expect(page.locator(".ui-alert")).toHaveText("The verification code was resent.");
   await page.getByRole("button", { name: "Wholesaler sign in" }).click();
 
   await expect(page.getByText(/your code is 123456/i)).toHaveCount(0);
@@ -677,6 +795,12 @@ test("switching to portal sign-in clears the household OTP notice and inputs", a
 });
 
 test("sign-in page content follows the selected locale across modes", async ({ page }) => {
+  await page.route("**/auth/otp/send", (route) =>
+    route.fulfill({ status: 200, json: { delivery_mode: "demo" } }),
+  );
+  await page.route("**/privacy/consents", (route) =>
+    route.fulfill({ status: 201, body: "" }),
+  );
   await page.goto("/login/");
   const welcome = page.locator("main.mobile-wrap > .card > .eyebrow").first();
   const ensureLocale = async (locale: "bn" | "en") => {
@@ -692,7 +816,7 @@ test("sign-in page content follows the selected locale across modes", async ({ p
   await expect(page.locator(".auth-logo img").first()).toHaveAttribute("alt", "Shulobh-এর কার্টের প্রতীক");
   await expect(welcome).toHaveText("স্বাগতম");
   await expect(page.getByRole("heading", { name: "সম্মিলিত ক্রয়, সবার সাশ্রয়" })).toBeVisible();
-  await expect(page.getByText("শুধু নমুনা সাইন-ইন। কোনো SMS বা বাস্তব অ্যাকাউন্ট ব্যবহার করা হয় না।")).toBeVisible();
+  await expect(page.getByText("যাচাইকৃত মোবাইল নম্বর দিয়ে নিরাপদে সাইন ইন করুন।")).toBeVisible();
   await expect(page.getByLabel("মোবাইল নম্বর")).toBeVisible();
   await expect(page.getByRole("button", { name: "পাইকারি সাইন ইন" })).toBeVisible();
   await expect(page.getByRole("link", { name: "অ্যাকাউন্ট তৈরি করুন" })).toBeVisible();
@@ -701,13 +825,15 @@ test("sign-in page content follows the selected locale across modes", async ({ p
   await expect(page.locator(".auth-entry-card").last()).toContainText("Shulobh-এর সঙ্গে ডেলিভারি করবেন?");
   await expect(page.locator(".auth-entry-card")).toHaveCount(3);
   await expect(page.locator(".auth-entry-card > svg")).toHaveCount(3);
+  await page.getByLabel("মোবাইল নম্বর").fill("01712345678");
+  await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "OTP কোড পাঠান" }).click();
   const banglaOtp = page.getByRole("group", { name: "৬ অঙ্কের কোড" });
   await expect(banglaOtp).toBeVisible();
   await expect(banglaOtp.getByLabel("৬ অঙ্কের কোডের ১ নম্বর ঘর")).toBeVisible();
-  await expect(page.getByText("শুধু নমুনা: SMS-এর বদলে কোডটি স্ক্রিনে দেখানো হয়েছে · 123456")).toBeVisible();
+  await expect(page.getByText("ডেমো মোড: SMS পাঠানো হয় না। 123456 লিখুন।")).toBeVisible();
   await page.getByRole("button", { name: "সাইন ইন", exact: true }).click();
-  await expect(page.getByRole("status")).toHaveText("এই স্ক্রিনে দেখানো নমুনা কোড 123456 লিখুন।");
+  await expect(page.locator(".ui-alert")).toHaveText("সাইন ইন করতে ৬ অঙ্কের যাচাই কোড লিখুন।");
 
   await page.locator(".locale-button").click();
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
@@ -715,13 +841,13 @@ test("sign-in page content follows the selected locale across modes", async ({ p
   await expect(page.getByRole("link", { name: "Back to Shulobh" })).toBeVisible();
   await expect(page.locator(".auth-logo img").first()).toHaveAttribute("alt", "Shulobh cart mark");
   await expect(page.getByRole("heading", { name: "সম্মিলিত ক্রয়, সবার সাশ্রয়" })).toBeVisible();
-  await expect(page.getByText("Demo-only sign-in. No SMS or real account is used.")).toBeVisible();
+  await expect(page.getByText("Sign in securely with your verified mobile number.")).toBeVisible();
   await expect(page.getByLabel("Mobile number")).toBeVisible();
   const englishOtp = page.getByRole("group", { name: "6-digit code" });
   await expect(englishOtp).toBeVisible();
   await expect(englishOtp.getByLabel("Digit 1 of 6")).toBeVisible();
-  await expect(page.getByRole("status")).toHaveText("Enter the demo code 123456 shown on this screen.");
-  await expect(page.getByText("Demo only: the code is shown on screen instead of SMS · 123456")).toBeVisible();
+  await expect(page.locator(".ui-alert")).toHaveText("Enter the 6-digit verification code to sign in.");
+  await expect(page.getByText("Demo mode: no SMS is sent. Enter 123456.")).toBeVisible();
   await expect(page.getByText("Didn't receive a code?")).toBeVisible();
   await expect(page.getByRole("button", { name: "Wholesaler sign in" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Create an account" })).toBeVisible();
@@ -734,7 +860,7 @@ test("sign-in page content follows the selected locale across modes", async ({ p
   await expect(page.getByLabel("Email address")).toBeVisible();
   await expect(page.getByLabel("Password")).toBeVisible();
   await expect(page.getByRole("button", { name: "Continue as Wholesaler" })).toBeVisible();
-  await expect(page.getByText("Use the email address and password registered to your account.")).toBeVisible();
+  await expect(page.getByText("For local demos, use a seeded wholesaler account documented in the README. The backend verifies your credentials.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Use household sign-in" })).toHaveCount(0);
 
   await ensureLocale("bn");
@@ -746,6 +872,7 @@ test("sign-in page content follows the selected locale across modes", async ({ p
 });
 
 test("wholesaler email sign-in validates input and opens the demo portal", async ({ page }) => {
+  await mockDemoPasswordLogin(page);
   await page.goto("/login/");
   if (await page.locator(".locale-button").textContent() !== "বাংলা") {
     await page.locator(".locale-button").click();
@@ -755,16 +882,21 @@ test("wholesaler email sign-in validates input and opens the demo portal", async
   const email = page.getByLabel("Email address");
   const password = page.getByLabel("Password");
   const submit = page.getByRole("button", { name: "Continue as Wholesaler" });
+  await page.getByRole("checkbox").check();
   await email.fill("not-an-email");
   await password.fill("demo-password");
   await submit.click();
-  const validationAlert = page.locator(".wholesaler-signin-form [role=alert]");
+  const validationAlert = page.locator(".wholesaler-signin-form .ui-alert");
   await expect(validationAlert).toContainText("Enter a valid email address.");
 
   await email.fill("wholesaler1@shulobh.local");
   await password.fill(" ");
   await submit.click();
   await expect(validationAlert).toContainText("Enter a password to continue.");
+
+  await password.fill("WrongPassword123");
+  await submit.click();
+  await expect(validationAlert).toContainText("The email or password is incorrect.");
 
   await password.fill("Demo@123456");
   await submit.click();

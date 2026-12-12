@@ -163,7 +163,7 @@ const routeGroups: RouteGroup[] = [
   {
     role: "admin",
     routes: [
-      { path: "/admin", screen: "admin-inbox", role: "admin", render: () => <AdminRouteGate isEntry><AdminInboxPage /></AdminRouteGate> },
+      { path: "/admin", screen: "admin-inbox", role: "public", render: () => <AdminRouteGate isEntry><AdminInboxPage /></AdminRouteGate> },
       { path: "/admin/ai/forecast", screen: "forecast", role: "admin", render: () => <AdminRouteGate><ForecastPage /></AdminRouteGate> },
       { path: "/admin/ai/zones", screen: "zones", role: "admin", render: () => <AdminRouteGate><ZonesPage /></AdminRouteGate> },
       { path: "/admin/ai/award", screen: "award", role: "admin", render: () => <AdminRouteGate><AwardPage /></AdminRouteGate> },

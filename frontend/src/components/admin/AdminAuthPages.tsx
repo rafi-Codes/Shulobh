@@ -15,15 +15,17 @@ export function AdminSignInPage() {
   const t = useTranslations("adminPortal");
   const consentT = useTranslations();
   const router = useRouter();
-  const [userId, setUserId] = useState("");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState<"userIdRequired" | "passwordRequired" | "">("");
+  const [error, setError] = useState<
+    "emailRequired" | "passwordRequired" | "invalidCredentials" | "signInFailed" | ""
+  >("");
   const setSession = useSessionStore((state) => state.setSession);
 
   async function signIn(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!userId.trim()) {
-      setError("userIdRequired");
+    if (!email.trim()) {
+      setError("emailRequired");
       return;
     }
     if (!password.trim()) {
@@ -37,7 +39,7 @@ export function AdminSignInPage() {
         role: "admin";
       }>("/auth/password/login", {
         method: "POST",
-        body: JSON.stringify({ email: userId, password }),
+        body: JSON.stringify({ email: email.trim().toLowerCase(), password }),
       });
       setSession(response.access_token, "admin");
       const state = useDemoStore.getState();
@@ -46,7 +48,11 @@ export function AdminSignInPage() {
       state.setAdminAuthenticated(true);
       router.replace("/admin/");
     } catch (error) {
-      setError(error instanceof ApiError ? "passwordRequired" : "passwordRequired");
+      setError(
+        error instanceof ApiError && error.code === "INVALID_CREDENTIALS"
+          ? "invalidCredentials"
+          : "signInFailed",
+      );
     }
   }
 
@@ -56,6 +62,7 @@ export function AdminSignInPage() {
         <p className="eyebrow admin-auth-eyebrow"><ShieldCheck size={17} aria-hidden="true" />{t("signInEyebrow")}</p>
         <h1>{t("signInTitle")}</h1>
         <p className="muted">{t("signInDescription")}</p>
+        <p className="muted">{t("demoCredentialsNote")}</p>
         <PrivacyConsentForm
           className="admin-auth-form"
           purpose={consentT("privacyPurposeAccountAccess")}
@@ -63,14 +70,14 @@ export function AdminSignInPage() {
           noValidate
         >
           <FloatingInput
-            label={t("userIdLabel")}
-            name="username"
-            type="text"
-            autoComplete="username"
+            label={t("emailLabel")}
+            name="email"
+            type="email"
+            autoComplete="email"
             required
-            value={userId}
+            value={email}
             onChange={(event) => {
-              setUserId(event.currentTarget.value);
+              setEmail(event.currentTarget.value);
               setError("");
             }}
           />

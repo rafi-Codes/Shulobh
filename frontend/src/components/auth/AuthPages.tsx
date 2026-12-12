@@ -66,11 +66,13 @@ export function LoginPage() {
   const codeInputs = useRef<Array<HTMLInputElement | null>>([]);
   const [passwordMode, setPasswordMode] = useState(false);
   const [notice, setNotice] = useState<
-    "loginInvalidCode" | "loginOtpSendFailed" | "loginOtpResent" | "loginPhoneInvalid" | ""
+    "loginInvalidCode" | "loginCodeRequired" | "loginOtpSendFailed" | "loginOtpResent" | "loginPhoneInvalid" | ""
   >("");
   const [wholesalerEmail, setWholesalerEmail] = useState("");
   const [wholesalerPassword, setWholesalerPassword] = useState("");
-  const [wholesalerLoginError, setWholesalerLoginError] = useState<"loginEmailInvalid" | "loginPasswordRequired" | "">("");
+  const [wholesalerLoginError, setWholesalerLoginError] = useState<
+    "loginEmailInvalid" | "loginPasswordRequired" | "loginInvalidCredentials" | "loginSignInFailed" | ""
+  >("");
   const otpDeliveryNotice = env.NEXT_PUBLIC_OTP_CHANNEL === "rapidapi"
     ? t("loginOtpRapidAPINotice")
     : t("loginOtpDemoNotice");
@@ -78,6 +80,10 @@ export function LoginPage() {
   async function signIn() {
     if (!otpConsent.requireConsent()) return;
     if (!otpSent) return;
+    if (code.some((digit) => !digit)) {
+      setNotice("loginCodeRequired");
+      return;
+    }
     try {
       const response = await apiRequest<{
         access_token: string;
@@ -104,6 +110,7 @@ export function LoginPage() {
   function fillCode(value: string) {
     const digits = value.replace(/\D/g, "").slice(0, 6);
     setCode(Array.from({ length: 6 }, (_, index) => digits[index] ?? ""));
+    setNotice("");
     codeInputs.current[Math.min(digits.length, 5)]?.focus();
   }
 
@@ -117,6 +124,7 @@ export function LoginPage() {
     const next = [...code];
     next[index] = digits;
     setCode(next);
+    setNotice("");
     if (digits && index < next.length - 1) codeInputs.current[index + 1]?.focus();
   }
 
@@ -126,6 +134,7 @@ export function LoginPage() {
       const next = [...code];
       next[index - 1] = "";
       setCode(next);
+      setNotice("");
       codeInputs.current[index - 1]?.focus();
     } else if (event.key === "ArrowLeft" && index > 0) {
       event.preventDefault();
@@ -206,7 +215,9 @@ export function LoginPage() {
       }
     } catch (error) {
       setWholesalerLoginError(
-        error instanceof ApiError ? "loginPasswordRequired" : "loginPasswordRequired",
+        error instanceof ApiError && error.code === "INVALID_CREDENTIALS"
+          ? "loginInvalidCredentials"
+          : "loginSignInFailed",
       );
     }
   }

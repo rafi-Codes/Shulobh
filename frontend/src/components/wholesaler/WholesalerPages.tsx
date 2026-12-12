@@ -267,7 +267,7 @@ export function WholesalerPage() {
           <Link className="text-link" href="/wholesaler/orders/">{t("viewAwardedOrders")}</Link>
         </section>
 
-        <section className="card">
+        <section className="card" id="wholesaler-quote">
           <h2 className="card-title">{t("submitQuoteTitle")}</h2>
           {submitted ? (
             <div role="status" className="card advisory wholesaler-quote-result">
