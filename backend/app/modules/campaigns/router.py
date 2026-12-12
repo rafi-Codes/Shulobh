@@ -2,7 +2,9 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
-from app.db.models import Area, AuditEntry, Campaign, Product
+from app.core.dependencies import require_session
+from app.core.errors import PermissionDeniedError
+from app.db.models import Area, AuditEntry, Campaign, Product, User
 from app.db.session import get_db
 from app.modules.campaigns.schemas import CampaignCreate, CampaignTransition
 from app.modules.campaigns.service import validate_campaign_transition
@@ -74,8 +76,17 @@ async def get_campaign(
 
 @router.post("", status_code=201)
 async def create_campaign(
-    payload: CampaignCreate, db: Session = Depends(get_db)
+    payload: CampaignCreate,
+    session: dict[str, object] = Depends(require_session),
+    db: Session = Depends(get_db),
 ) -> dict[str, object]:
+    user = db.get(User, int(str(session["user_id"])))
+    if user is None or user.role.value != "admin":
+        raise PermissionDeniedError(
+            "CAMPAIGN_PERMISSION_DENIED",
+            "Only administrators can create campaigns.",
+            {},
+        )
     campaign = Campaign(
         area_id=payload.area_id,
         product_id=payload.product_id,
@@ -103,8 +114,16 @@ async def create_campaign(
 async def transition_campaign(
     campaign_id: int,
     payload: CampaignTransition,
+    session: dict[str, object] = Depends(require_session),
     db: Session = Depends(get_db),
 ) -> dict[str, object]:
+    user = db.get(User, int(str(session["user_id"])))
+    if user is None or user.role.value != "admin":
+        raise PermissionDeniedError(
+            "CAMPAIGN_PERMISSION_DENIED",
+            "Only administrators can transition campaigns.",
+            {},
+        )
     campaign = db.get(Campaign, campaign_id)
     if campaign is None:
         from app.core.errors import NotFoundError

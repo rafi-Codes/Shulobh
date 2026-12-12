@@ -24,6 +24,7 @@ import { useDemoStore } from "@/store/demo-store";
 import Alert3 from "@/components/ui/alerts-03";
 import { apiRequest, ApiError } from "@/lib/api/client";
 import { useSessionStore } from "@/store/session.store";
+import { env } from "@/lib/env";
 
 const wholesalerEmailSchema = z.string().trim().email("Enter a valid email address.");
 
@@ -64,10 +65,15 @@ export function LoginPage() {
   const [code, setCode] = useState<string[]>(Array(6).fill(""));
   const codeInputs = useRef<Array<HTMLInputElement | null>>([]);
   const [passwordMode, setPasswordMode] = useState(false);
-  const [notice, setNotice] = useState<"loginInvalidCode" | "loginOtpResent" | "">("");
+  const [notice, setNotice] = useState<
+    "loginInvalidCode" | "loginOtpSendFailed" | "loginOtpResent" | "loginPhoneInvalid" | ""
+  >("");
   const [wholesalerEmail, setWholesalerEmail] = useState("");
   const [wholesalerPassword, setWholesalerPassword] = useState("");
   const [wholesalerLoginError, setWholesalerLoginError] = useState<"loginEmailInvalid" | "loginPasswordRequired" | "">("");
+  const otpDeliveryNotice = env.NEXT_PUBLIC_OTP_CHANNEL === "rapidapi"
+    ? t("loginOtpRapidAPINotice")
+    : t("loginOtpDemoNotice");
 
   async function signIn() {
     if (!otpConsent.requireConsent()) return;
@@ -75,17 +81,23 @@ export function LoginPage() {
     try {
       const response = await apiRequest<{
         access_token: string;
-        role: "household" | "entrepreneur";
+        role: "household" | "micro_entrepreneur";
       }>("/auth/otp/verify", {
         method: "POST",
-        body: JSON.stringify({ phone, otp: code.join("") }),
+        body: JSON.stringify({
+          phone: phone.trim().replace(/[\s()-]/g, ""),
+          otp: code.join(""),
+        }),
       });
-      setSession(response.access_token, response.role);
-      setDemoRole(response.role);
+      const sessionRole = response.role === "micro_entrepreneur"
+        ? "entrepreneur"
+        : "household";
+      setSession(response.access_token, sessionRole);
+      setDemoRole(sessionRole);
       setSignedIn(true);
       router.push("/home/");
-    } catch (error) {
-      setNotice(error instanceof ApiError ? "loginInvalidCode" : "loginInvalidCode");
+    } catch {
+      setNotice("loginInvalidCode");
     }
   }
 
@@ -137,12 +149,14 @@ export function LoginPage() {
     try {
       await apiRequest("/auth/otp/send", {
         method: "POST",
-        body: JSON.stringify({ phone }),
+        body: JSON.stringify({
+          phone: phone.trim().replace(/[\s()-]/g, ""),
+        }),
       });
       setNotice("loginOtpResent");
       codeInputs.current[0]?.focus();
     } catch {
-      setNotice("loginInvalidCode");
+      setNotice("loginOtpSendFailed");
     }
   }
 
@@ -172,7 +186,6 @@ export function LoginPage() {
 
   async function submitWholesalerSignIn(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!passwordConsent.requireConsent()) return;
     const email = wholesalerEmailSchema.safeParse(wholesalerEmail);
     if (!email.success) {
       setWholesalerLoginError("loginEmailInvalid");
@@ -182,6 +195,7 @@ export function LoginPage() {
       setWholesalerLoginError("loginPasswordRequired");
       return;
     }
+    if (!passwordConsent.requireConsent()) return;
 
     try {
       const response = await apiRequest<{
@@ -227,24 +241,26 @@ export function LoginPage() {
           <button className="button full" onClick={async () => {
             if (!otpConsent.requireConsent()) return;
             if (!phone) {
-              setNotice("loginInvalidCode");
+              setNotice("loginPhoneInvalid");
               return;
             }
             try {
               await apiRequest("/auth/otp/send", {
                 method: "POST",
-                body: JSON.stringify({ phone }),
+                body: JSON.stringify({
+                  phone: phone.trim().replace(/[\s()-]/g, ""),
+                }),
               });
               setOtpSent(true);
               setNotice("");
             } catch {
-              setNotice("loginInvalidCode");
+              setNotice("loginOtpSendFailed");
             }
           }}>
             {t("loginSendOtp")}
           </button>
           {otpSent && <>
-            <p className="pill" style={{ marginTop: 14 }}>{t("loginOtpDemoNotice")}</p>
+            <p className="pill" style={{ marginTop: 14 }}>{otpDeliveryNotice}</p>
             <label className="field">
               <span>{t("loginCodeLabel")}</span>
               <div className="otp-inputs" role="group" aria-label={t("loginCodeGroupLabel")}>
@@ -322,12 +338,12 @@ export function LoginPage() {
         {notice && (
           <Alert3
             title={t(notice)}
-            kind={notice === "loginInvalidCode" ? "error" : "success"}
+            kind={notice === "loginOtpResent" ? "success" : "error"}
             onDismiss={() => setNotice("")}
           />
         )}
         {passwordMode ? (
-          <button className="text-link" style={{ marginTop: 16, background: "none", border: 0, padding: 0 }} type="button" onClick={togglePasswordMode}>
+          <button className="text-link" style={{ marginTop: 16, background: "none", border: 0, padding: "0 0 var(--underline-gap)" }} type="button" onClick={togglePasswordMode}>
             {t("loginUseHousehold")}
           </button>
         ) : (
@@ -438,6 +454,9 @@ export function WholesalerForgotPasswordPage() {
 
 export function SignupPage() {
   const t = useTranslations("auth");
+  const otpHelp = env.NEXT_PUBLIC_OTP_CHANNEL === "rapidapi"
+    ? t("signupOtpRapidAPIHelp")
+    : t("signupOtpHelp");
   const buyerT = useTranslations("buyer");
   const sharedT = useTranslations("shared");
   const consentT = useTranslations();
@@ -518,7 +537,7 @@ export function SignupPage() {
       setOtp("");
       setStep(2);
     } catch {
-      setFormError(t("loginInvalidCode"));
+      setFormError(t("loginOtpSendFailed"));
     }
   };
   const verifyMobile = async () => {
@@ -526,7 +545,7 @@ export function SignupPage() {
     try {
       const response = await apiRequest<{
         access_token: string;
-        role: "household";
+        role: "household" | "micro_entrepreneur";
       }>("/auth/household/signup", {
         method: "POST",
         body: JSON.stringify({
@@ -535,11 +554,18 @@ export function SignupPage() {
           name: "Household member",
           area_id: areaId === "mirpur-10" ? 1 : 2,
           delivery_address: address,
+          map_x: mapPoint?.x,
+          map_y: mapPoint?.y,
+          role: accountType,
         }),
       });
-      setSession(response.access_token, response.role);
+      setSession(
+        response.access_token,
+        response.role === "micro_entrepreneur" ? "entrepreneur" : "household",
+      );
       setFormError("");
       setRole(accountType);
+      useDemoStore.getState().setSignedIn(true);
       setStep(3);
     } catch (error) {
       setFormError(error instanceof ApiError ? t("signupOtpInvalid") : t("signupOtpInvalid"));
@@ -663,15 +689,17 @@ export function SignupPage() {
         </> : <>
           <h1>{t("signupVerifyTitle")}</h1>
           <p className="muted">{t("signupVerifyDescription", { phone })}</p>
-          <p className="signup-demo-code">{t("signupOtpHelp")}</p>
+          <p className="signup-demo-code">{otpHelp}</p>
           <p className="signup-verification-summary"><strong>{areaName}</strong><span>{address}</span></p>
         </>}
-        {step < 3 && <button className="text-link signup-skip-demo" type="button" onClick={skipDemo}>{t("signupSkipDemo")}</button>}
+        {step < 3 && env.NEXT_PUBLIC_OTP_CHANNEL === "mock" && (
+          <button className="text-link signup-skip-demo" type="button" onClick={skipDemo}>{t("signupSkipDemo")}</button>
+        )}
       </section>
       {step === 2 && (
         <section className="signup-otp-section" aria-label={t("signupOtpSectionLabel")}>
           <OtpInput label={t("signupOtpCodeLabel")} value={otp} onChange={(value) => { setOtp(value); setFormError(""); }} />
-          <p className="signup-demo-code">{t("signupOtpHelp")}</p>
+          <p className="signup-demo-code">{otpHelp}</p>
           {formError && (
             <Alert3
               title={formError}

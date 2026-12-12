@@ -15,6 +15,7 @@ import {
 import { useTranslations } from "next-intl";
 import { Checkbox } from "@/components/ui/checkbox-02";
 import { Label } from "@/components/base-ui/label";
+import { apiRequest } from "@/lib/api/client";
 
 type PrivacyConsentState = {
   field: ReactNode;
@@ -28,6 +29,26 @@ export function usePrivacyConsent(purpose: string): PrivacyConsentState {
   const [attempted, setAttempted] = useState(false);
   const inputId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
+  const recordConsent = useCallback((accepted: boolean) => {
+    try {
+      let subjectKey = window.localStorage.getItem("shulobh-consent-subject");
+      if (!subjectKey) {
+        subjectKey = crypto.randomUUID();
+        window.localStorage.setItem("shulobh-consent-subject", subjectKey);
+      }
+      void apiRequest("/privacy/consents", {
+        method: "POST",
+        body: JSON.stringify({
+          subject_key: subjectKey,
+          purpose,
+          policy_version: "draft",
+          accepted,
+        }),
+      }).catch(() => undefined);
+    } catch {
+      // Consent state remains usable when browser storage or API is unavailable.
+    }
+  }, [purpose]);
 
   const requireConsent = useCallback(() => {
     if (accepted) return true;
@@ -53,6 +74,7 @@ export function usePrivacyConsent(purpose: string): PrivacyConsentState {
           aria-invalid={attempted && !accepted}
           onCheckedChange={(checked) => {
             setAccepted(checked);
+            recordConsent(checked);
             if (checked) setAttempted(false);
           }}
           ref={inputRef}

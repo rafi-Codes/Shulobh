@@ -19,6 +19,7 @@ copilot-instructions.md
 backend/.env
 backend/.venv/
 backend/shulobh.db
+backend/private_uploads/
 __pycache__/
 *.pyc
 .env
@@ -30,5 +31,6 @@ __pycache__/
 # Project documentation
 *.md
 !/README.md
+!/THIRD_PARTY_NOTICES.md
 Shulobh Docs/
 COMPLIANCE_CHECKLIST.md

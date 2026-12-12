@@ -31,7 +31,11 @@ export function BreadcrumbLink({
   href: string;
   children: ReactNode;
 }) {
-  return <Link className="breadcrumb-link" href={href}>{children}</Link>;
+  return (
+    <Link className="breadcrumb-link" href={href}>
+      <span className="breadcrumb-link-text">{children}</span>
+    </Link>
+  );
 }
 
 export function BreadcrumbPage({ children }: { children: ReactNode }) {

@@ -34,11 +34,12 @@ export async function apiRequest<T>(
   const controller = new AbortController();
   const timeout = window.setTimeout(() => controller.abort(), 15_000);
   try {
+    const isFormData = init.body instanceof FormData;
     const response = await fetch(`${env.NEXT_PUBLIC_API_URL}${path}`, {
       ...init,
       headers: {
         Accept: "application/json",
-        "Content-Type": "application/json",
+        ...(!isFormData ? { "Content-Type": "application/json" } : {}),
         ...(useSessionStore.getState().accessToken
           ? { Authorization: `Bearer ${useSessionStore.getState().accessToken}` }
           : {}),

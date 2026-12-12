@@ -18,6 +18,9 @@ import { useDemoStore } from "@/store/demo-store";
 import Alert3 from "@/components/ui/alerts-03";
 import { WholesalerLineDrawing } from "@/components/shared/WholesalerLineDrawing";
 import { usePrivacyConsent } from "@/components/shared/PrivacyConsent";
+import { apiRequest } from "@/lib/api/client";
+import { env } from "@/lib/env";
+import { useSessionStore } from "@/store/session.store";
 
 const emailSchema = z.string().trim().email();
 const isValidBangladeshPhone = (value: string) => /^(?:01\d{9}|\+?8801\d{9})$/.test(value);
@@ -30,6 +33,7 @@ type SignupErrorKey =
   | "signupShopNumberRequired"
   | "signupAddressRequired"
   | "signupAreaRequired"
+  | "signupOtpSendFailed"
   | "signupOtpInvalid";
 
 export function WholesalerSignUpPage() {
@@ -44,6 +48,7 @@ export function WholesalerSignUpPage() {
   const setVerified = useDemoStore((state) => state.setWholesalerVerified);
   const setRole = useDemoStore((state) => state.setRole);
   const setSignedIn = useDemoStore((state) => state.setSignedIn);
+  const setSession = useSessionStore((state) => state.setSession);
   const [step, setStep] = useState(1);
   const [businessName, setBusinessName] = useState("");
   const [contactName, setContactName] = useState("");
@@ -56,6 +61,9 @@ export function WholesalerSignUpPage() {
   const [code, setCode] = useState("");
   const [error, setError] = useState<SignupErrorKey | "">("");
   const currentStepIndex = step - 1;
+  const otpHelp = env.NEXT_PUBLIC_OTP_CHANNEL === "rapidapi"
+    ? t("signupOtpRapidAPIHelp")
+    : t("signupOtpHelp");
   const steps: readonly StepIndicatorStep[] = [
     { id: "details", label: t("signupStepDetails"), icon: Building2 },
     { id: "verify", label: t("signupStepVerify"), icon: FaPhone },
@@ -120,15 +128,14 @@ export function WholesalerSignUpPage() {
     }
     setError("");
     setCode("");
-    setStep(2);
+    void apiRequest("/auth/otp/send", {
+      method: "POST",
+      body: JSON.stringify({ phone: normalizedPhone }),
+    }).then(() => setStep(2)).catch(() => setError("signupOtpSendFailed"));
   }
 
   function submitApplication() {
     if (!privacyConsent.requireConsent()) return;
-    if (code !== "123456") {
-      setError("signupOtpInvalid");
-      return;
-    }
     if (!areaId) {
       setError("signupAreaRequired");
       setStep(1);
@@ -137,21 +144,41 @@ export function WholesalerSignUpPage() {
 
     const normalizedPhone = phone.trim().replace(/[\s()-]/g, "");
     const normalizedEmail = emailSchema.parse(email);
-    updateProfile({
-      businessName: businessName.trim(),
-      contactName: contactName.trim(),
-      phone: normalizedPhone,
-      email: normalizedEmail,
-      shopNumber: shopNumber.trim(),
-      streetAddress: streetAddress.trim(),
-      areaId,
-      serviceMapPoint,
-    });
-    setVerified(false);
-    setRole("wholesaler");
-    setSignedIn(true);
-    setError("");
-    setStep(3);
+    void apiRequest<{
+      access_token: string;
+      role: "wholesaler";
+    }>("/auth/wholesaler/signup", {
+      method: "POST",
+      body: JSON.stringify({
+        phone: normalizedPhone,
+        otp: code,
+        name: contactName.trim(),
+        email: normalizedEmail,
+        business_name: businessName.trim(),
+        shop_number: shopNumber.trim(),
+        address: streetAddress.trim(),
+        area_id: areaId === "mirpur-10" ? 1 : 2,
+        map_x: serviceMapPoint?.x,
+        map_y: serviceMapPoint?.y,
+      }),
+    }).then((response) => {
+      setSession(response.access_token, "wholesaler");
+      updateProfile({
+        businessName: businessName.trim(),
+        contactName: contactName.trim(),
+        phone: normalizedPhone,
+        email: normalizedEmail,
+        shopNumber: shopNumber.trim(),
+        streetAddress: streetAddress.trim(),
+        areaId,
+        serviceMapPoint,
+      });
+      setVerified(false);
+      setRole("wholesaler");
+      setSignedIn(true);
+      setError("");
+      setStep(3);
+    }).catch(() => setError("signupOtpInvalid"));
   }
 
   return (
@@ -312,7 +339,7 @@ export function WholesalerSignUpPage() {
             </div>
             <section className="wholesaler-signup-otp" aria-label={t("signupOtpSectionLabel")}>
               <OtpInput label={t("signupOtpLabel")} value={code} onChange={(value) => { setCode(value); setError(""); }} />
-              <p className="signup-demo-code">{t("signupOtpHelp")}</p>
+              <p className="signup-demo-code">{otpHelp}</p>
             </section>
             {privacyConsent.field}
             {error && (

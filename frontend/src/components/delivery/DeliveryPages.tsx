@@ -56,6 +56,7 @@ import {
   deliveryRiderVerificationDocumentKeys,
 } from "@/store/demo-store";
 import { usePrivacyConsent } from "@/components/shared/PrivacyConsent";
+import { apiRequest } from "@/lib/api/client";
 
 type DeliveryTab = "today" | "route" | "earnings" | "profile";
 
@@ -892,6 +893,13 @@ export function DeliveryProfilePage() {
           onClose={() => setProfileEditorOpen(false)}
           onSave={(updatedProfile) => {
             updateProfile(updatedProfile);
+            void apiRequest("/auth/me", {
+              method: "PATCH",
+              body: JSON.stringify({
+                name: updatedProfile.name,
+                area_id: updatedProfile.areaId === "mirpur-10" ? 1 : 2,
+              }),
+            }).catch(() => undefined);
             setVerificationFeedback("");
           }}
         />
@@ -920,9 +928,18 @@ export function DeliveryProfilePage() {
         </div>
         <div className="profile-data-actions">
           <button className="button secondary small" type="button" onClick={() => {
+          void (async () => {
+          let serverData: object = {};
+          try {
+            serverData = await apiRequest<object>("/privacy/export");
+            await apiRequest("/privacy/export", { method: "POST" });
+          } catch {
+            serverData = { exportUnavailable: true };
+          }
           const data = JSON.stringify({
-            accountType: "rider-demo",
+            accountType: "rider",
             exportedAt: new Date().toISOString(),
+            serverData,
             profile,
             notifications: notificationPreferences,
           }, null, 2);
@@ -930,9 +947,10 @@ export function DeliveryProfilePage() {
           const url = URL.createObjectURL(blob);
           const anchor = document.createElement("a");
           anchor.href = url;
-          anchor.download = "shulobh-rider-demo-profile.json";
+          anchor.download = "shulobh-rider-account-data.json";
           anchor.click();
           window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+          })();
           }}>
             <Download size={16} aria-hidden="true" />{t("downloadProfileData")}
           </button>
@@ -948,6 +966,9 @@ export function DeliveryProfilePage() {
         description={t("deleteProfileDescription")}
         cancelLabel={t("cancelDeleteProfile")}
         confirmLabel={t("confirmDeleteProfile")}
+        onConfirm={() => {
+          void apiRequest("/privacy/delete/confirm", { method: "POST" }).catch(() => undefined);
+        }}
       />
       <SignOutConfirmation onConfirm={() => {
         setSignedIn(false);

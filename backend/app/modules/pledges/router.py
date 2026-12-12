@@ -3,8 +3,9 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.core.errors import ValidationError
-from app.db.models import Campaign, Pledge
+from app.core.dependencies import require_session
+from app.core.errors import PermissionDeniedError, ValidationError
+from app.db.models import Campaign, Pledge, User
 from app.db.session import get_db
 from app.modules.pledges.service import enforce_household_cap, pledge_status
 
@@ -24,8 +25,14 @@ class PledgeUpdate(BaseModel):
 async def create_pledge(
     campaign_id: int,
     payload: PledgeCreate,
+    session: dict[str, object] = Depends(require_session),
     db: Session = Depends(get_db),
 ) -> dict[str, object]:
+    user = db.get(User, int(str(session["user_id"])))
+    if user is None or not user.is_active:
+        raise PermissionDeniedError(
+            "ACCOUNT_INACTIVE", "This account is unavailable.", {}
+        )
     campaign = db.get(Campaign, campaign_id)
     if campaign is None:
         from app.core.errors import NotFoundError
@@ -77,7 +84,7 @@ async def create_pledge(
         )
     pledge = Pledge(
         campaign_id=campaign.id,
-        household_id=1,
+        household_id=user.id,
         quantity=payload.quantity,
         status=result.state,
         rank=result.rank,
@@ -99,7 +106,10 @@ async def create_pledge(
 
 @router.patch("/pledges/{pledge_id}")
 async def update_pledge(
-    pledge_id: int, payload: PledgeUpdate, db: Session = Depends(get_db)
+    pledge_id: int,
+    payload: PledgeUpdate,
+    session: dict[str, object] = Depends(require_session),
+    db: Session = Depends(get_db),
 ) -> dict[str, object]:
     pledge = db.get(Pledge, pledge_id)
     if pledge is None:
@@ -108,6 +118,16 @@ async def update_pledge(
         raise NotFoundError(
             "PLEDGE_NOT_FOUND", "Pledge not found.", {"pledge_id": pledge_id}
         )
+    user_id = int(str(session["user_id"]))
+    user = db.get(User, user_id)
+    if pledge.household_id != user_id and (
+        user is None or user.role.value != "admin"
+    ):
+        raise PermissionDeniedError(
+            "PLEDGE_PERMISSION_DENIED",
+            "You cannot modify this pledge.",
+            {},
+        )
     pledge.quantity = payload.quantity
     db.commit()
     return {"id": pledge.id, "quantity": pledge.quantity, "status": pledge.status}
@@ -115,7 +135,9 @@ async def update_pledge(
 
 @router.delete("/pledges/{pledge_id}")
 async def delete_pledge(
-    pledge_id: int, db: Session = Depends(get_db)
+    pledge_id: int,
+    session: dict[str, object] = Depends(require_session),
+    db: Session = Depends(get_db),
 ) -> dict[str, str]:
     pledge = db.get(Pledge, pledge_id)
     if pledge is None:
@@ -123,6 +145,16 @@ async def delete_pledge(
 
         raise NotFoundError(
             "PLEDGE_NOT_FOUND", "Pledge not found.", {"pledge_id": pledge_id}
+        )
+    user_id = int(str(session["user_id"]))
+    user = db.get(User, user_id)
+    if pledge.household_id != user_id and (
+        user is None or user.role.value != "admin"
+    ):
+        raise PermissionDeniedError(
+            "PLEDGE_PERMISSION_DENIED",
+            "You cannot cancel this pledge.",
+            {},
         )
     db.delete(pledge)
     db.commit()

@@ -7,6 +7,7 @@ services:
         NEXT_PUBLIC_SITE_URL: http://localhost:3101
         NEXT_PUBLIC_DEFAULT_LOCALE: bn
         NEXT_PUBLIC_BASE_PATH:
+        NEXT_PUBLIC_OTP_CHANNEL: mock
     restart: unless-stopped
     ports:
       - "3101:80"

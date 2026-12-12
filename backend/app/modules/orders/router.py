@@ -2,8 +2,9 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
-from app.core.errors import ValidationError
-from app.db.models import AuditEntry, Order
+from app.core.dependencies import require_session
+from app.core.errors import PermissionDeniedError, ValidationError
+from app.db.models import AuditEntry, Order, Pledge, User
 from app.db.session import get_db
 from app.modules.orders.schemas import (
     DeliveryConfirm,
@@ -17,9 +18,22 @@ router = APIRouter(tags=["orders"])
 @router.post("/orders")
 async def create_order(
     pledge_id: int,
+    session: dict[str, object] = Depends(require_session),
     db: Session = Depends(get_db),
 ) -> dict[str, object]:
-    from app.db.models import Pledge
+    actor = db.get(User, int(str(session["user_id"])))
+    pledge = db.get(Pledge, pledge_id)
+    if actor is None:
+        raise PermissionDeniedError("UNAUTHENTICATED", "Sign in required.", {})
+    if pledge is not None and (
+        actor.role.value not in {"admin"}
+        and pledge.household_id != actor.id
+    ):
+        raise PermissionDeniedError(
+            "ORDER_PERMISSION_DENIED",
+            "You cannot create an order for this pledge.",
+            {},
+        )
 
     pledge = db.get(Pledge, pledge_id)
     if pledge is None:
@@ -43,18 +57,38 @@ async def create_order(
 
 
 @router.get("/orders")
-async def list_orders(db: Session = Depends(get_db)) -> dict[str, list[object]]:
+async def list_orders(
+    session: dict[str, object] = Depends(require_session),
+    db: Session = Depends(get_db),
+) -> dict[str, list[object]]:
+    actor = db.get(User, int(str(session["user_id"])))
+    if actor is None:
+        raise PermissionDeniedError("UNAUTHENTICATED", "Sign in required.", {})
+    if actor.role.value == "admin":
+        visible_orders = db.query(Order).all()
+    elif actor.role.value == "delivery_staff":
+        visible_orders = db.query(Order).all()
+    else:
+        visible_orders = (
+            db.query(Order)
+            .join(Pledge, Order.pledge_id == Pledge.id)
+            .filter(Pledge.household_id == actor.id)
+            .all()
+        )
     return {
         "items": [
             {"id": order.id, "status": order.status.value, "attempts": order.attempts}
-            for order in db.query(Order).all()
+            for order in visible_orders
         ]
     }
 
 
 @router.post("/orders/{order_id}/problem")
 async def create_problem(
-    order_id: int, payload: ProblemCreate, db: Session = Depends(get_db)
+    order_id: int,
+    payload: ProblemCreate,
+    session: dict[str, object] = Depends(require_session),
+    db: Session = Depends(get_db),
 ) -> dict[str, object]:
     order = db.get(Order, order_id)
     if order is None:
@@ -79,8 +113,17 @@ async def create_problem(
 
 @router.post("/orders/{order_id}/dispatch")
 async def dispatch_order(
-    order_id: int, db: Session = Depends(get_db)
+    order_id: int,
+    session: dict[str, object] = Depends(require_session),
+    db: Session = Depends(get_db),
 ) -> dict[str, object]:
+    actor = db.get(User, int(str(session["user_id"])))
+    if actor is None or actor.role.value not in {"admin", "delivery_staff"}:
+        raise PermissionDeniedError(
+            "DELIVERY_PERMISSION_DENIED",
+            "Only delivery staff or administrators can dispatch orders.",
+            {},
+        )
     order = db.get(Order, order_id)
     if order is None:
         from app.core.errors import NotFoundError
@@ -98,8 +141,17 @@ async def dispatch_order(
 
 @router.post("/deliveries/pickup")
 async def confirm_pickup(
-    order_ids: list[int], db: Session = Depends(get_db)
+    order_ids: list[int],
+    session: dict[str, object] = Depends(require_session),
+    db: Session = Depends(get_db),
 ) -> dict[str, object]:
+    actor = db.get(User, int(str(session["user_id"])))
+    if actor is None or actor.role.value not in {"admin", "delivery_staff"}:
+        raise PermissionDeniedError(
+            "DELIVERY_PERMISSION_DENIED",
+            "Only delivery staff or administrators can confirm pickup.",
+            {},
+        )
     if not order_ids:
         raise ValidationError("EMPTY_PICKUP", "At least one order is required.", {})
     for order_id in order_ids:
@@ -122,8 +174,18 @@ async def confirm_pickup(
 
 @router.post("/deliveries/{order_id}/failed")
 async def record_failed_delivery(
-    order_id: int, payload: FailedDeliveryCreate, db: Session = Depends(get_db)
+    order_id: int,
+    payload: FailedDeliveryCreate,
+    session: dict[str, object] = Depends(require_session),
+    db: Session = Depends(get_db),
 ) -> dict[str, object]:
+    actor = db.get(User, int(str(session["user_id"])))
+    if actor is None or actor.role.value not in {"admin", "delivery_staff"}:
+        raise PermissionDeniedError(
+            "DELIVERY_PERMISSION_DENIED",
+            "Only delivery staff or administrators can record failed delivery.",
+            {},
+        )
     order = db.get(Order, order_id)
     if order is None:
         from app.core.errors import NotFoundError
@@ -154,8 +216,18 @@ async def record_failed_delivery(
 
 @router.post("/deliveries/{order_id}/confirm")
 async def confirm_delivery(
-    order_id: int, payload: DeliveryConfirm, db: Session = Depends(get_db)
+    order_id: int,
+    payload: DeliveryConfirm,
+    session: dict[str, object] = Depends(require_session),
+    db: Session = Depends(get_db),
 ) -> dict[str, object]:
+    actor = db.get(User, int(str(session["user_id"])))
+    if actor is None or actor.role.value not in {"admin", "delivery_staff"}:
+        raise PermissionDeniedError(
+            "DELIVERY_PERMISSION_DENIED",
+            "Only delivery staff or administrators can confirm delivery.",
+            {},
+        )
     order = db.get(Order, order_id)
     if order is None:
         from app.core.errors import NotFoundError

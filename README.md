@@ -2,8 +2,6 @@
 
 <div align="center">
 
-<img src="assets/Shulobh_Logo.png" alt="Shulobh logo" width="280" />
-
 **Collective purchasing for more affordable essentials in Bangladesh**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
@@ -21,11 +19,11 @@ The project was initially created for the **AetherMind 2026 hackathon** as a dem
 
 | Area | Current state |
 | --- | --- |
-| Frontend | Implemented Next.js 16 application with buyer, delivery, wholesaler, admin, authentication, public policy, FAQ, support, and 404 UI |
-| Demo flows | Household, entrepreneur, rider, wholesaler, and admin interactions use mock data or browser-local state |
-| Backend | FastAPI service with authentication, areas, campaigns, pledges, quotations, orders, payments, forecasting, clustering, impact, and health endpoints |
-| Database | SQLAlchemy models and Alembic migrations; SQLite is available for local development and PostgreSQL/PostGIS is configured for Docker |
-| SMS and payments | Mock modes are implemented; live SMS and live payment provider integrations are not configured |
+| Frontend | Next.js 16 App Router with household, entrepreneur, delivery, wholesaler, admin, authentication, public information, support, and 404 pages; production builds use static export |
+| Application flows | A mix of API-connected workflows and demo/local state; prices, impact figures, and some scenario data are illustrative |
+| Backend | FastAPI API for authentication, campaigns, pledges, quotations, orders, payments, privacy, verification, support, catalog, areas, forecasting, clustering, and impact |
+| Database | SQLAlchemy models and Alembic migrations; SQLite is the local default, while Docker Compose provides PostgreSQL/PostGIS and Redis |
+| SMS and payments | Mock OTP is the default for local development; RapidAPI SMS Verify is configurable. Payment endpoints are mock-only until a real gateway integration is added |
 | External AI/ML | Forecasting and clustering endpoints/services exist as deterministic prototype implementations; no production model pipeline is demonstrated |
 
 ## How it works
@@ -39,7 +37,7 @@ The project was initially created for the **AetherMind 2026 hackathon** as a dem
 7. Non-perishable goods use cash-on-delivery; perishables use a two-hour digital pre-payment flow.
 8. Delivery staff collect sealed goods, verify seals and expiry dates, and confirm handover with a 4-digit code.
 
-The current frontend presents these flows with illustrative prices and demo data. The backend contains the domain modules and seed data, but external payment, SMS, identity verification, and production authorization workflows still require real providers and operational configuration.
+The frontend and API are connected for selected workflows, but the product still mixes live API calls with demo data and browser-local behavior. Prices and impact figures are illustrative. Real payments, production SMS delivery, identity verification, and operational/legal approval are not complete.
 
 ## Frontend
 
@@ -92,12 +90,12 @@ frontend/
 - Bangla-first interface with English switching
 - Light and dark themes
 - Public landing, FAQ, policy, pricing, about, and contact pages
-- Household and micro-entrepreneur account flows
+- Household and micro-entrepreneur account flows, including OTP-based sign-in
 - Campaign browsing and pledge confirmation screens
 - Delivery route, pickup, issue, and handover screens
 - Wholesaler verification, quotes, and statements
 - Admin verification, campaign, dispute, pricing, and impact screens
-- Purpose-specific consent and cookie preference controls
+- Purpose-specific consent, privacy controls, and cookie preferences
 - Responsive navigation, accessibility labels, and reduced-motion handling
 - Custom 404 UI for unmatched routes
 
@@ -125,7 +123,10 @@ frontend/
 | `pledges` | Buyer pledges and campaign quantities |
 | `quotations` | Sealed wholesaler quotations and award inputs |
 | `orders` | Order and delivery state |
-| `payments` | Mock payment and cash-on-delivery records |
+| `payments` | Mock/live guarded payment and cash-on-delivery records, plus admin-only refund records |
+| `privacy` | Consent, export, deletion-request, and account anonymization workflows |
+| `verification` | Private document upload, owner/admin access, and admin review |
+| `support` | Persistent support-ticket and rating records |
 | `fees` | Delivery share and platform fee calculations |
 | `catalog` | Products and retail reference prices |
 | `forecasting` | Prototype demand forecast output |
@@ -140,9 +141,11 @@ frontend/
 - Request IDs are returned in response headers.
 - Validation and application errors use structured JSON.
 - Health endpoints are available at `/health` and `/health/ready`.
-- OTP mode is mock by default and returns `123456`.
-- Live SMS raises a configuration error because no provider is configured.
-- The demo HMAC session is not a production authentication/session implementation.
+- `SMS_MODE=mock` is the local default; it sends no SMS and uses demo OTP `123456`.
+- `SMS_MODE=rapidapi` enables the RapidAPI SMS Verify adapter and requires valid provider credentials, an active plan, and available quota.
+- OTP and session records use Redis when available; the in-memory fallback is for development and tests. Redis is required at runtime in production.
+- `PAYMENT_MODE=mock` supports demo behavior. Live payment routes currently fail closed as no payment gateway adapter is implemented.
+- Production configuration rejects mock SMS/payments, SQLite, wildcard hosts, and the default development secret.
 
 ## Database
 
@@ -164,7 +167,7 @@ Core tables include:
 
 ### Local database
 
-The default local database is `backend/shulobh.db`, configured as SQLite.
+Without a backend `.env` file, the default local database is `backend/shulobh.db` using SQLite. The backend `.env.example` is configured for PostgreSQL and Redis instead.
 
 ### Docker database
 
@@ -215,15 +218,24 @@ Health checks:
 - `http://localhost:8000/health`
 - `http://localhost:8000/health/ready`
 
-### Seed demo data
-
-Run the root reset script:
+Backend checks:
 
 ```powershell
-.\scripts\reset-demo.sh
+pytest -q
+ruff check app tests scripts
 ```
 
-The seeded credentials are documented in [DEMO_CREDENTIALS.md](DEMO_CREDENTIALS.md).
+### Seed demo data
+
+From the repository root, activate the backend environment, then seed the local database:
+
+```powershell
+cd backend
+$env:PYTHONPATH = "."
+python ..\scripts\seed.py
+```
+
+Seeding replaces the existing demo records. The seeded admin account is `admin@shulobh.local` / `Demo@123456`; the three wholesaler accounts are `wholesaler1@shulobh.local` through `wholesaler3@shulobh.local`, all with password `Demo@123456`. Seeded household accounts use mock OTP `123456`. These credentials are for local demos only; never use them in a deployed environment.
 
 ### Docker
 
@@ -239,8 +251,9 @@ Services include:
 - API: `http://localhost:8000`
 - PostgreSQL/PostGIS: `localhost:5432`
 - Redis: `localhost:6379`
+- A migration job that runs before the API and worker
 
-Production instructions are in [DEPLOYMENT.md](DEPLOYMENT.md).
+The production Compose file requires explicit production environment values and provider credentials. It is not a turnkey live-payment deployment: a real payment gateway integration is still needed.
 
 ## AetherMind hackathon context
 
@@ -259,30 +272,23 @@ The original concept aligned with the United Nations Sustainable Development Goa
 | Mohammad Rafiul Hasan | BRAC University | CSE | Frontend and Design | [@rafi-Codes](https://github.com/rafi-Codes) |
 | Shajed Mohiuddin | BRAC University | CSE | Data and AI | [@shajedMohiuddin375](https://github.com/shajedMohiuddin375) |
 
-## Documentation
+## API reference
 
-| Document | Purpose |
-| --- | --- |
-| [Project Details](Shulobh%20Docs/Shulobh%20Project%20%20Details.md) | Business model, problem, revenue, and SDG overview |
-| [Delivery Model](Shulobh%20Docs/Shulobh%20Delivery%20Model%20Wholesaler%20to%20Door.md) | Wholesaler-to-door delivery, handover, fees, payment, and failed-delivery rules |
-| [Frontend Specification](Shulobh%20Docs/Frontend%20Specification%20Shulobh.md) | Portals, screens, components, accessibility, PWA, and frontend behavior |
-| [Backend Specification](Shulobh%20Docs/Backend%20Specification%20Shulobh.md) | API, modules, lifecycle, database, forecasting, clustering, and security planning |
-| [Current State](Shulobh%20Docs/Current_State.md) | Implemented state, gaps, assumptions, and prioritized implementation plan |
-| [Hackathon Plan](Shulobh%20Docs/Shulobh%20Hackathon%20Plan.md) | Scope, demo script, timeline, risks, and submission checklist |
-| [Resolved Decisions](docs/DECISIONS.md) | Canonical resolved values and assumptions |
-| [Deployment](DEPLOYMENT.md) | Docker, environment, health, and production deployment notes |
-| [Demo Credentials](DEMO_CREDENTIALS.md) | Seeded household, wholesaler, rider, and admin accounts |
-| [Compliance Checklist](COMPLIANCE_CHECKLIST.md) | Privacy, consent, content, legal-review, and launch-blocker inventory |
+When running the backend in development, generated interactive API documentation is available at:
+
+- `http://localhost:8000/docs`
+- `http://localhost:8000/redoc`
+
+These endpoints are disabled in production.
 
 ## Limitations
 
-- Most frontend flows are browser-local demos.
-- The backend authentication/session implementation is not production hardened.
-- OTP storage is in-process and has no demonstrated production expiry or live provider.
-- Password, payment, SMS, and document flows may be mock-only.
-- Address persistence and authorization require production verification.
-- Real prices, fees, refund terms, retention periods, providers, and support numbers remain unconfirmed.
-- The site is not a launch-ready or legally approved platform.
+- Some frontend journeys and displayed data remain demo/local; API integration is not complete across every portal.
+- Mock OTP does not send SMS. Live SMS depends on provider credentials, account quota, and operational configuration.
+- Payment routes do not connect to a real payment gateway; live payment and refund processing are unavailable.
+- Verification uploads use configured private storage and still need production storage, retention, and operations review.
+- Product prices, fees, refund terms, retention periods, support details, and legal text require verification and approval.
+- Do not treat demo credentials, illustrative data, or this repository as a legally approved or launch-ready service.
 
 ## License
 

@@ -108,7 +108,9 @@ export function Footer3({
                 <Link key={`${link.href}-${link.label}`} href={link.href}>{link.label}</Link>
               ))}
               {cookieSettingsLabel && onOpenCookieSettings && (
-                <button type="button" onClick={onOpenCookieSettings}>{cookieSettingsLabel}</button>
+                <button className="text-link site-footer-cookie-settings" type="button" onClick={onOpenCookieSettings}>
+                  {cookieSettingsLabel}
+                </button>
               )}
             </nav>
           )}

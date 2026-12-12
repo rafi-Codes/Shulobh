@@ -3,11 +3,12 @@ import hashlib
 import hmac
 import json
 import time
-from typing import Annotated
+from typing import Annotated, cast
 
 from fastapi import Header, HTTPException
 
 from app.core.config import settings
+from app.core.session_store import session_store
 
 
 def create_demo_session(user_id: int, role: str) -> str:
@@ -17,11 +18,16 @@ def create_demo_session(user_id: int, role: str) -> str:
         sort_keys=True,
     ).encode()
     signature = hmac.new(settings.secret_key.encode(), payload, hashlib.sha256).digest()
-    return (
+    token = (
         base64.urlsafe_b64encode(payload).rstrip(b"=").decode()
         + "."
         + base64.urlsafe_b64encode(signature).rstrip(b"=").decode()
     )
+    session_store.create(
+        token,
+        {"user_id": user_id, "role": role},
+    )
+    return token
 
 
 def require_session(
@@ -53,7 +59,9 @@ def require_session(
         data = json.loads(payload)
         if int(data["exp"]) < int(time.time()):
             raise ValueError
-        return data
+        if session_store.get(token) is None:
+            raise ValueError
+        return cast(dict[str, object], data)
     except (ValueError, KeyError, json.JSONDecodeError):
         raise HTTPException(
             status_code=401,

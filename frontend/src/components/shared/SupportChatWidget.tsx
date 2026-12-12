@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Check, CircleUserRound, Send, Star, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { usePrivacyConsent } from "@/components/shared/PrivacyConsent";
+import { apiRequest } from "@/lib/api/client";
 
 type ChatMessage = {
   id: number;
@@ -58,6 +59,19 @@ export function SupportChatWidget({
     if (!requireConsent()) return;
     const text = draft.trim();
     if (!text) return;
+    let subjectKey = window.localStorage.getItem("shulobh-consent-subject");
+    if (!subjectKey) {
+      subjectKey = crypto.randomUUID();
+      window.localStorage.setItem("shulobh-consent-subject", subjectKey);
+    }
+    void apiRequest("/support/tickets", {
+      method: "POST",
+      body: JSON.stringify({
+        subject_key: subjectKey,
+        category: "general",
+        message: text,
+      }),
+    }).catch(() => undefined);
     setMessages((current) => [
       ...current,
       { id: current.length + 1, sender: "user", text },
@@ -74,6 +88,18 @@ export function SupportChatWidget({
     if (!requireConsent()) return;
     setRating(value);
     setRated(true);
+    let subjectKey = window.localStorage.getItem("shulobh-consent-subject");
+    if (!subjectKey) {
+      subjectKey = crypto.randomUUID();
+      window.localStorage.setItem("shulobh-consent-subject", subjectKey);
+    }
+    void apiRequest("/support/ratings", {
+      method: "POST",
+      body: JSON.stringify({
+        subject_key: subjectKey,
+        rating: value,
+      }),
+    }).catch(() => undefined);
   }
 
   return (

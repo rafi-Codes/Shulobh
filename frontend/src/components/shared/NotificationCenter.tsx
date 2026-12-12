@@ -226,7 +226,7 @@ export function NotificationCenter() {
           <NotificationFeed />
           <div className="notification-popover-footer">
             <Popover.Close asChild>
-              <Link href="/notifications/">
+              <Link className="notification-popover-footer-link" href="/notifications/">
                 <span className="notification-footer-link-text">{t("viewAll")}</span>
               </Link>
             </Popover.Close>

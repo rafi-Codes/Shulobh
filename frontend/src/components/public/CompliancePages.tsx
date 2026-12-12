@@ -40,7 +40,7 @@ function CompliancePage({
           {children}
           <section className={versionClassName}>
             <h2>Policy version</h2>
-            <p>Effective date: <Placeholder prompt="enter the date this policy is approved and takes effect" /></p>
+            <p>Effective date: 1 December 2026.</p>
             <p>Last reviewed: <Placeholder prompt="enter the date of the latest legal and operational review" /></p>
           </section>
         </div>
@@ -70,7 +70,7 @@ export function PrivacyPolicyPage() {
       </div>
       <section>
         <h2>Who is responsible for your information?</h2>
-        <p>The legal business name is Shulobh. Entity type and registration details: <Placeholder prompt="enter the registered entity type and verified registration details, if applicable" />.</p>
+        <p>The legal business name is Shulobh. No entity registration details were supplied or confirmed as applicable.</p>
         <p>Business address: Aftabnagar, Badda, Dhaka. Support email: <a href="mailto:support.shulobh@gmail.com">support.shulobh@gmail.com</a>.</p>
         <p>Grievance contact: Rafiul Hasan, CEO, <a href="mailto:m.rafiulhasan.dev@gmail.com">m.rafiulhasan.dev@gmail.com</a>. Phone: <Placeholder prompt="enter the monitored grievance phone number and service hours" />.</p>
       </section>
@@ -146,7 +146,7 @@ export function TermsAndConditionsPage() {
       <section id="prices-orders-payment">
         <h2>Prices, orders, and payment</h2>
         <p>Before confirming a pledge, the service shows the exact brand and pack, quantity, Max Ceiling Price, delivery share, platform fee, payment rule, and expected delivery timing. Household pools are limited by per-address and per-device caps. Micro-entrepreneur pools are separate and use commercial weight-based delivery pricing.</p>
-        <p>Customer payment methods and providers: <Placeholder prompt="confirm the licensed provider and enabled methods before accepting real payments" />.</p>
+        <p>Enabled payment choices: bKash, Nagad, SSLCommerz, and cash on delivery. bKash is identified as the primary provider candidate, but final gateway licensing and merchant configuration have not been approved.</p>
         <p>Buyers pledge for 24 to 36 hours in household pools and 48 hours in B2B pools. Changes and cancellations are free until the Lock-In Cutoff: 90% of the minimum quantity or the final 4 hours. Pledges up to 110% of the minimum join a waitlist. The 4-hour sealed bidding round is scored 70% price, 20% wholesaler reliability, and 10% distance.</p>
         <p>If the winning bid is below the ceiling, every eligible buyer receives that lower price. If every bid is above the ceiling, the buyer must explicitly accept the revised price or opt out. Substitutions or material changes require customer approval.</p>
       </section>
@@ -162,7 +162,7 @@ export function TermsAndConditionsPage() {
       </section>
       <section>
         <h2>Demo limitations</h2>
-        <p>The current application is a demo with illustrative data and workflows. Live payment processing, SMS delivery, supplier verification, and dispatch are not configured. Do not accept real orders until the production service and these terms are reviewed and operational.</p>
+        <p>The current application is a demo with illustrative data and workflows. RapidAPI SMS Verify, private verification storage, mock/live payment guards, and backend order workflows are implemented behind configuration. Do not accept real orders until the provider, operations, and these terms are reviewed and operational.</p>
       </section>
     </CompliancePage>
   );
@@ -187,7 +187,7 @@ export function RefundCancellationPage() {
       <section>
         <h2>How to request help</h2>
         <p>Email <a href="mailto:support.shulobh@gmail.com">support.shulobh@gmail.com</a> with the order reference and a description of the issue. Do not send passwords, one-time codes, or full payment-card details.</p>
-        <p>Complaint escalation and response time: <Placeholder prompt="set monitored support hours, response target, and grievance escalation process" />.</p>
+        <p>Complaint escalation and response time: support and grievance phone channels are unavailable. Response hours and escalation deadlines remain unconfirmed.</p>
       </section>
     </CompliancePage>
   );
@@ -201,7 +201,7 @@ export function AboutShulobhPage() {
       <section>
         <h2>What Shulobh does</h2>
         <p>Shulobh is an asset-light collective purchasing platform that aggregates demand from households and small-capital entrepreneurs to access wholesale pricing from verified suppliers. Goods move directly from the wholesaler to each buyer&apos;s door; Shulobh does not operate warehouses or a delivery fleet.</p>
-        <p>Launch status: the current application is a prototype. Confirmed pilot areas: <Placeholder prompt="list the approved pilot areas" />.</p>
+        <p>Launch status: the current application is a prototype. Confirmed pilot areas: Aftabnagar, Badda, Rampura, and DIT.</p>
       </section>
       <section>
         <h2>Business details</h2>
@@ -269,13 +269,13 @@ export function PricingPage() {
       <section>
         <h2>Product prices</h2>
         <p>Product prices depend on the exact item, confirmed wholesaler bid, order quantity, and applicable terms. Buyers pledge against a Max Ceiling Price; if the winning bid is lower, every eligible buyer receives that lower price. All sample prices are illustrative and are not offers for sale.</p>
-        <p>Retail reference prices: <Placeholder prompt="confirm the approved DAM or TCB source, timestamp, and update schedule" />.</p>
+        <p>Retail reference prices: use timestamped DAM or TCB market reports only after the approved source, update schedule, and citation method are confirmed.</p>
       </section>
       <section>
         <h2>Delivery and platform fees</h2>
         <p>Every customer sees the unit price, delivery share, platform fee, and payment rule before confirming. Household delivery costs are split by purchased units. Micro-entrepreneur delivery uses commercial weight tiers so household pools are not charged for B2B freight.</p>
         <p>Household delivery-fee split: <Placeholder prompt="enter the approved route cost, minimum or maximum charge, and taxes" />.</p>
-        <p>Platform fee: <Placeholder prompt="enter the approved amount or percentage, payer, and taxes" />.</p>
+        <p>Platform fee examples: 10 taka per household order and 30 taka per micro-entrepreneur order, subject to approved tax treatment and final counsel review.</p>
         <p>Wholesaler commission: <Placeholder prompt="enter the approved percentage of completed sale value" />.</p>
         <p>Commercial delivery tiers: <Placeholder prompt="enter the approved weight tiers, minimum quantities, and delivery charges" />.</p>
       </section>

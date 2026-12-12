@@ -1,4 +1,5 @@
 import { notFound, redirect } from "next/navigation";
+import { LiveRouteGate } from "@/components/shared/LiveRouteGate";
 import type { ReactNode } from "react";
 import { LandingPage } from "@/components/landing/LandingPage";
 import { FaqPage } from "@/components/landing/FaqSection";
@@ -189,5 +190,10 @@ export default async function RoutePage({ params }: { params: Promise<{ slug?: s
   const path = `/${slug.join("/")}`;
   const route = routeTable.find((entry) => entry.path === path);
   if (!route) notFound();
-  return route.render();
+  if (route.role === "public") return route.render();
+  return (
+    <LiveRouteGate role={route.role}>
+      {route.render()}
+    </LiveRouteGate>
+  );
 }

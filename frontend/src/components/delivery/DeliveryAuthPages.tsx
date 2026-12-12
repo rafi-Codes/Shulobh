@@ -16,6 +16,9 @@ import { formatNumber } from "@/lib/formatters";
 import { demoAreas, type DemoAreaId } from "@/mock/demo-scenario";
 import { useDemoStore } from "@/store/demo-store";
 import { usePrivacyConsent } from "@/components/shared/PrivacyConsent";
+import { apiRequest } from "@/lib/api/client";
+import { env } from "@/lib/env";
+import { useSessionStore } from "@/store/session.store";
 
 const isValidBangladeshPhone = (value: string) =>
   /^(?:01\d{9}|\+?8801\d{9})$/.test(value.trim().replace(/[\s()-]/g, ""));
@@ -25,6 +28,9 @@ export function DeliverySignInPage() {
   const consentT = useTranslations();
   const privacyConsent = usePrivacyConsent(consentT("privacyPurposeAccountAccess"));
   const router = useRouter();
+  const otpNotice = env.NEXT_PUBLIC_OTP_CHANNEL === "rapidapi"
+    ? t("rapidapiOtpNotice")
+    : t("demoOtpNotice");
   const [phone, setPhone] = useState("");
   const [code, setCode] = useState("");
   const [codeRequested, setCodeRequested] = useState(false);
@@ -38,19 +44,28 @@ export function DeliverySignInPage() {
     }
     setError("");
     setCode("");
-    setCodeRequested(true);
+    void apiRequest("/auth/otp/send", {
+      method: "POST",
+      body: JSON.stringify({ phone: phone.trim().replace(/[\s()-]/g, "") }),
+    }).then(() => setCodeRequested(true)).catch(() => setError(t("otpSendFailed")));
   }
 
   function verifyCode() {
     if (!privacyConsent.requireConsent()) return;
-    if (code !== "123456") {
-      setError(t("otpInvalid"));
-      return;
-    }
-    const state = useDemoStore.getState();
-    state.setRole("delivery");
-    state.setSignedIn(true);
-    router.push(state.deliveryRiderProfile.verificationStatus === "verified" ? "/delivery/" : "/delivery/profile/");
+    void apiRequest<{ access_token: string; role: "delivery_staff" }>("/auth/otp/verify", {
+      method: "POST",
+      body: JSON.stringify({
+        phone: phone.trim().replace(/[\s()-]/g, ""),
+        otp: code,
+        role: "delivery_staff",
+      }),
+    }).then((response) => {
+      useSessionStore.getState().setSession(response.access_token, "delivery_staff");
+      const state = useDemoStore.getState();
+      state.setRole("delivery");
+      state.setSignedIn(true);
+      router.push("/delivery/profile/");
+    }).catch(() => setError(t("otpInvalid")));
   }
 
   return (
@@ -83,7 +98,7 @@ export function DeliverySignInPage() {
         </button>
         {codeRequested && (
           <div className="rider-auth-otp">
-            <p className="pill" role="status">{t("demoOtpNotice")}</p>
+            <p className="pill" role="status">{otpNotice}</p>
             <OtpInput label={t("otpLabel")} value={code} onChange={(value) => { setCode(value); setError(""); }} />
             <button className="button full" type="button" onClick={verifyCode}>
               {t("verifySignIn")} <ArrowRight size={18} aria-hidden="true" />
@@ -104,6 +119,9 @@ export function DeliverySignUpPage() {
   const sharedT = useTranslations("shared");
   const consentT = useTranslations();
   const privacyConsent = usePrivacyConsent(consentT("privacyPurposeAccountCreation"));
+  const otpNotice = env.NEXT_PUBLIC_OTP_CHANNEL === "rapidapi"
+    ? t("rapidapiOtpNotice")
+    : t("demoOtpNotice");
   const [step, setStep] = useState<"details" | "otp" | "submitted">("details");
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
@@ -137,30 +155,40 @@ export function DeliverySignUpPage() {
       return;
     }
     setError("");
-    setStep("otp");
+    void apiRequest("/auth/otp/send", {
+      method: "POST",
+      body: JSON.stringify({ phone: phone.trim().replace(/[\s()-]/g, "") }),
+    }).then(() => setStep("otp")).catch(() => setError(t("otpSendFailed")));
   }
 
   function submitApplication() {
     if (!privacyConsent.requireConsent()) return;
-    if (code !== "123456") {
-      setError(t("otpInvalid"));
-      return;
-    }
     if (!areaId) {
       setError(t("areaRequired"));
       return;
     }
-    state.updateDeliveryRiderProfile({
-      name: name.trim(),
-      phone: phone.trim(),
-      areaId,
-      verificationStatus: "pending",
-      avatarDataUrl: null,
-    });
-    state.setRole("delivery");
-    state.setSignedIn(true);
-    setError("");
-    setStep("submitted");
+    void apiRequest<{ access_token: string; role: "delivery_staff" }>("/auth/delivery/signup", {
+      method: "POST",
+      body: JSON.stringify({
+        phone: phone.trim().replace(/[\s()-]/g, ""),
+        otp: code,
+        name: name.trim(),
+        area_id: areaId === "mirpur-10" ? 1 : 2,
+      }),
+    }).then((response) => {
+      useSessionStore.getState().setSession(response.access_token, "delivery_staff");
+      state.updateDeliveryRiderProfile({
+        name: name.trim(),
+        phone: phone.trim(),
+        areaId,
+        verificationStatus: "pending",
+        avatarDataUrl: null,
+      });
+      state.setRole("delivery");
+      state.setSignedIn(true);
+      setError("");
+      setStep("submitted");
+    }).catch(() => setError(t("otpInvalid")));
   }
 
   const areaLabel = areaId === "mirpur-10"
@@ -269,7 +297,7 @@ export function DeliverySignUpPage() {
             ) : (
               <>
                 <p className="rider-signup-summary"><strong>{name.trim()}</strong><span>{phone} · {areaLabel}</span></p>
-                <p className="pill">{t("demoOtpNotice")}</p>
+                <p className="pill" role="status">{otpNotice}</p>
                 <OtpInput label={t("otpLabel")} value={code} onChange={(value) => { setCode(value); setError(""); }} />
                 {privacyConsent.field}
                 <div className="rider-auth-actions">

@@ -1,8 +1,9 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
-from app.core.errors import ValidationError
-from app.db.models import Campaign, CampaignStatus, Quotation, Wholesaler
+from app.core.dependencies import require_session
+from app.core.errors import PermissionDeniedError, ValidationError
+from app.db.models import Campaign, CampaignStatus, Quotation, User, Wholesaler
 from app.db.session import get_db
 from app.modules.quotations.schemas import QuotationCreate
 from app.modules.quotations.service import score_and_rank
@@ -14,9 +15,26 @@ router = APIRouter(tags=["quotations"])
 async def submit_quotation(
     campaign_id: int,
     payload: QuotationCreate,
-    wholesaler_id: int = 1,
+    session: dict[str, object] = Depends(require_session),
     db: Session = Depends(get_db),
 ) -> dict[str, object]:
+    actor = db.get(User, int(str(session["user_id"])))
+    if actor is None or actor.role.value != "wholesaler":
+        raise PermissionDeniedError(
+            "WHOLESALER_PERMISSION_DENIED",
+            "Only wholesalers may submit quotations.",
+            {},
+        )
+    wholesaler = db.query(Wholesaler).filter(
+        Wholesaler.user_id == actor.id
+    ).first()
+    if wholesaler is None:
+        raise ValidationError(
+            "WHOLESALER_PROFILE_NOT_FOUND",
+            "A wholesaler profile is required.",
+            {},
+        )
+    wholesaler_id = wholesaler.id
     campaign = db.get(Campaign, campaign_id)
     if campaign is None:
         from app.core.errors import NotFoundError
@@ -51,8 +69,17 @@ async def submit_quotation(
 
 @router.post("/campaigns/{campaign_id}/award")
 async def award_campaign(
-    campaign_id: int, db: Session = Depends(get_db)
+    campaign_id: int,
+    session: dict[str, object] = Depends(require_session),
+    db: Session = Depends(get_db),
 ) -> dict[str, object]:
+    actor = db.get(User, int(str(session["user_id"])))
+    if actor is None or actor.role.value != "admin":
+        raise PermissionDeniedError(
+            "AWARD_PERMISSION_DENIED",
+            "Only administrators can award campaigns.",
+            {},
+        )
     campaign = db.get(Campaign, campaign_id)
     if campaign is None:
         from app.core.errors import NotFoundError
@@ -95,8 +122,13 @@ async def award_campaign(
 
 @router.get("/quotations/{quotation_id}/rank")
 async def quotation_rank(
-    quotation_id: int, db: Session = Depends(get_db)
+    quotation_id: int,
+    session: dict[str, object] = Depends(require_session),
+    db: Session = Depends(get_db),
 ) -> dict[str, object]:
+    actor = db.get(User, int(str(session["user_id"])))
+    if actor is None:
+        raise PermissionDeniedError("UNAUTHENTICATED", "Sign in required.", {})
     quotation = db.get(Quotation, quotation_id)
     if quotation is None:
         from app.core.errors import NotFoundError
@@ -106,6 +138,16 @@ async def quotation_rank(
             "Quotation not found.",
             {"quotation_id": quotation_id},
         )
+    if actor.role.value != "admin":
+        wholesaler = db.query(Wholesaler).filter(
+            Wholesaler.user_id == actor.id
+        ).first()
+        if wholesaler is None or quotation.wholesaler_id != wholesaler.id:
+            raise PermissionDeniedError(
+                "QUOTATION_PERMISSION_DENIED",
+                "You cannot view this quotation rank.",
+                {},
+            )
     quotations = (
         db.query(Quotation).filter(Quotation.campaign_id == quotation.campaign_id).all()
     )

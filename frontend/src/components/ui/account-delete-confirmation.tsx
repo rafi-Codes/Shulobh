@@ -10,6 +10,7 @@ type AccountDeleteConfirmationProps = {
   description: string;
   cancelLabel: string;
   confirmLabel: string;
+  onConfirm?: () => void | Promise<void>;
 };
 
 export function AccountDeleteConfirmation({
@@ -19,6 +20,7 @@ export function AccountDeleteConfirmation({
   description,
   cancelLabel,
   confirmLabel,
+  onConfirm,
 }: AccountDeleteConfirmationProps) {
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
@@ -35,7 +37,15 @@ export function AccountDeleteConfirmation({
               <button className="button secondary" type="button">{cancelLabel}</button>
             </Dialog.Close>
             <Dialog.Close asChild>
-              <button className="button danger-button" type="button">{confirmLabel}</button>
+              <button
+                className="button danger-button"
+                type="button"
+                onClick={() => {
+                  void onConfirm?.();
+                }}
+              >
+                {confirmLabel}
+              </button>
             </Dialog.Close>
           </div>
         </Dialog.Content>

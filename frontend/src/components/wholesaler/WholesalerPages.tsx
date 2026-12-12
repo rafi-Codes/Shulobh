@@ -28,6 +28,7 @@ import {
 } from "@/mock/wholesaler";
 import { useDemoStore } from "@/store/demo-store";
 import { usePrivacyConsent } from "@/components/shared/PrivacyConsent";
+import { apiRequest } from "@/lib/api/client";
 
 const lockedDemandProduct = (() => {
   const product = demoProducts.find(({ sku }) => sku === demoLockedDemandRound.productSku);
@@ -204,6 +205,15 @@ export function WholesalerPage() {
 
     setError("");
     setRank(bidRank);
+    void apiRequest<{ id: number }>("/campaigns/1/quotations", {
+      method: "POST",
+      body: JSON.stringify({
+        unit_price_paisa: pricePaisa,
+        stock_expiry: quote.stockExpiryDate,
+        pickup_start: "08:00",
+        pickup_end: "18:00",
+      }),
+    }).catch(() => setError("quoteValidationError"));
     return true;
   }
 
@@ -535,13 +545,32 @@ export function WholesalerProfilePage() {
 
   function saveProfile(nextProfile: typeof profile) {
     updateProfile(nextProfile);
+    void apiRequest("/auth/me", {
+      method: "PATCH",
+      body: JSON.stringify({
+        name: nextProfile.businessName,
+        email: nextProfile.email,
+        area_id: nextProfile.areaId === "mirpur-10" ? 1 : 2,
+        delivery_address: nextProfile.streetAddress,
+        map_x: nextProfile.serviceMapPoint?.x,
+        map_y: nextProfile.serviceMapPoint?.y,
+      }),
+    }).catch(() => undefined);
     setSaved(true);
   }
 
-  function downloadProfileData() {
+  async function downloadProfileData() {
+    let serverData: object = {};
+    try {
+      serverData = await apiRequest<object>("/privacy/export");
+      await apiRequest("/privacy/export", { method: "POST" });
+    } catch {
+      serverData = { exportUnavailable: true };
+    }
     const data = {
-      accountType: "wholesaler-demo",
+      accountType: "wholesaler",
       exportedAt: new Date().toISOString(),
+      serverData,
       profile,
       notifications: {
         sms: notificationPreferences.sms,
@@ -552,7 +581,7 @@ export function WholesalerProfilePage() {
     const url = URL.createObjectURL(file);
     const downloadLink = document.createElement("a");
     downloadLink.href = url;
-    downloadLink.download = "shulobh-wholesaler-demo-data.json";
+    downloadLink.download = "shulobh-wholesaler-account-data.json";
     downloadLink.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
@@ -599,7 +628,7 @@ export function WholesalerProfilePage() {
             <Link className="text-link" href="/privacy/">{t("termsPrivacyLink")}</Link>
           </div>
           <div className="profile-data-actions">
-            <button className="button secondary small" type="button" onClick={downloadProfileData}>
+            <button className="button secondary small" type="button" onClick={() => void downloadProfileData()}>
               <Download size={16} aria-hidden="true" />{t("downloadMyData")}
             </button>
             <button className="button small danger-button" type="button" onClick={() => setConfirmDelete(true)}>
@@ -624,6 +653,9 @@ export function WholesalerProfilePage() {
         description={t("deleteDemoDescription")}
         cancelLabel={t("cancelEdit")}
         confirmLabel={t("confirmDemoDelete")}
+        onConfirm={() => {
+          void apiRequest("/privacy/delete/confirm", { method: "POST" }).catch(() => undefined);
+        }}
       />
       <SignOutConfirmation onConfirm={() => {
         setSignedIn(false);

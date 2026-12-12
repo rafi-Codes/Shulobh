@@ -7,6 +7,7 @@ services:
         NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:?Set NEXT_PUBLIC_SITE_URL}
         NEXT_PUBLIC_DEFAULT_LOCALE: ${NEXT_PUBLIC_DEFAULT_LOCALE:-bn}
         NEXT_PUBLIC_BASE_PATH: ${NEXT_PUBLIC_BASE_PATH:-}
+        NEXT_PUBLIC_OTP_CHANNEL: ${NEXT_PUBLIC_OTP_CHANNEL:-rapidapi}
     restart: unless-stopped
     ports:
       - "3000:80"
@@ -24,6 +25,9 @@ services:
       SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY}
       PAYMENT_MODE: ${PAYMENT_MODE:-mock}
       SMS_MODE: ${SMS_MODE:-mock}
+      SMS_PROVIDER_API_KEY: ${SMS_PROVIDER_API_KEY:-}
+      SMS_PROVIDER_FROM: ${SMS_PROVIDER_FROM:-sms-verify3.p.rapidapi.com}
+      RAPIDAPI_SMS_VERIFY_SEND_PATH: ${RAPIDAPI_SMS_VERIFY_SEND_PATH:-/send-numeric-verify}
       CORS_ORIGINS: ${CORS_ORIGINS:-["http://localhost:3000"]}
       ALLOWED_HOSTS: ${ALLOWED_HOSTS:-["localhost"]}
     depends_on:
@@ -33,6 +37,8 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+    volumes:
+      - verification_uploads:/app/private_uploads
     healthcheck:
       test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready')\""]
       interval: 15s
@@ -92,3 +98,4 @@ services:
 volumes:
   postgres_data:
   redis_data:
+  verification_uploads:

@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "check:media": "node scripts/check_media_accessibility.mjs",
     "icons": "node scripts/generate-icons.mjs"
   },
   "dependencies": {

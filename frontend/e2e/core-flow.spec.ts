@@ -846,11 +846,50 @@ test("cookie preferences can be rejected, reopened, and accepted", async ({ page
   await expect(panel).toHaveCount(0);
   await expect.poll(() => page.evaluate(() => localStorage.getItem("shulobh-cookie-consent"))).toBe("rejected");
 
-  await page.locator(".cookie-settings-button").click();
+  await page.locator(".site-footer-cookie-settings").click();
   await expect(panel).toBeVisible();
   await panel.getByRole("button", { name: "Accept optional cookies" }).click();
   await expect(panel).toHaveCount(0);
   await expect.poll(() => page.evaluate(() => localStorage.getItem("shulobh-cookie-consent"))).toBe("accepted");
+});
+
+test("cookie preference layout stays inside narrow viewports", async ({ page }) => {
+  await page.setViewportSize({ width: 737, height: 600 });
+  await page.addInitScript(() => localStorage.removeItem("shulobh-cookie-consent"));
+  await page.goto("/");
+
+  const panel = page.locator(".cookie-consent-panel");
+  await expect(panel).toBeVisible();
+  for (const width of [737, 390]) {
+    await page.setViewportSize({ width, height: 600 });
+    const bounds = await panel.evaluate((element) => {
+      const panelRect = element.getBoundingClientRect();
+      const copyRect = element.querySelector(".cookie-consent-copy")!.getBoundingClientRect();
+      const actionsRect = element.querySelector(".cookie-consent-actions")!.getBoundingClientRect();
+      const buttons = Array.from(element.querySelectorAll("button")).map((button) => {
+        const rect = button.getBoundingClientRect();
+        return { left: rect.left, right: rect.right };
+      });
+      return {
+        left: panelRect.left,
+        right: panelRect.right,
+        copyBottom: copyRect.bottom,
+        actionsTop: actionsRect.top,
+        scrollWidth: element.scrollWidth,
+        clientWidth: element.clientWidth,
+        buttons,
+      };
+    });
+
+    expect(bounds.left).toBeGreaterThanOrEqual(0);
+    expect(bounds.right).toBeLessThanOrEqual(width);
+    expect(bounds.scrollWidth).toBeLessThanOrEqual(bounds.clientWidth);
+    expect(bounds.actionsTop).toBeGreaterThanOrEqual(bounds.copyBottom);
+    for (const button of bounds.buttons) {
+      expect(button.left).toBeGreaterThanOrEqual(bounds.left);
+      expect(button.right).toBeLessThanOrEqual(bounds.right);
+    }
+  }
 });
 
 test("public compliance pages show draft status and supplied business details", async ({ page }) => {
@@ -869,11 +908,25 @@ test("public compliance pages show draft status and supplied business details", 
   await page.goto("/terms/#prices-orders-payment");
   await expect(page.locator("#prices-orders-payment")).toBeVisible();
   await page.goto("/contact/");
-  await expect(page.getByText("Rafiul Hasan, CEO.")).toBeVisible();
-  await expect(page.getByRole("link", { name: "m.rafiulhasan.dev@gmail.com" })).toHaveAttribute(
+  await expect(page.locator(".contact-grievance-card")).toBeVisible();
+  const grievanceEmail = page.getByRole("link", { name: "m.rafiulhasan.dev@gmail.com" });
+  await expect(grievanceEmail).toHaveAttribute(
     "href",
     "mailto:m.rafiulhasan.dev@gmail.com",
   );
+  const underlineWidths = await grievanceEmail.evaluate((element) => ({
+    textWidth: Number.parseFloat(getComputedStyle(element).width),
+    underlineWidth: Number.parseFloat(getComputedStyle(element, "::after").width),
+  }));
+  expect(Math.abs(underlineWidths.textWidth - underlineWidths.underlineWidth)).toBeLessThan(1);
+  const initialUnderline = await grievanceEmail.evaluate((element) =>
+    getComputedStyle(element, "::after").transform,
+  );
+  await grievanceEmail.hover();
+  await expect(grievanceEmail).toHaveCSS("text-decoration-line", "none");
+  await expect.poll(() =>
+    grievanceEmail.evaluate((element) => getComputedStyle(element, "::after").transform),
+  ).not.toBe(initialUnderline);
 });
 
 test("wholesaler forgot-password flow validates email and confirms the demo request", async ({ page }) => {

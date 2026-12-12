@@ -7,6 +7,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useDemoStore } from "@/store/demo-store";
 import { usePrivacyConsent } from "@/components/shared/PrivacyConsent";
+import { apiRequest } from "@/lib/api/client";
 
 type PopoverPosition = {
   top: number;
@@ -170,6 +171,35 @@ export function DocumentUploadPopover({
     completionNotifiedRef.current = false;
     onUploadStarted();
     setUploads((current) => [...current, ...items]);
+
+    void Promise.all(
+      Array.from(fileList).map(async (file, index) => {
+        const form = new FormData();
+        form.set("file", file);
+        try {
+          await apiRequest<{ id: number; status: string }>(`/verification/documents?category=${encodeURIComponent(documentLabel)}`, {
+            method: "POST",
+            body: form,
+          });
+          setUploads((current) =>
+            current.map((item) =>
+              item.id === items[index].id
+                ? { ...item, progress: 100, status: "done" }
+                : item,
+            ),
+          );
+        } catch {
+          setUploads((current) =>
+            current.filter((item) => item.id !== items[index].id),
+          );
+        }
+      }),
+    ).then(() => {
+      setUploads((current) => {
+        if (!current.length) onUploadCancelled();
+        return current;
+      });
+    });
   };
 
   const removeUpload = (uploadId: string) => {

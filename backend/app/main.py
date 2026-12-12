@@ -19,7 +19,10 @@ from app.modules.impact.router import router as impact_router
 from app.modules.orders.router import router as orders_router
 from app.modules.payments.router import router as payments_router
 from app.modules.pledges.router import router as pledges_router
+from app.modules.privacy.router import router as privacy_router
 from app.modules.quotations.router import router as quotations_router
+from app.modules.support.router import router as support_router
+from app.modules.verification.router import router as verification_router
 
 app = FastAPI(
     title="Shulobh API",
@@ -47,6 +50,9 @@ app.include_router(catalog_router, prefix="/api/v1")
 app.include_router(impact_router, prefix="/api/v1")
 app.include_router(forecasting_router, prefix="/api/v1")
 app.include_router(clustering_router, prefix="/api/v1")
+app.include_router(privacy_router, prefix="/api/v1")
+app.include_router(support_router, prefix="/api/v1")
+app.include_router(verification_router, prefix="/api/v1")
 
 
 @app.middleware("http")

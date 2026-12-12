@@ -33,6 +33,7 @@ import { splitDelivery } from "@/lib/domain/delivery";
 import { B2B_WEIGHT_TIERS, HOUSEHOLD_DELIVERY_SHARE_PAISA, HOUSEHOLD_UNIT_CAP_PER_SKU, PERISHABLE_PAYMENT_WINDOW_HOURS, PLATFORM_FEE_PAISA, WAITLIST_BUFFER_PCT } from "@/mock/assumptions";
 import { demoEntrepreneurHistory } from "@/mock/demo-scenario";
 import { useDemoStore, type DemoFlow, type LastPledge } from "@/store/demo-store";
+import { apiRequest } from "@/lib/api/client";
 
 function useCurrentTime(): number | null {
   const [now, setNow] = useState<number | null>(null);
@@ -797,8 +798,16 @@ export function JoinPage({ id }: { id: string }) {
         disabled={!canConfirm}
         onClick={() => {
           if (!privacyConsent.requireConsent()) return;
-          recordPledge(campaign.id, campaign.pool, quantity, pledge, product.perishable);
-          router.push("/pledge-confirmed/");
+          void apiRequest<{ id: number; status: string }>(`/campaigns/1/pledges`, {
+            method: "POST",
+            body: JSON.stringify({
+              quantity,
+              idempotency_key: crypto.randomUUID(),
+            }),
+          }).then(() => {
+            recordPledge(campaign.id, campaign.pool, quantity, pledge, product.perishable);
+            router.push("/pledge-confirmed/");
+          }).catch(() => undefined);
         }}
       >
         {t("confirmPledge")}
@@ -1139,7 +1148,38 @@ export function ProfilePage() {
           <Link className="text-link" href="/privacy/">{appT("privacyTitle")}</Link>
         </div>
         <div className="profile-data-actions">
-          <button className="button secondary small"><Download size={16} aria-hidden="true" />Download my data</button>
+          <button
+            className="button secondary small"
+            type="button"
+            onClick={() => {
+              void (async () => {
+                let serverData: object = {};
+                try {
+                  serverData = await apiRequest<object>("/privacy/export");
+                  await apiRequest("/privacy/export", { method: "POST" });
+                } catch {
+                  serverData = { exportUnavailable: true };
+                }
+                const blob = new Blob(
+                  [JSON.stringify({
+                    accountType: isEntrepreneur ? "micro-entrepreneur" : "household",
+                    exportedAt: new Date().toISOString(),
+                    serverData,
+                    profile,
+                  }, null, 2)],
+                  { type: "application/json" },
+                );
+                const url = URL.createObjectURL(blob);
+                const anchor = document.createElement("a");
+                anchor.href = url;
+                anchor.download = "shulobh-household-account-data.json";
+                anchor.click();
+                window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+              })();
+            }}
+          >
+            <Download size={16} aria-hidden="true" />Download my data
+          </button>
           <button className="button small danger-button" onClick={() => setConfirmDelete(true)}><Trash2 size={16} aria-hidden="true" />Delete my account</button>
         </div>
       </section>
@@ -1151,6 +1191,16 @@ export function ProfilePage() {
       onClose={() => setEditProfileOpen(false)}
       onSave={(updatedProfile) => {
         updateHouseholdProfile(updatedProfile);
+        void apiRequest("/auth/me", {
+          method: "PATCH",
+          body: JSON.stringify({
+            name: updatedProfile.name,
+            area_id: updatedProfile.areaId === "mirpur-10" ? 1 : 2,
+            delivery_address: updatedProfile.deliveryAddress,
+            map_x: updatedProfile.deliveryMapPoint?.x,
+            map_y: updatedProfile.deliveryMapPoint?.y,
+          }),
+        }).catch(() => undefined);
       }}
     />}
     {editDeliveryAddressOpen && <DeliveryAddressDialog
@@ -1159,6 +1209,15 @@ export function ProfilePage() {
       onClose={() => setEditDeliveryAddressOpen(false)}
       onSave={(addressChanges) => {
         updateHouseholdProfile({ ...profile, ...addressChanges });
+        void apiRequest("/auth/me", {
+          method: "PATCH",
+          body: JSON.stringify({
+            area_id: addressChanges.areaId === "mirpur-10" ? 1 : 2,
+            delivery_address: addressChanges.deliveryAddress,
+            map_x: addressChanges.deliveryMapPoint?.x,
+            map_y: addressChanges.deliveryMapPoint?.y,
+          }),
+        }).catch(() => undefined);
       }}
     />}
     <AccountDeleteConfirmation
@@ -1168,6 +1227,9 @@ export function ProfilePage() {
       description={t("deleteDemoDescription")}
       cancelLabel={t("cancelProfileEdit")}
       confirmLabel={t("confirmDemoDelete")}
+      onConfirm={() => {
+        void apiRequest("/privacy/delete/confirm", { method: "POST" }).catch(() => undefined);
+      }}
     />
     <SignOutConfirmation onConfirm={() => {
       setSignedIn(false);
