@@ -673,8 +673,7 @@ test("switching to portal sign-in clears the household OTP notice and inputs", a
   await expect(page.getByRole("link", { name: "Rider sign in" })).toHaveCount(0);
   await expect(page.getByRole("group", { name: "6-digit code" })).toHaveCount(0);
 
-  await page.getByRole("button", { name: "Use household demo sign-in" }).click();
-  await expect(page.getByRole("group", { name: "6-digit code" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Use household sign-in" })).toHaveCount(0);
 });
 
 test("sign-in page content follows the selected locale across modes", async ({ page }) => {
@@ -736,12 +735,14 @@ test("sign-in page content follows the selected locale across modes", async ({ p
   await expect(page.getByLabel("Password")).toBeVisible();
   await expect(page.getByRole("button", { name: "Continue as Wholesaler" })).toBeVisible();
   await expect(page.getByText("Use the email address and password registered to your account.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Use household sign-in" })).toHaveCount(0);
 
   await ensureLocale("bn");
   await expect(page.locator("html")).toHaveAttribute("lang", "bn");
   await expect(page.getByLabel("ইমেইল ঠিকানা")).toBeVisible();
   await expect(page.getByLabel("পাসওয়ার্ড")).toBeVisible();
   await expect(page.getByRole("button", { name: "পাইকার হিসেবে চালিয়ে যান" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "পরিবারের সাইন-ইন ব্যবহার করুন" })).toHaveCount(0);
 });
 
 test("wholesaler email sign-in validates input and opens the demo portal", async ({ page }) => {

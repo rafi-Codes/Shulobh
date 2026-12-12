@@ -160,18 +160,6 @@ export function LoginPage() {
     }
   }
 
-  function togglePasswordMode() {
-    otpConsent.reset();
-    passwordConsent.reset();
-    setPasswordMode(!passwordMode);
-    setOtpSent(false);
-    setCode(Array(6).fill(""));
-    setNotice("");
-    setWholesalerEmail("");
-    setWholesalerPassword("");
-    setWholesalerLoginError("");
-  }
-
   function openWholesalerPasswordMode() {
     otpConsent.reset();
     passwordConsent.reset();
@@ -342,11 +330,7 @@ export function LoginPage() {
             onDismiss={() => setNotice("")}
           />
         )}
-        {passwordMode ? (
-          <button className="text-link" style={{ marginTop: 16, background: "none", border: 0, padding: "0 0 var(--underline-gap)" }} type="button" onClick={togglePasswordMode}>
-            {t("loginUseHousehold")}
-          </button>
-        ) : (
+        {!passwordMode && (
           <p className="auth-entry-card">
             <Store size={18} aria-hidden="true" />
             <span>

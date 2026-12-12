@@ -757,7 +757,6 @@
     "loginPhoneInvalid": "Enter a valid Bangladesh mobile number.",
     "loginOtpSendFailed": "The verification code could not be sent. Check the number and try again.",
     "loginOtpResent": "The verification code was resent.",
-    "loginUseHousehold": "Use household sign-in",
     "loginWholesalerPrompt": "Supply products with Shulobh?",
     "loginWholesalerSignIn": "Wholesaler sign in",
     "loginNewToShulobh": "New to Shulobh?",

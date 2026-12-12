@@ -70,6 +70,18 @@ test("wholesaler sign-in entry animates its underline on focus", async ({ page }
   ).not.toBe(initialTransform);
 });
 
+test("wholesaler sign-in does not show the household sign-in action", async ({ page }) => {
+  await page.goto("/login/");
+  await page.locator(".auth-entry-action").click();
+
+  await expect(page.locator(".wholesaler-signin-form")).toBeVisible();
+  await expect(
+    page.getByRole("button", {
+      name: /Use household sign-in|পরিবারের সাইন-ইন ব্যবহার করুন/,
+    }),
+  ).toHaveCount(0);
+});
+
 test("household OTP sign-in completes a live API session", async ({ page }) => {
   await page.goto("/login/");
   await page.locator('input[aria-label="Mobile number"], input[aria-label="মোবাইল নম্বর"]').fill("01700000001");
